@@ -1,13 +1,13 @@
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import Home from "./components/Home";
-import MainCanvas from "./components/Canvas/MainCanvas";
+import EditorLayout from "./components/Canvas/EditorLayout";
 
 function App() {
   return (
     <Router>
       <Routes>
         <Route path="/" element={<Home />} />
-        <Route path="/maincanvas" element={<MainCanvas />} />
+        <Route path="/maincanvas" element={<EditorLayout />} />
       </Routes>
     </Router>
   );
