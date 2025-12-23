@@ -34,12 +34,28 @@ function Icon({ type }: { type: WamElementType }) {
         </svg>
       );
     case "identityProvider":
-      return (
-        <svg viewBox="0 0 64 40" className="wamIcon">
-          <path d="M6 34 L6 18 Q6 8 18 8 L50 8 L50 34 Z" fill="none" stroke="currentColor" strokeWidth="3" />
-          <path d="M6 34 L36 34" fill="none" stroke="currentColor" strokeWidth="3" />
-        </svg>
-      );
+        return (
+            <svg viewBox="0 0 64 40" className="wamIcon">
+            <path
+                d="
+                M 14 30
+                A 6 6 0 0 1 20 24
+                L 42 10
+                A 6 6 0 0 1 50 16
+                L 50 30
+                A 6 6 0 0 1 44 36
+                L 20 36
+                A 6 6 0 0 1 14 30
+                Z
+                "
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+            />
+            </svg>
+        );
     case "application":
       return (
         <svg viewBox="0 0 64 40" className="wamIcon">
@@ -47,20 +63,30 @@ function Icon({ type }: { type: WamElementType }) {
         </svg>
       );
     case "service":
-      return (
+    return (
         <svg viewBox="0 0 64 40" className="wamIcon">
-          <path
-            d="M32 4
-               C44 4 54 14 54 22
-               C54 32 46 36 32 36
-               C18 36 10 32 10 22
-               C10 14 20 4 32 4 Z"
+        <path
+            d="
+            M 32 8
+            Q 34 8 35 10
+            L 52 28
+            Q 54 30 52 32
+            Q 50 34 48 32
+            L 16 32
+            Q 14 34 12 32
+            Q 10 30 12 28
+            L 29 10
+            Q 30 8 32 8
+            Z
+            "
             fill="none"
             stroke="currentColor"
             strokeWidth="3"
-          />
+            strokeLinejoin="round"
+            strokeLinecap="round"
+        />
         </svg>
-      );
+    );
     case "dataProvider":
       return (
         <svg viewBox="0 0 64 40" className="wamIcon">
