@@ -1,0 +1,15 @@
+.editorShell {
+  height: 100vh;
+  display: grid;
+  grid-template-columns: 280px 1fr;
+}
+
+.leftPanel {
+  height: 100%;
+  overflow: hidden;
+}
+
+.centerCanvas {
+  height: 100%;
+  overflow: hidden;
+}
