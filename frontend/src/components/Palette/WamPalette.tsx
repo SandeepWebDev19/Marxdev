@@ -43,7 +43,20 @@ const ITEMS: PaletteItem[] = [
     category: "core",
     icon: (
       <svg viewBox="0 0 64 40" className="wap-svg">
-        <rect x="10" y="6" width="44" height="28" rx="12" ry="12" {...svgCommon} />
+        <path
+          d="
+            M 32 7
+            Q 34 7 36 10
+            L 52 32
+            Q 54 35 50 35
+            L 14 35
+            Q 10 35 12 32
+            L 28 10
+            Q 30 7 32 7
+            Z
+          "
+          {...svgCommon}
+        />
       </svg>
     ),
   },
@@ -86,14 +99,14 @@ const ITEMS: PaletteItem[] = [
       <svg viewBox="0 0 64 40" className="wap-svg">
         <path
           d="
-            M 14 30
-            A 6 6 0 0 1 20 24
+            M 16 30
+            Q 16 26 20 24
             L 42 10
-            A 6 6 0 0 1 50 16
-            L 50 30
-            A 6 6 0 0 1 44 36
-            L 20 36
-            A 6 6 0 0 1 14 30
+            Q 46 8 48 12
+            L 48 30
+            Q 48 34 44 34
+            L 20 34
+            Q 16 34 16 30
             Z
           "
           {...svgCommon}
@@ -120,8 +133,21 @@ const ITEMS: PaletteItem[] = [
     category: "ai",
     icon: (
       <svg viewBox="0 0 64 40" className="wap-svg">
-        <rect x="10" y="6" width="44" height="28" rx="12" ry="12" {...svgCommon} />
-        <circle cx="32" cy="20" r="3.5" fill="currentColor" />
+        <path
+          d="
+            M 32 7
+            Q 34 7 36 10
+            L 52 32
+            Q 54 35 50 35
+            L 14 35
+            Q 10 35 12 32
+            L 28 10
+            Q 30 7 32 7
+            Z
+          "
+          {...svgCommon}
+        />
+        <circle cx="32" cy="24" r="3.5" fill="currentColor" />
       </svg>
     ),
   },
