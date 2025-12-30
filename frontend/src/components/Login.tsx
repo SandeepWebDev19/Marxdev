@@ -2,20 +2,29 @@ import React, { useState } from "react";
 import axios from "axios";
 import "./Login.css";
 import illustration from "../assets/login-illustration.png";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 const Login: React.FC = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+
+  const [showPassword, setShowPassword] = useState(false);   // 👈 NEW
+
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [loading, setLoading] = useState(false);
 
+  const navigate = useNavigate();
 
-// Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
     setError("");
+    setSuccess("");
 
     try {
+      setLoading(true);
+
       const res = await axios.post("http://localhost:5001/api/auth/login", {
         email,
         password,
@@ -23,16 +32,18 @@ const Login: React.FC = () => {
 
       if (res.data.success) {
         localStorage.setItem("auth-token", res.data.authtoken);
-        alert("Logged in successfully!");
+        setSuccess("Logged in successfully 🎉");
+        setTimeout(() => setSuccess(""), 3000);
+        // setTimeout(() => navigate("/dashboard"), 1200); // optional redirect
       } else {
         setError("Invalid credentials");
       }
     } catch (err: any) {
       setError(err.response?.data?.error || "Login failed");
+    } finally {
+      setLoading(false);
     }
   };
-
-  // Render the login form
 
   return (
     <div className="page">
@@ -48,7 +59,6 @@ const Login: React.FC = () => {
             <label>Email</label>
             <input
               type="email"
-             // placeholder="What's your email address?"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
@@ -59,25 +69,36 @@ const Login: React.FC = () => {
               <button
                 type="button"
                 className="forgot-btn"
-                onClick={() => alert("Forgot password coming soon")}
+                onClick={() => navigate("/forgot-password")}
               >
                 Forgot Password?
               </button>
             </div>
 
-            <input
-              type="password"
-             // placeholder="Enter your password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
+            {/* PASSWORD INPUT + EYE TOGGLE */}
+            <div className="password-input-wrapper">
+              <input
+                type={showPassword ? "text" : "password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+
+              <button
+                type="button"
+                className="password-toggle"
+                onClick={() => setShowPassword((prev) => !prev)}
+              >
+                {showPassword ? "🙈" : "👁"}
+              </button>
+            </div>
 
             {error && <p className="error">{error}</p>}
+            {success && <p className="success">{success}</p>}
 
             <div className="form-actions">
-              <button className="login-btn" type="submit">
-                LOGIN →
+              <button className="login-btn" type="submit" disabled={loading}>
+                {loading ? "LOGGING IN..." : "LOGIN →"}
               </button>
 
               <p className="signup-text">

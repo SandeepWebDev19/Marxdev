@@ -314,4 +314,46 @@ input:focus {
   font-weight: 800;
   color: #6c4dff;
 }
+/* SUCCESS AND ERROR MESSAGES */
+
+.error {
+  color: #dc2626;
+  font-size: 14px;
+  text-align: center;
+  margin-top: 8px;
+}
+
+.success {
+  color: #16a34a;
+  font-size: 14px;
+  text-align: center;
+  margin-top: 8px;
+  animation: fadeIn 0.2s ease-in-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(2px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.password-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-input-wrapper input {
+  width: 100%;
+  padding-right: 40px; 
+}
+
+.password-toggle {
+  position: absolute;
+  right: 12px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 18px;
+}
+
 
