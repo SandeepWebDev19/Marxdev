@@ -1,0 +1,317 @@
+/*GLOBAL STYLES */
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  font-family: "Poppins", system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+  background: #f6f4ff;
+  overflow-x: hidden;
+}
+
+/*CENTERED PAGE*/
+.page {
+  min-height: 100vh;
+  width: 100vw;
+  display: flex;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+
+/* MAIN CARD (TWO BALANCED COLUMNS)*/
+.auth-card {
+  width: 100%;
+  max-width: none;       
+  min-height: 100vh;
+  display: flex;
+  border-radius: 0;      
+  background: #ffffff;
+  box-shadow: none; 
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(20px);
+  animation: cardFadeIn 0.6s ease-out forwards;
+}
+
+
+/* LEFT: FORM AREA */
+.left {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  justify-content: center;
+  align-items: flex-start;
+  padding-left: 90px;
+  padding-right: 60px;
+  box-sizing: border-box;
+}
+
+/* ensure text left aligned on desktop */
+.left * {
+  text-align: left;
+}
+
+/* BRAND – original purple color */
+.brand {
+  color: #6c4dff;
+  font-weight: 900;
+  font-size: 40px;
+  margin-bottom: 18px;
+    margin-top: 0;
+}
+/* welcome text */
+.welcome {
+  font-size: 15px;
+  color: #555;
+  margin-bottom: 10px;
+  opacity: 0;
+  transform: translateY(8px);
+  animation: fadeUp 0.5s ease-out forwards;
+  animation-delay: 0.12s;
+}
+
+/* "Log In" */
+.title {
+  font-size: 32px;
+  font-weight: 800;
+  margin-bottom: 24px;
+    margin-top: 4px;
+
+  opacity: 0;
+  transform: translateY(8px);
+  animation: fadeUp 0.5s ease-out forwards;
+  animation-delay: 0.2s;
+}
+
+/* FORM AREA */
+.form {
+  width: 100%;
+  max-width: 520px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  opacity: 0;
+  transform: translateY(8px);
+  animation: fadeUp 0.5s ease-out forwards;
+  animation-delay: 0.28s;
+}
+
+label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+input {
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1.5px solid #dddddd;
+  font-size: 15px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease,
+    transform 0.15s ease;
+}
+
+input:focus {
+  outline: none;
+  border-color: #8b7aff;
+  box-shadow: 0 0 0 3px rgba(140, 91, 255, 0.25);
+  transform: translateY(-1px);
+}
+
+/* password label + link row */
+.password-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* forgot password link */
+.forgot-btn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+  color: #6c4dff;
+  font-size: 12px;
+  cursor: pointer;
+  transition: color 0.2s ease, transform 0.15s ease;
+}
+
+.forgot-btn:hover {
+  color: #4a32d0;
+  transform: translateY(-1px);
+}
+
+/* BUTTON + SIGNUP BLOCK (CENTERED) */
+.form-actions {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+/* LOGIN BUTTON – original purple gradient */
+.login-btn {
+  padding: 10px 28px;
+  border-radius: 999px;
+  border: none;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: #fff;
+  background: linear-gradient(135deg, #6c4dff, #8c5bff);
+  box-shadow: 0 10px 24px rgba(98, 71, 255, 0.35);
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.login-btn:hover {
+  opacity: 0.95;
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 16px 32px rgba(98, 71, 255, 0.45);
+}
+
+.login-btn:active {
+  transform: translateY(0) scale(0.99);
+  box-shadow: 0 6px 18px rgba(98, 71, 255, 0.35);
+}
+
+/* SIGNUP TEXT – CENTERED UNDER BUTTON */
+.signup-text {
+  font-size: 13px;
+  color: #8a8a8a;
+  text-align: center;
+}
+
+.signup-text .link {
+  color: #6c4dff;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.signup-text .link:hover {
+  text-decoration: underline;
+  color: #4a32d0;
+}
+
+/* ERROR MESSAGE – LIGHT SHAKE */
+.error {
+  font-size: 13px;
+  color: #ff4d4f;
+  margin-top: 4px;
+  animation: shake 0.25s ease-in-out;
+}
+
+/*  RIGHT: ILLUSTRATION PANEL  */
+.right {
+  flex: 1;
+  background: radial-gradient(circle at top left, #f4edff 0, #e3d8ff 40%, #c3b6ff 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.hero-wrap {
+  max-width: 420px;
+  width: 80%;
+}
+
+/* Illustration image itself */
+.hero {
+  width: 100%;
+  height: auto;
+  display: block;
+  object-fit: contain;
+  border-radius: 32px;
+  box-shadow: 0 20px 60px rgba(90, 56, 255, 0.28);
+  animation: none;
+}
+
+/* MOBILE: STACKED*/
+@media (max-width: 900px) {
+  .auth-card {
+    flex-direction: column;
+    border-radius: 24px;
+  }
+
+  .left {
+    padding: 32px 24px 28px;
+    align-items: center;
+  }
+
+  .left * {
+    text-align: center;
+  }
+
+  .form {
+    max-width: 100%;
+  }
+
+  .right {
+    padding: 24px 24px 32px;
+  }
+
+  .hero-wrap {
+    max-width: 320px;
+  }
+}
+
+/* ANIMATIONS */
+@keyframes cardFadeIn {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeUp {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-14px);
+  }
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-3px);
+  }
+  75% {
+    transform: translateX(3px);
+  }
+}
+.hero-caption {
+  margin-top: 22px;
+  text-align: center;
+  font-size: 18px;
+  color: #333;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.hero-caption span {
+  font-weight: 800;
+  color: #6c4dff;
+}
+
