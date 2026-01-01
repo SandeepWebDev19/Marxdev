@@ -119,17 +119,28 @@ function Shape({ type }: { type: WamElementType }) {
 }
 
 export default function WamNode({ data }: NodeProps<WamNodeData>) {
+//   return (
+//     <div className="wamNode">
+//       {/* Handles (connection points) */}
+//       <Handle className="wamHandle" type="target" position={Position.Left} />
+//       <Handle className="wamHandle" type="source" position={Position.Right} />
+
+//       <div className="wamShape">
+//         <Shape type={data.wamType} />
+//       </div>
+
+//       <div className="wamLabel">{data.label}</div>
+//     </div>
+//   );
   return (
     <div className="wamNode">
-      {/* Handles (connection points) */}
-      <Handle className="wamHandle" type="target" position={Position.Left} />
-      <Handle className="wamHandle" type="source" position={Position.Right} />
+      {/* Invisible handles */}
+      <Handle className="wamHandleInvisible" type="target" position={Position.Left} />
+      <Handle className="wamHandleInvisible" type="source" position={Position.Right} />
 
       <div className="wamShape">
         <Shape type={data.wamType} />
       </div>
-
-      <div className="wamLabel">{data.label}</div>
     </div>
   );
 }

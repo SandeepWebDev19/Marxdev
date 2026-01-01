@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import "./WamPalette.css";
+import type { LinkTool } from "../Canvas/MainCanvas"; // adjust path if needed
 
 export type ElementCategory = "core" | "ai" | "links";
 
@@ -25,6 +26,11 @@ type PaletteItem = {
   label: string;
   category: ElementCategory;
   icon: React.ReactNode;
+};
+
+type WamPaletteProps = {
+  activeLinkTool: LinkTool;
+  onSelectLinkTool: (tool: LinkTool) => void;
 };
 
 const svgCommon = {
@@ -187,24 +193,9 @@ const ITEMS: PaletteItem[] = [
   },
 
   // ----- Connections & Links -----
-  {
-    type: "legacy",
-    label: "Legacy Relationship",
-    category: "links",
-    icon: <div className="wap-line legacy" />,
-  },
-  {
-    type: "invocation",
-    label: "Invocation",
-    category: "links",
-    icon: <div className="wap-line invocation" />,
-  },
-  {
-    type: "trust",
-    label: "Trust Relationship",
-    category: "links",
-    icon: <div className="wap-line trust" />,
-  },
+  { type: "legacy", label: "Legacy Relationship", category: "links", icon: <div className="wap-line legacy" /> },
+  { type: "invocation", label: "Invocation", category: "links", icon: <div className="wap-line invocation" /> },
+  { type: "trust", label: "Trust Relationship", category: "links", icon: <div className="wap-line trust" /> },
 ];
 
 function group(items: PaletteItem[]) {
@@ -221,10 +212,14 @@ function Section({
   title,
   items,
   defaultOpen = true,
+  activeLinkTool,
+  onSelectLinkTool,
 }: {
   title: string;
   items: PaletteItem[];
   defaultOpen?: boolean;
+  activeLinkTool: LinkTool;
+  onSelectLinkTool: (tool: LinkTool) => void;
 }) {
   const [open, setOpen] = useState(defaultOpen);
 
@@ -243,19 +238,29 @@ function Section({
 
       {open && (
         <div className="wap-card">
-          <div className={`wap-grid ${title === "Connections & Links" ? "links" : ""}`}>
-            {items.map((item) => (
-              <div
-                key={item.type}
-                className="wap-item"
-                draggable
-                onDragStart={(e) => onDragStart(e, item)}
-                title={`Drag: ${item.label}`}
-              >
-                <div className="wap-icon">{item.icon}</div>
-                <div className="wap-label">{item.label}</div>
-              </div>
-            ))}
+          <div className="wap-grid">
+            {items.map((item) => {
+              const isLink = item.category === "links";
+              const isActiveLink = isLink && (item.type === activeLinkTool);
+
+              return (
+                <div
+                  key={item.type}
+                  className={`wap-item ${isActiveLink ? "activeLinkTool" : ""}`}
+                  draggable={!isLink}
+                  onDragStart={(e) => {
+                    if (!isLink) onDragStart(e, item);
+                  }}
+                  onClick={() => {
+                    if (isLink) onSelectLinkTool(item.type as LinkTool);
+                  }}
+                  title={isLink ? `Select: ${item.label}` : `Drag: ${item.label}`}
+                >
+                  <div className="wap-icon">{item.icon}</div>
+                  <div className="wap-label">{item.label}</div>
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
@@ -263,14 +268,32 @@ function Section({
   );
 }
 
-export default function WamPalette() {
+export default function WamPalette({ activeLinkTool, onSelectLinkTool }: WamPaletteProps) {
   const grouped = useMemo(() => group(ITEMS), []);
 
   return (
     <aside className="wam-accordion-palette">
-      <Section title="WAM Core Elements" items={grouped.core} defaultOpen />
-      <Section title="WAM AI Elements" items={grouped.ai} defaultOpen />
-      <Section title="Connections & Links" items={grouped.links} defaultOpen />
+      <Section
+        title="WAM Core Elements"
+        items={grouped.core}
+        defaultOpen
+        activeLinkTool={activeLinkTool}
+        onSelectLinkTool={onSelectLinkTool}
+      />
+      <Section
+        title="WAM AI Elements"
+        items={grouped.ai}
+        defaultOpen
+        activeLinkTool={activeLinkTool}
+        onSelectLinkTool={onSelectLinkTool}
+      />
+      <Section
+        title="Connections & Links"
+        items={grouped.links}
+        defaultOpen
+        activeLinkTool={activeLinkTool}
+        onSelectLinkTool={onSelectLinkTool}
+      />
     </aside>
   );
 }
