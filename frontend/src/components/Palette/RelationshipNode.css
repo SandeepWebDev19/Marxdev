@@ -1,0 +1,44 @@
+.relationshipNode {
+  width: 120px;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  position: relative;
+  background: transparent;
+}
+
+/* Thin line (default thickness reduced) */
+.relationshipLine {
+  flex: 1;
+  height: 2px;
+  background: #111827;
+  position: relative;
+}
+
+/* Arrow head */
+.relationshipArrow {
+  position: absolute;
+  right: -6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 0;
+  height: 0;
+  border-left: 6px solid #111827;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+}
+
+/* Handles */
+.relationshipHandle {
+  width: 8px !important;
+  height: 8px !important;
+  background: #111827 !important;
+  border: 2px solid #ffffff !important;
+  opacity: 0;
+}
+
+/* Show handles only on hover or selection */
+.react-flow__node:hover .relationshipHandle,
+.react-flow__node.selected .relationshipHandle {
+  opacity: 1;
+}

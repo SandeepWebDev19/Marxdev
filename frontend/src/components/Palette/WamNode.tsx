@@ -119,24 +119,18 @@ function Shape({ type }: { type: WamElementType }) {
 }
 
 export default function WamNode({ data }: NodeProps<WamNodeData>) {
-//   return (
-//     <div className="wamNode">
-//       {/* Handles (connection points) */}
-//       <Handle className="wamHandle" type="target" position={Position.Left} />
-//       <Handle className="wamHandle" type="source" position={Position.Right} />
-
-//       <div className="wamShape">
-//         <Shape type={data.wamType} />
-//       </div>
-
-//       <div className="wamLabel">{data.label}</div>
-//     </div>
-//   );
   return (
     <div className="wamNode">
-      {/* Invisible handles */}
-      <Handle className="wamHandleInvisible" type="target" position={Position.Left} />
-      <Handle className="wamHandleInvisible" type="source" position={Position.Right} />
+      {/* Hidden handles used for clean edge attachment + edge reconnection */}
+      <Handle className="wamHiddenHandle" type="source" position={Position.Top} id="hTop" />
+      <Handle className="wamHiddenHandle" type="source" position={Position.Right} id="hRight" />
+      <Handle className="wamHiddenHandle" type="source" position={Position.Bottom} id="hBottom" />
+      <Handle className="wamHiddenHandle" type="source" position={Position.Left} id="hLeft" />
+
+      <Handle className="wamHiddenHandle" type="target" position={Position.Top} id="hTop" />
+      <Handle className="wamHiddenHandle" type="target" position={Position.Right} id="hRight" />
+      <Handle className="wamHiddenHandle" type="target" position={Position.Bottom} id="hBottom" />
+      <Handle className="wamHiddenHandle" type="target" position={Position.Left} id="hLeft" />
 
       <div className="wamShape">
         <Shape type={data.wamType} />

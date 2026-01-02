@@ -1,0 +1,102 @@
+/* Canvas wrapper */
+.rfWrapper {
+  width: 100%;
+  height: 100%;
+}
+
+/* React Flow background */
+.react-flow {
+  background: #f6f7fb;
+}
+
+/* ================================
+   EDGES (real + preview)
+   ================================ */
+
+/* Default edge appearance */
+.react-flow__edge-path {
+  stroke: #111827;
+  stroke-width: 2;
+}
+
+/* Edge labels (e.g. Trust) */
+.react-flow__edge-text {
+  fill: #111827;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Connection preview line (dragging) */
+.react-flow__connection-path {
+  stroke: #111827;
+  stroke-width: 2;
+}
+
+/* Per-link-type hooks */
+.edge-legacy .react-flow__edge-path {
+  stroke-dasharray: 6 5;
+}
+
+.edge-invocation .react-flow__edge-path {
+  stroke: #111827;
+}
+
+.edge-trust .react-flow__edge-path {
+  stroke: #111827;
+}
+
+/* Arrowheads */
+.react-flow__arrowhead {
+  fill: #111827;
+}
+
+/* ================================
+   SELECTION
+   ================================ */
+
+.react-flow__nodesselection-rect,
+.react-flow__selection {
+  border: 1px solid rgba(59, 130, 246, 0.55);
+  background: rgba(59, 130, 246, 0.08);
+}
+
+/* ================================
+   MINIMAP + CONTROLS
+   ================================ */
+
+.react-flow__minimap {
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(17, 24, 39, 0.1);
+}
+
+.react-flow__controls {
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(17, 24, 39, 0.1);
+  box-shadow: 0 8px 20px rgba(17, 24, 39, 0.08);
+}
+
+/* Buttons */
+.react-flow__controls button {
+  background: #ffffff;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.react-flow__controls button:hover {
+  background: #f3f4f6;
+}
+
+/* ================================
+   HANDLE CLEANUP
+   ================================ */
+
+/* Prevent gray dots / artifacts */
+.react-flow__handle {
+  background: #111827;
+}
+
+/* Hide default handle borders */
+.react-flow__handle::after {
+  display: none;
+}

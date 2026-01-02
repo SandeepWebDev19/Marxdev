@@ -4,24 +4,22 @@ import MainCanvas, { type LinkTool } from "./MainCanvas";
 import "./EditorLayout.css";
 
 export default function EditorLayout() {
-  // Legacy is the default link type
+  // Keep this only for internal edge styling (optional).
+  // It is NOT used for palette highlighting anymore.
   const [activeLinkTool, setActiveLinkTool] = useState<LinkTool>("legacy");
 
   return (
     <div className="editorShell">
-      {/* LEFT PANEL */}
       <aside className="leftPanel">
-        <WamPalette
-          activeLinkTool={activeLinkTool}
-          onSelectLinkTool={setActiveLinkTool}
-        />
+        <WamPalette />
       </aside>
 
-      {/* CANVAS */}
       <main className="centerCanvas">
-        <MainCanvas activeLinkTool={activeLinkTool} />
+        <MainCanvas
+          activeLinkTool={activeLinkTool}
+          onActivateLinkTool={setActiveLinkTool}
+        />
       </main>
     </div>
   );
 }
-
