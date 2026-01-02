@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef } from "react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import ReactFlow, {
   Background,
   Controls,
@@ -17,9 +17,7 @@ import ReactFlow, {
 import "reactflow/dist/style.css";
 
 import WamNode, { type WamNodeData } from "../Palette/WamNode";
-import RelationshipNode, { type RelationshipNodeData } from "../Palette/RelationshipNode";
 import "../Palette/WamNode.css";
-import "../Palette/RelationshipNode.css";
 import "./MainCanvas.css";
 import type { WamElementType } from "../Palette/WamPalette";
 
@@ -35,104 +33,72 @@ export type SelectedItem =
       rotation: number;
       setLabel: (v: string) => void;
       setRotation: (deg: number) => void;
-    }
-  | {
-      kind: "relationship";
-      id: string;
-      linkType: LinkTool;
-      label: string;
-      rotation: number;
-      setLabel: (v: string) => void;
-      setRotation: (deg: number) => void;
     };
 
 type MainCanvasProps = {
-  activeLinkTool?: LinkTool; // kept for fallback styling only
-  onActivateLinkTool?: (tool: LinkTool) => void; // optional
+  activeLinkTool?: LinkTool;
+  onActivateLinkTool?: (tool: LinkTool) => void;
   onSelectionChange?: (sel: SelectedItem) => void;
 };
 
 const initialNodes: Node[] = [];
 const initialEdges: Edge[] = [];
 
-function edgeVisual(linkType: LinkTool) {
-  const base = {
-    type: "smoothstep" as const,
-    style: { strokeWidth: 2 },
-    className: `edge-${linkType}`,
-  };
+function makeEdge(linkType: LinkTool, source: string, target: string): Edge {
+  const isTrust = linkType === "trust";
+  const isInvocation = linkType === "invocation";
 
-  if (linkType === "legacy") {
-    return { ...base, markerEnd: undefined, label: undefined };
-  }
-
-  if (linkType === "invocation") {
-    return {
-      ...base,
-      markerEnd: { type: MarkerType.ArrowClosed, width: 18, height: 18 },
-      label: undefined,
-    };
-  }
-
-  // trust
   return {
-    ...base,
-    markerEnd: { type: MarkerType.ArrowClosed, width: 18, height: 18 },
-    label: undefined, // label text is on the relationship node itself (default "Trust")
+    id: `e_${crypto.randomUUID()}`,
+    source,
+    target,
+    type: "smoothstep",
+    markerEnd: isTrust || isInvocation ? { type: MarkerType.ArrowClosed, color: "#111827" } : undefined,
+    label: isTrust ? "Trust" : undefined,
+    style: { strokeWidth: 2, stroke: "#111827" },
+    data: { linkType },
+    className: `edge-${linkType}`,
   };
 }
 
-function CanvasInner({ activeLinkTool = "legacy", onSelectionChange }: MainCanvasProps) {
+function getNodeIdUnderPointer(clientX: number, clientY: number): string | null {
+  const el = document.elementFromPoint(clientX, clientY) as HTMLElement | null;
+  if (!el) return null;
+
+  const nodeEl = el.closest?.(".react-flow__node") as HTMLElement | null;
+  return nodeEl?.dataset?.id ?? null;
+}
+
+function CanvasInner({
+  activeLinkTool = "legacy",
+  onActivateLinkTool,
+  onSelectionChange,
+}: MainCanvasProps) {
   const wrapperRef = useRef<HTMLDivElement | null>(null);
-  const { screenToFlowPosition, getNode } = useReactFlow();
+  const { screenToFlowPosition } = useReactFlow();
 
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
 
-  const nodeTypes = useMemo(
-    () => ({ wam: WamNode, relationship: RelationshipNode }),
-    []
-  );
+  const nodeTypes = useMemo(() => ({ wam: WamNode }), []);
 
-  // Preview connection line style (not gray)
+  const [pendingLink, setPendingLink] = useState<{
+    linkType: LinkTool;
+    sourceId: string | null;
+  } | null>(null);
+
   const connectionLineStyle = useMemo(
     () => ({ strokeWidth: 2, stroke: "#111827" }),
     []
   );
 
+  // Normal handle-to-handle drag connection (still works)
   const onConnect = useCallback(
     (params: Connection) => {
       if (!params.source || !params.target) return;
-
-      // Determine relationship type for edge:
-      // Prefer relationship node type if either end is a relationship node.
-      let linkType: LinkTool = activeLinkTool;
-
-      const s = getNode(params.source);
-      if (s?.type === "relationship") {
-        linkType = (s.data as RelationshipNodeData).linkType;
-      }
-
-      const t = getNode(params.target);
-      if (t?.type === "relationship") {
-        linkType = (t.data as RelationshipNodeData).linkType;
-      }
-
-      const visual = edgeVisual(linkType);
-
-      const newEdge: Edge = {
-        id: `e_${crypto.randomUUID()}`,
-        source: params.source,
-        target: params.target,
-        sourceHandle: params.sourceHandle ?? null,
-        targetHandle: params.targetHandle ?? null,
-        ...visual,
-        data: { linkType },
-      };
-
-      setEdges((eds) => addEdge(newEdge, eds));
+      setEdges((eds) => addEdge(makeEdge(activeLinkTool, params.source!, params.target!), eds));
     },
-    [activeLinkTool, getNode, setEdges]
+    [activeLinkTool, setEdges]
   );
 
   const onDragOver = useCallback((event: React.DragEvent) => {
@@ -144,138 +110,122 @@ function CanvasInner({ activeLinkTool = "legacy", onSelectionChange }: MainCanva
     (event: React.DragEvent) => {
       event.preventDefault();
 
-      const wamType = event.dataTransfer.getData("application/reactflow") as
-        | WamElementType
-        | "";
-
+      const wamType = event.dataTransfer.getData("application/reactflow") as WamElementType | "";
       if (!wamType) return;
 
       const bounds = wrapperRef.current?.getBoundingClientRect();
       if (!bounds) return;
 
+      // Relationship drop: show badge immediately + start pending mode
+      if (wamType === "legacy" || wamType === "invocation" || wamType === "trust") {
+        onActivateLinkTool?.(wamType);
+
+        const hitId = getNodeIdUnderPointer(event.clientX, event.clientY);
+
+        setPendingLink({
+          linkType: wamType,
+          sourceId: hitId, // null if dropped on empty canvas
+        });
+
+        return;
+      }
+
+      // Standard node drop
       const position = screenToFlowPosition({
         x: event.clientX - bounds.left,
         y: event.clientY - bounds.top,
       });
 
-      // Relationship nodes
-      if (wamType === "legacy" || wamType === "invocation" || wamType === "trust") {
-        const newRelationshipNode: Node<RelationshipNodeData> = {
-          id: `rel_${crypto.randomUUID()}`,
-          type: "relationship",
-          position,
-          data: {
-            linkType: wamType,
-            label: wamType === "trust" ? "Trust" : "", // IMPORTANT: default Trust label
-            rotation: 0,
-          },
-          connectable: true,
-        };
-
-        setNodes((nds) => nds.concat(newRelationshipNode));
-        return;
-      }
-
-      // Standard WAM node drop
       const label = event.dataTransfer.getData("wam/label") || wamType;
 
-      const newNode: Node<WamNodeData & { rotation?: number }> = {
+      const newNode: Node<WamNodeData & { rotation: number }> = {
         id: `node_${crypto.randomUUID()}`,
         type: "wam",
         position,
         data: { label, wamType, rotation: 0 },
-        connectable: true, // allow being a target; source handles are disabled in WamNode.tsx
+        connectable: true,
       };
 
       setNodes((nds) => nds.concat(newNode));
     },
-    [screenToFlowPosition, setNodes]
+    [onActivateLinkTool, screenToFlowPosition, setNodes]
   );
 
-  const handleSelectionChange = useCallback(
-  ({ nodes: selectedNodes }: { nodes: Node[] }) => {
-    const n = selectedNodes?.[0];
+  const onNodeClick = useCallback(
+    (_evt: any, node: Node) => {
+      // If we are in pending relationship mode: click 2 nodes to create edge
+      if (pendingLink) {
+        if (!pendingLink.sourceId) {
+          setPendingLink({ ...pendingLink, sourceId: node.id });
+          return;
+        }
 
-    if (!n) {
-      onSelectionChange?.(null);
-      return;
-    }
+        if (node.id !== pendingLink.sourceId) {
+          setEdges((eds) => addEdge(makeEdge(pendingLink.linkType, pendingLink.sourceId!, node.id), eds));
+        }
 
-    // Relationship node selected
-    if (n.type === "relationship") {
-      const data = n.data as RelationshipNodeData;
-      const label = data.label ?? (data.linkType === "trust" ? "Trust" : "");
-      const rotation = data.rotation ?? 0;
+        setPendingLink(null);
+        return;
+      }
 
-      onSelectionChange?.({
-        kind: "relationship",
-        id: n.id,
-        linkType: data.linkType,
-        label,
-        rotation,
-        setLabel: (v) =>
-          setNodes((nds) =>
-            nds.map((x) =>
-              x.id === n.id ? { ...x, data: { ...(x.data as any), label: v } } : x
-            )
-          ),
-        setRotation: (deg) =>
-          setNodes((nds) =>
-            nds.map((x) =>
-              x.id === n.id ? { ...x, data: { ...(x.data as any), rotation: deg } } : x
-            )
-          ),
-      });
+      // Normal selection -> right panel
+      if (node.type === "wam") {
+        const data = node.data as WamNodeData & { rotation?: number };
+        const label = data.label ?? "";
+        const rotation = data.rotation ?? 0;
 
-      return;
-    }
+        onSelectionChange?.({
+          kind: "wam",
+          id: node.id,
+          wamType: data.wamType,
+          label,
+          rotation,
+          setLabel: (v) =>
+            setNodes((nds) =>
+              nds.map((x) => (x.id === node.id ? { ...x, data: { ...x.data, label: v } } : x))
+            ),
+          setRotation: (deg) =>
+            setNodes((nds) =>
+              nds.map((x) => (x.id === node.id ? { ...x, data: { ...x.data, rotation: deg } } : x))
+            ),
+        });
+      } else {
+        onSelectionChange?.(null);
+      }
+    },
+    [pendingLink, onSelectionChange, setEdges, setNodes]
+  );
 
-    // WAM node selected
-    if (n.type === "wam") {
-      const data = n.data as WamNodeData & { rotation?: number };
-      const label = data.label ?? "";
-      const rotation = data.rotation ?? 0;
-
-      onSelectionChange?.({
-        kind: "wam",
-        id: n.id,
-        wamType: data.wamType,
-        label,
-        rotation,
-        setLabel: (v) =>
-          setNodes((nds) =>
-            nds.map((x) =>
-              x.id === n.id ? { ...x, data: { ...(x.data as any), label: v } } : x
-            )
-          ),
-        setRotation: (deg) =>
-          setNodes((nds) =>
-            nds.map((x) =>
-              x.id === n.id ? { ...x, data: { ...(x.data as any), rotation: deg } } : x
-            )
-          ),
-      });
-
-      return;
-    }
-
+  const onPaneClick = useCallback(() => {
+    if (pendingLink) setPendingLink(null);
     onSelectionChange?.(null);
-  },
-  [onSelectionChange, setNodes]
-);
+  }, [pendingLink, onSelectionChange]);
+
+  const nodesWithPendingClass = useMemo(() => {
+    if (!pendingLink?.sourceId) return nodes;
+    return nodes.map((n) => (n.id === pendingLink.sourceId ? { ...n, className: "nodePendingSource" } : n));
+  }, [nodes, pendingLink]);
 
   return (
     <div ref={wrapperRef} className="rfWrapper">
+      {pendingLink && (
+        <div className="pendingBadge">
+          {pendingLink.linkType.toUpperCase()} selected — click 2 elements
+        </div>
+      )}
+
       <ReactFlow
-        nodes={nodes}
+        nodes={nodesWithPendingClass}
         edges={edges}
         nodeTypes={nodeTypes}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}
-        onSelectionChange={handleSelectionChange}
+        onNodeClick={onNodeClick}
+        onPaneClick={onPaneClick}
         onDrop={onDrop}
         onDragOver={onDragOver}
+        nodesConnectable
         fitView
         fitViewOptions={{ padding: 0.2 }}
         panOnScroll
@@ -286,7 +236,6 @@ function CanvasInner({ activeLinkTool = "legacy", onSelectionChange }: MainCanva
         snapGrid={[16, 16]}
         connectionLineType={ConnectionLineType.SmoothStep}
         connectionLineStyle={connectionLineStyle}
-        nodesConnectable
       >
         <Background gap={16} size={1} />
         <MiniMap pannable zoomable />

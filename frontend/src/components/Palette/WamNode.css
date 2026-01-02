@@ -1,26 +1,3 @@
-/* .wamNode {
-  position: relative;
-  background: transparent;
-  border: none;
-  padding: 0;
-  text-align: center;
-  font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
-}
-
-.wamShape {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-
-.wamHiddenHandle {
-  width: 1px !important;
-  height: 1px !important;
-  opacity: 0 !important;
-  background: transparent !important;
-  border: none !important;
-} */
-
 .wamNode {
   position: relative;
   background: transparent;
@@ -38,22 +15,20 @@
 }
 
 .wamLabel {
-  margin-top: 6px;
-  font-size: 14px;
-  font-weight: 600;
+  margin-top: 2px;
+  font-size: 8px;
+  font-weight: 200;
   color: #111827;
-  line-height: 1.1;
+  line-height: 0.2;
   user-select: none;
 }
 
-/* invisible but connectable */
 .wamHiddenHandle {
-  width: 1px !important;
-  height: 1px !important;
-  opacity: 0 !important;
+  width: 0px !important;
+  height: 0px !important;
   background: transparent !important;
   border: none !important;
-  pointer-events: all !important;
+  opacity: 0 !important;
 }
 
 
