@@ -1,4 +1,4 @@
-.wamNode {
+/* .wamNode {
   position: relative;
   background: transparent;
   border: none;
@@ -19,5 +19,41 @@
   opacity: 0 !important;
   background: transparent !important;
   border: none !important;
+} */
+
+.wamNode {
+  position: relative;
+  background: transparent;
+  border: none;
+  padding: 0;
+  text-align: center;
+  font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+  transform-origin: center;
 }
+
+.wamShape {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.wamLabel {
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #111827;
+  line-height: 1.1;
+  user-select: none;
+}
+
+/* invisible but connectable */
+.wamHiddenHandle {
+  width: 1px !important;
+  height: 1px !important;
+  opacity: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  pointer-events: all !important;
+}
+
 

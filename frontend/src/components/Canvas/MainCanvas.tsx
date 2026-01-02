@@ -25,9 +25,31 @@ import type { WamElementType } from "../Palette/WamPalette";
 
 export type LinkTool = "legacy" | "invocation" | "trust";
 
+export type SelectedItem =
+  | null
+  | {
+      kind: "wam";
+      id: string;
+      wamType: WamElementType;
+      label: string;
+      rotation: number;
+      setLabel: (v: string) => void;
+      setRotation: (deg: number) => void;
+    }
+  | {
+      kind: "relationship";
+      id: string;
+      linkType: LinkTool;
+      label: string;
+      rotation: number;
+      setLabel: (v: string) => void;
+      setRotation: (deg: number) => void;
+    };
+
 type MainCanvasProps = {
-  activeLinkTool?: LinkTool;
-  onActivateLinkTool?: (tool: LinkTool) => void;
+  activeLinkTool?: LinkTool; // kept for fallback styling only
+  onActivateLinkTool?: (tool: LinkTool) => void; // optional
+  onSelectionChange?: (sel: SelectedItem) => void;
 };
 
 const initialNodes: Node[] = [];
@@ -56,11 +78,11 @@ function edgeVisual(linkType: LinkTool) {
   return {
     ...base,
     markerEnd: { type: MarkerType.ArrowClosed, width: 18, height: 18 },
-    label: "Trust",
+    label: undefined, // label text is on the relationship node itself (default "Trust")
   };
 }
 
-function CanvasInner({ activeLinkTool = "legacy" }: MainCanvasProps) {
+function CanvasInner({ activeLinkTool = "legacy", onSelectionChange }: MainCanvasProps) {
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const { screenToFlowPosition, getNode } = useReactFlow();
 
@@ -72,7 +94,7 @@ function CanvasInner({ activeLinkTool = "legacy" }: MainCanvasProps) {
     []
   );
 
-  // Make the preview (while dragging a connection) NOT gray
+  // Preview connection line style (not gray)
   const connectionLineStyle = useMemo(
     () => ({ strokeWidth: 2, stroke: "#111827" }),
     []
@@ -80,12 +102,10 @@ function CanvasInner({ activeLinkTool = "legacy" }: MainCanvasProps) {
 
   const onConnect = useCallback(
     (params: Connection) => {
-      // React Flow allows nulls during intermediate states; Edge does not.
       if (!params.source || !params.target) return;
 
-      // Determine linkType for the edge:
-      // - if connecting from/to a relationship node: inherit its linkType
-      // - otherwise: use currently activeLinkTool
+      // Determine relationship type for edge:
+      // Prefer relationship node type if either end is a relationship node.
       let linkType: LinkTool = activeLinkTool;
 
       const s = getNode(params.source);
@@ -138,13 +158,17 @@ function CanvasInner({ activeLinkTool = "legacy" }: MainCanvasProps) {
         y: event.clientY - bounds.top,
       });
 
-      // Relationship tools are now DROPPED as real canvas elements
+      // Relationship nodes
       if (wamType === "legacy" || wamType === "invocation" || wamType === "trust") {
         const newRelationshipNode: Node<RelationshipNodeData> = {
           id: `rel_${crypto.randomUUID()}`,
           type: "relationship",
           position,
-          data: { linkType: wamType },
+          data: {
+            linkType: wamType,
+            label: wamType === "trust" ? "Trust" : "", // IMPORTANT: default Trust label
+            rotation: 0,
+          },
           connectable: true,
         };
 
@@ -152,22 +176,93 @@ function CanvasInner({ activeLinkTool = "legacy" }: MainCanvasProps) {
         return;
       }
 
-      // Standard node drop
+      // Standard WAM node drop
       const label = event.dataTransfer.getData("wam/label") || wamType;
 
-      const newNode: Node<WamNodeData> = {
+      const newNode: Node<WamNodeData & { rotation?: number }> = {
         id: `node_${crypto.randomUUID()}`,
         type: "wam",
         position,
-        data: { label, wamType },
-        // Prevent starting connections from normal nodes (but they can receive)
-        connectable: false,
+        data: { label, wamType, rotation: 0 },
+        connectable: true, // allow being a target; source handles are disabled in WamNode.tsx
       };
 
       setNodes((nds) => nds.concat(newNode));
     },
     [screenToFlowPosition, setNodes]
   );
+
+  const handleSelectionChange = useCallback(
+  ({ nodes: selectedNodes }: { nodes: Node[] }) => {
+    const n = selectedNodes?.[0];
+
+    if (!n) {
+      onSelectionChange?.(null);
+      return;
+    }
+
+    // Relationship node selected
+    if (n.type === "relationship") {
+      const data = n.data as RelationshipNodeData;
+      const label = data.label ?? (data.linkType === "trust" ? "Trust" : "");
+      const rotation = data.rotation ?? 0;
+
+      onSelectionChange?.({
+        kind: "relationship",
+        id: n.id,
+        linkType: data.linkType,
+        label,
+        rotation,
+        setLabel: (v) =>
+          setNodes((nds) =>
+            nds.map((x) =>
+              x.id === n.id ? { ...x, data: { ...(x.data as any), label: v } } : x
+            )
+          ),
+        setRotation: (deg) =>
+          setNodes((nds) =>
+            nds.map((x) =>
+              x.id === n.id ? { ...x, data: { ...(x.data as any), rotation: deg } } : x
+            )
+          ),
+      });
+
+      return;
+    }
+
+    // WAM node selected
+    if (n.type === "wam") {
+      const data = n.data as WamNodeData & { rotation?: number };
+      const label = data.label ?? "";
+      const rotation = data.rotation ?? 0;
+
+      onSelectionChange?.({
+        kind: "wam",
+        id: n.id,
+        wamType: data.wamType,
+        label,
+        rotation,
+        setLabel: (v) =>
+          setNodes((nds) =>
+            nds.map((x) =>
+              x.id === n.id ? { ...x, data: { ...(x.data as any), label: v } } : x
+            )
+          ),
+        setRotation: (deg) =>
+          setNodes((nds) =>
+            nds.map((x) =>
+              x.id === n.id ? { ...x, data: { ...(x.data as any), rotation: deg } } : x
+            )
+          ),
+      });
+
+      return;
+    }
+
+    onSelectionChange?.(null);
+  },
+  [onSelectionChange, setNodes]
+);
 
   return (
     <div ref={wrapperRef} className="rfWrapper">
@@ -178,6 +273,7 @@ function CanvasInner({ activeLinkTool = "legacy" }: MainCanvasProps) {
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}
+        onSelectionChange={handleSelectionChange}
         onDrop={onDrop}
         onDragOver={onDragOver}
         fitView

@@ -1,12 +1,13 @@
 import { useState } from "react";
 import WamPalette from "../Palette/WamPalette";
-import MainCanvas, { type LinkTool } from "./MainCanvas";
+import MainCanvas, { type LinkTool, type SelectedItem } from "./MainCanvas";
+import PropertiesPanel from "../Palette/PropertyMngPanel";
 import "./EditorLayout.css";
 
 export default function EditorLayout() {
-  // Keep this only for internal edge styling (optional).
-  // It is NOT used for palette highlighting anymore.
   const [activeLinkTool, setActiveLinkTool] = useState<LinkTool>("legacy");
+
+  const [selected, setSelected] = useState<SelectedItem>(null);
 
   return (
     <div className="editorShell">
@@ -18,8 +19,13 @@ export default function EditorLayout() {
         <MainCanvas
           activeLinkTool={activeLinkTool}
           onActivateLinkTool={setActiveLinkTool}
+          onSelectionChange={setSelected}
         />
       </main>
+
+      <aside className="rightPanel">
+        <PropertiesPanel selected={selected} />
+      </aside>
     </div>
   );
 }
