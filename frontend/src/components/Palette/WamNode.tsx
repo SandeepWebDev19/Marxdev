@@ -9,7 +9,7 @@ export type WamNodeData = {
 const svgCommon = {
   fill: "none",
   stroke: "#111827",
-  strokeWidth: 2.5,
+  strokeWidth: 1.5,
   strokeLinecap: "round" as const,
   strokeLinejoin: "round" as const,
 };
