@@ -1,4 +1,4 @@
-.wamNode {
+/* .wamNode {
   position: relative;
   background: transparent;
   border: none;
@@ -24,17 +24,18 @@
 }
 
 .wamHiddenHandle {
-  width: 0px !important;
-  height: 0px !important;
+  width: 12px !important;
+  height: 12px !important;
   background: transparent !important;
   border: none !important;
   opacity: 0 !important;
 }
 
-
 .wamShapeBox {
   position: relative;
-  display: inline-flex;
+  width: 90px;
+  height: 56px;
+  display: flex;
   align-items: center;
   justify-content: center;
   padding: 0;
@@ -49,7 +50,178 @@
   background: transparent !important;
 }
 
-.wamCornerHandle.tl { top: -6px; left: -6px; }
-.wamCornerHandle.tr { top: -6px; right: -6px; }
-.wamCornerHandle.br { bottom: -6px; right: -6px; }
-.wamCornerHandle.bl { bottom: -6px; left: -6px; }
+.wamCornerHandle.tl {
+  top: 0;
+  left: 0;
+  transform: translate(-50%, -50%);
+}
+
+.wamCornerHandle.tr {
+  top: 0;
+  right: 0;
+  transform: translate(50%, -50%);
+}
+
+.wamCornerHandle.br {
+  bottom: 0;
+  right: 0;
+  transform: translate(50%, 50%);
+}
+
+.wamCornerHandle.bl {
+  bottom: 0;
+  left: 0;
+  transform: translate(-50%, 50%);
+}
+ */
+
+.wamNode {
+  position: relative;
+  background: transparent;
+  border: none;
+  padding: 0;
+  text-align: center;
+  font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+  transform-origin: center;
+}
+
+.wamShape {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.wamLabel {
+  margin-top: 2px;
+  font-size: 8px;
+  font-weight: 200;
+  color: #111827;
+  line-height: 0.2;
+  user-select: none;
+}
+
+.wamShapeBox {
+  position: relative;
+  width: 90px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+/* -------------------------------------------------------
+   Handles: keep them easy to grab, but do not show them.
+   We will draw the small dots via ::after instead.
+------------------------------------------------------- */
+.wamHiddenHandle {
+  width: 18px !important;         /* big hit area */
+  height: 18px !important;        /* big hit area */
+  opacity: 0 !important;          /* invisible handle element */
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  z-index: 6;                     /* base */
+}
+
+/* Corner handles: slightly larger hit area, positioned by your classes */
+.wamCornerHandle {
+  position: absolute !important;
+  width: 18px !important;
+  height: 18px !important;
+  opacity: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  z-index: 6;
+}
+
+/* IMPORTANT: Make source handles sit on top of target handles.
+   Otherwise you might click the target handle (can't start a drag). */
+.react-flow__handle.source {
+  z-index: 10 !important;
+}
+.react-flow__handle.target {
+  z-index: 7 !important;
+}
+
+/* -------------------------------------------------------
+   Small dots: render on hover/selected using ::after.
+   This keeps the visuals small but the hit area large.
+------------------------------------------------------- */
+.wamNode:hover .wamHiddenHandle::after,
+.wamNode:hover .wamCornerHandle::after,
+.react-flow__node.selected .wamHiddenHandle::after,
+.react-flow__node.selected .wamCornerHandle::after {
+  content: "";
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  background: #ffffff;
+  border: 1.5px solid #111827;
+  border-radius: 999px;
+  box-sizing: border-box;
+  pointer-events: none; /* dot does not block dragging on handle */
+}
+
+/* Corner positioning (keep your existing transforms) */
+.wamCornerHandle.tl {
+  top: 0;
+  left: 0;
+  transform: translate(-50%, -50%);
+}
+
+.wamCornerHandle.tr {
+  top: 0;
+  right: 0;
+  transform: translate(50%, -50%);
+}
+
+.wamCornerHandle.br {
+  bottom: 0;
+  right: 0;
+  transform: translate(50%, 50%);
+}
+
+.wamCornerHandle.bl {
+  bottom: 0;
+  left: 0;
+  transform: translate(-50%, 50%);
+}
+
+/* Relation menu */
+.wamRelationMenu {
+  position: absolute;
+  right: -44px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(17, 24, 39, 0.2);
+  border-radius: 12px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12);
+  z-index: 50;
+}
+
+.wamRelBtn {
+  width: 38px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(17, 24, 39, 0.2);
+  background: #fff;
+  border-radius: 10px;
+  cursor: pointer;
+  padding: 0;
+}
+
+.wamRelBtn:hover {
+  border-color: rgba(17, 24, 39, 0.45);
+}
+
