@@ -142,12 +142,19 @@ function ArrowIcon({ kind }: { kind: "legacy" | "invocation" | "trust" }) {
 
       <g transform="translate(9, 0)">
         <path
-          d="M2 13 H20"
+          d="M2 13 H22"
           stroke="#111827"
           strokeWidth="2"
-          strokeLinecap="round"
+          strokeLinecap="butt"
         />
-        <path d="M20 8 L26 13 L20 18 Z" fill="#111827" />
+        <path
+          d="M22 8 L28 13 L22 18"
+          fill="none"
+          stroke="#111827"
+          strokeWidth="2"
+          strokeLinecap="butt"
+          strokeLinejoin="miter"
+        />
       </g>
     </svg>
   );

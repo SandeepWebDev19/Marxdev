@@ -84,32 +84,17 @@
   position: relative;
 }
 
-/* .wap-line.invocation::after,
-.wap-line.trust::after {
-  content: "";
-  position: absolute;
-  right: -2px;
-  top: -8px;
-  width: 0;
-  height: 0;
-  border-left: 10px solid #111;
-  border-top: 7px solid transparent;
-  border-bottom: 7px solid transparent;
-} */
-
-.wap-line.invocation::after,
-.wap-line.trust::after {
+.wap-line.invocation::after {
   content: "";
   position: absolute;
   right: -3px;
-  top: -10px;
+  top: -11px;
   width: 0;
   height: 0;
-  border-left: 20px solid #111 !important;      /* bigger arrow */
+  border-left: 20px solid #111 !important;
   border-top: 9px solid transparent;
   border-bottom: 9px solid transparent;
 }
-
 
 .wap-line.trust::before {
   content: "Trust";
@@ -122,6 +107,19 @@
   color: #111;
   background: #f4f5f7;
   padding: 0 4px;
+}
+
+/* Trust arrow = open V-style */
+.wap-line.trust::after {
+  content: "";
+  position: absolute;
+  right: 0px;
+  top: -9px;
+  width: 12px;
+  height: 12px;
+  border-right: 3.5px solid #111;
+  border-bottom: 3.5px solid #111;
+  transform: rotate(-45deg);
 }
 
 .wap-item {

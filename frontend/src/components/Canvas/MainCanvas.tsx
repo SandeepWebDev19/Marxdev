@@ -70,9 +70,11 @@ function makeEdge(
     pathOptions: offset ? { offset } : undefined,
 
     markerEnd:
-      isTrust || isInvocation
-        ? { type: MarkerType.ArrowClosed, color: "#111827" }
-        : undefined,
+  isInvocation
+    ? { type: MarkerType.ArrowClosed, color: "#111827" } 
+    : isTrust
+    ? { type: MarkerType.Arrow, color: "#111827" }
+    : undefined,
 
     label: isTrust ? "Trust" : undefined,
     labelBgPadding: [6, 3],
