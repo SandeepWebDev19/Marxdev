@@ -79,13 +79,6 @@
   border: none;
 }
 
-/* Pending source highlight */
-.nodePendingSource {
-  outline: 2px solid rgba(59, 130, 246, 0.85);
-  outline-offset: 6px;
-  border-radius: 12px;
-}
-
 .rfWrapper {
   position: relative;
 }
@@ -105,8 +98,12 @@
   pointer-events: none;
 }
 
-.nodePendingSource {
-  outline: 2px solid rgba(59, 130, 246, 0.85);
-  outline-offset: 6px;
-  border-radius: 12px;
+.nodePendingSource .wamShapeBox::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border: 2px dashed #a3a7adff;
+  border-radius: 14px;
+  pointer-events: none;
 }
+
