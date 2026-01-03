@@ -31,8 +31,12 @@ export default function PropertyMngPanel({ selected }: { selected: SelectedItem 
   const [name, setName] = useState("");
 
   useEffect(() => {
-    setName(selected?.label ?? "");
-  }, [selected?.id, selected?.label]);
+    if (!selected) {
+      setName("");
+      return;
+    }
+    setName(selected.kind === "wam" ? selected.label : "");
+  }, [selected]);
 
   if (!selected) {
     return (
@@ -43,33 +47,36 @@ export default function PropertyMngPanel({ selected }: { selected: SelectedItem 
     );
   }
 
+  const typeText =
+    selected.kind === "wam"
+      ? prettyWamType(selected.wamType)
+      : prettyLinkType(selected.linkType);
+
   return (
     <div className="ppWrap">
       <div className="ppTitle">Element Properties</div>
 
-      {/* LABEL (editable) */}
-      <div className="ppSection">
-        <div className="ppLabel">Label</div>
-        <input
-          className="ppInput"
-          value={name}
-          onChange={(e) => {
-            const v = e.target.value;
-            setName(v);
-            selected.setLabel(v); // updates canvas immediately
-          }}
-          placeholder="Type a label"
-        />
-      </div>
+      {/* LABEL (editable) — only for WAM nodes */}
+      {selected.kind === "wam" && (
+        <div className="ppSection">
+          <div className="ppLabel">Label</div>
+          <input
+            className="ppInput"
+            value={name}
+            onChange={(e) => {
+              const v = e.target.value;
+              setName(v);
+              selected.setLabel(v);
+            }}
+            placeholder="Type a label"
+          />
+        </div>
+      )}
 
       {/* TYPE (read-only) */}
       <div className="ppSection">
         <div className="ppLabel">Type</div>
-        <div className="ppReadOnly">
-            {selected.kind === "wam"
-                ? prettyWamType(selected.wamType)
-                : prettyLinkType(selected.linkType)}
-            </div>
+        <div className="ppReadOnly">{typeText}</div>
       </div>
     </div>
   );

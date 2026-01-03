@@ -32,3 +32,24 @@
 }
 
 
+.wamShapeBox {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.wamCornerHandle {
+  position: absolute !important;
+  width: 20px !important;
+  height: 20px !important;
+  opacity: 0 !important;
+  border: none !important;
+  background: transparent !important;
+}
+
+.wamCornerHandle.tl { top: -6px; left: -6px; }
+.wamCornerHandle.tr { top: -6px; right: -6px; }
+.wamCornerHandle.br { bottom: -6px; right: -6px; }
+.wamCornerHandle.bl { bottom: -6px; left: -6px; }

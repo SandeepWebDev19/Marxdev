@@ -33,6 +33,11 @@ export type SelectedItem =
       rotation: number;
       setLabel: (v: string) => void;
       setRotation: (deg: number) => void;
+    }
+  | {
+      kind: "link";
+      id: string;
+      linkType: LinkTool;
     };
 
 type MainCanvasProps = {
@@ -196,6 +201,20 @@ function CanvasInner({
     [pendingLink, onSelectionChange, setEdges, setNodes]
   );
 
+const onEdgeClick = useCallback(
+  (_evt: any, edge: Edge) => {
+    const linkType = (edge.data as any)?.linkType as LinkTool | undefined;
+    if (!linkType) return;
+
+    onSelectionChange?.({
+      kind: "link",
+      id: edge.id,
+      linkType,
+    });
+  },
+  [onSelectionChange]
+);
+
   const onPaneClick = useCallback(() => {
     if (pendingLink) setPendingLink(null);
     onSelectionChange?.(null);
@@ -222,6 +241,7 @@ function CanvasInner({
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}
         onNodeClick={onNodeClick}
+        onEdgeClick={onEdgeClick}
         onPaneClick={onPaneClick}
         onDrop={onDrop}
         onDragOver={onDragOver}
