@@ -6,7 +6,11 @@ export type WamNodeData = {
   wamType: WamElementType;
   rotation?: number;
 
-  // injected UI props from canvas
+  // Descriptive language
+  description?: string;              // human-readable
+  props?: Record<string, any>;       // machine-readable
+
+  // UI-only
   showRelationMenu?: boolean;
   onPickRelation?: (t: "legacy" | "invocation" | "trust") => void;
 };

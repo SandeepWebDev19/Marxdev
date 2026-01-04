@@ -31,13 +31,27 @@ export type SelectedItem =
       wamType: WamElementType;
       label: string;
       rotation: number;
+
+      // descriptive language
+      description: string;
+      props: Record<string, any>;
+
       setLabel: (v: string) => void;
       setRotation: (deg: number) => void;
+      setDescription: (v: string) => void;
+      setProp: (k: string, v: any) => void;
     }
   | {
       kind: "link";
       id: string;
       linkType: LinkTool;
+
+      // descriptive language for links
+      description: string;
+      props: Record<string, any>;
+
+      setDescription: (v: string) => void;
+      setProp: (k: string, v: any) => void;
     };
 
 type MainCanvasProps = {
@@ -48,6 +62,72 @@ type MainCanvasProps = {
 
 const initialNodes: Node[] = [];
 const initialEdges: Edge[] = [];
+
+/** Default machine-readable descriptive language for nodes */
+function defaultPropsFor(wamType: WamElementType): Record<string, any> {
+  switch (wamType) {
+    case "service":
+      return { endpoint: "", apiStyle: "REST", version: "1.0" };
+
+    case "aiService":
+      return {
+        endpoint: "",
+        apiStyle: "REST",
+        version: "1.0",
+        modelProvider: "",
+        modelName: "",
+        dataSensitivity: "medium",
+      };
+
+    case "application":
+      return { url: "", ownerTeam: "", technology: "" };
+
+    case "aiApplication":
+      return {
+        url: "",
+        ownerTeam: "",
+        technology: "",
+        aiFeatures: "",
+        dataSensitivity: "medium",
+        humanInTheLoop: false,
+      };
+
+    case "securityRealm":
+      return { ownerOrg: "", domain: "", publicFacing: false };
+
+    case "identityProvider":
+      return { tokenType: "SAML", issuer: "" };
+
+    case "dataProvider":
+      return { system: "", storageType: "" };
+
+    case "dataset":
+      return { system: "", storageType: "", classification: "internal" };
+
+    case "processUnit":
+      return { runtime: "", purpose: "" };
+
+    case "aiProcess":
+      return { runtime: "", purpose: "", pipelineType: "inference" };
+
+    default:
+      return {};
+  }
+}
+
+/** Default machine-readable descriptive language for edges */
+function defaultEdgePropsFor(linkType: LinkTool): Record<string, any> {
+  switch (linkType) {
+    case "invocation":
+      return { protocol: "HTTPS", auth: "None", encrypted: true };
+    case "trust":
+      return { trustType: "tokenAcceptance", notes: "" };
+    case "legacy":
+      return { adapter: "", notes: "" };
+    default:
+      return {};
+  }
+}
 
 function makeEdge(
   linkType: LinkTool,
@@ -69,12 +149,11 @@ function makeEdge(
     type: "smoothstep",
     pathOptions: offset ? { offset } : undefined,
 
-    markerEnd:
-  isInvocation
-    ? { type: MarkerType.ArrowClosed, color: "#111827" } 
-    : isTrust
-    ? { type: MarkerType.Arrow, color: "#111827" }
-    : undefined,
+    markerEnd: isInvocation
+      ? { type: MarkerType.ArrowClosed, color: "#111827" }
+      : isTrust
+      ? { type: MarkerType.Arrow, color: "#111827" }
+      : undefined,
 
     label: isTrust ? "Trust" : undefined,
     labelBgPadding: [6, 3],
@@ -83,7 +162,14 @@ function makeEdge(
     labelStyle: { fill: "#111827", fontSize: 8, fontWeight: 200 },
 
     style: { strokeWidth: 2, stroke: "#111827" },
-    data: { linkType },
+
+    // Descriptive language storage for links
+    data: {
+      linkType,
+      description: "",
+      props: defaultEdgePropsFor(linkType),
+    },
+
     className: `edge-${linkType}`,
   };
 }
@@ -169,11 +255,8 @@ function CanvasInner({
       const bounds = wrapperRef.current?.getBoundingClientRect();
       if (!bounds) return;
 
-      if (
-        wamType === "legacy" ||
-        wamType === "invocation" ||
-        wamType === "trust"
-      ) {
+      // Link tools are palette items too
+      if (wamType === "legacy" || wamType === "invocation" || wamType === "trust") {
         onActivateLinkTool?.(wamType);
 
         const hitId = getNodeIdUnderPointer(event.clientX, event.clientY);
@@ -197,21 +280,28 @@ function CanvasInner({
 
       const label = event.dataTransfer.getData("wam/label") || wamType;
 
-      const newNode: Node<WamNodeData & { rotation: number }> = {
+      // Store descriptive language in node.data
+      const newNode: Node<WamNodeData> = {
         id: `node_${crypto.randomUUID()}`,
         type: "wam",
         position,
-        data: { label, wamType, rotation: 0 },
+        data: {
+          label,
+          wamType,
+          rotation: 0,
 
-        // IMPORTANT: initial size for NodeResizer
+          // descriptive language (human + machine)
+          description: "",
+          props: defaultPropsFor(wamType),
+        },
+
         style: { width: 90, height: 56 },
-
         connectable: true,
       };
 
       setNodes((nds) => nds.concat(newNode));
     },
-    [onActivateLinkTool, screenToFlowPosition, setNodes]
+    [onActivateLinkTool, screenToFlowPosition, setNodes, setEdges]
   );
 
   const startRelationFromNode = useCallback(
@@ -246,43 +336,74 @@ function CanvasInner({
 
       setRelationMenuNodeId(node.id);
 
-      if (node.type === "wam") {
-        const data = node.data as WamNodeData & { rotation?: number };
-        const label = data.label ?? "";
-        const rotation = data.rotation ?? 0;
+    if (node.type === "wam") {
+      const data = node.data as WamNodeData;
+      const label = data.label ?? "";
+      const rotation = data.rotation ?? 0;
+      const description = data.description ?? "";
+      const props = (data.props ?? {}) as Record<string, any>;
 
-        onSelectionChange?.({
-          kind: "wam",
-          id: node.id,
-          wamType: data.wamType,
-          label,
-          rotation,
-          setLabel: (v) =>
-            setNodes((nds) =>
-              nds.map((x) =>
-                x.id === node.id ? { ...x, data: { ...x.data, label: v } } : x
-              )
-            ),
-          setRotation: (deg) =>
-            setNodes((nds) =>
-              nds.map((x) =>
-                x.id === node.id
-                  ? { ...x, data: { ...x.data, rotation: deg } }
-                  : x
-              )
-            ),
-        });
-      } else {
-        onSelectionChange?.(null);
-      }
+      onSelectionChange?.({
+        kind: "wam",
+        id: node.id,
+        wamType: data.wamType,
+        label,
+        rotation,
+        description,
+        props,
+
+        setLabel: (v) =>
+          setNodes((nds) =>
+            nds.map((x) =>
+              x.id === node.id ? { ...x, data: { ...x.data, label: v } } : x
+            )
+          ),
+
+        setRotation: (deg) =>
+          setNodes((nds) =>
+            nds.map((x) =>
+              x.id === node.id ? { ...x, data: { ...x.data, rotation: deg } } : x
+            )
+          ),
+
+        setDescription: (v) =>
+          setNodes((nds) =>
+            nds.map((x) =>
+              x.id === node.id
+                ? { ...x, data: { ...x.data, description: v } }
+                : x
+            )
+          ),
+
+        setProp: (k, v) =>
+          setNodes((nds) =>
+            nds.map((x) =>
+              x.id === node.id
+                ? {
+                    ...x,
+                    data: {
+                      ...x.data,
+                      props: { ...((x.data as any).props ?? {}), [k]: v },
+                    },
+                  }
+                : x
+            )
+          ),
+      });
+    } else {
+      onSelectionChange?.(null);
+    }
     },
     [pendingLink, onSelectionChange, setEdges, setNodes]
   );
 
-  const onEdgeClick = useCallback(
+    const onEdgeClick = useCallback(
     (_evt: any, edge: Edge) => {
       const linkType = (edge.data as any)?.linkType as LinkTool | undefined;
       if (!linkType) return;
+
+      const description = ((edge.data as any)?.description ?? "") as string;
+      const props = (((edge.data as any)?.props ?? {}) as Record<string, any>);
 
       setRelationMenuNodeId(null);
 
@@ -290,10 +411,37 @@ function CanvasInner({
         kind: "link",
         id: edge.id,
         linkType,
+        description,
+        props,
+
+        setDescription: (v) =>
+          setEdges((eds) =>
+            eds.map((e) =>
+              e.id === edge.id
+                ? { ...e, data: { ...(e.data as any), description: v } }
+                : e
+            )
+          ),
+
+        setProp: (k, v) =>
+          setEdges((eds) =>
+            eds.map((e) =>
+              e.id === edge.id
+                ? {
+                    ...e,
+                    data: {
+                      ...(e.data as any),
+                      props: { ...(((e.data as any)?.props ?? {}) as any), [k]: v },
+                    },
+                  }
+                : e
+            )
+          ),
       });
     },
-    [onSelectionChange]
+    [onSelectionChange, setEdges]
   );
+
 
   const onPaneClick = useCallback(() => {
     if (pendingLink) setPendingLink(null);

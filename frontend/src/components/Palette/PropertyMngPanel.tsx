@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { SelectedItem } from "../Canvas/MainCanvas";
 import "./PropertyMngPanel.css";
 
@@ -29,13 +29,26 @@ function prettyLinkType(t: string) {
 
 export default function PropertyMngPanel({ selected }: { selected: SelectedItem }) {
   const [name, setName] = useState("");
+  const [desc, setDesc] = useState("");
+
+  const props = useMemo<Record<string, any>>(() => {
+    if (!selected) return {};
+    return (selected as any).props ?? {};
+  }, [selected]);
 
   useEffect(() => {
     if (!selected) {
       setName("");
+      setDesc("");
       return;
     }
-    setName(selected.kind === "wam" ? selected.label : "");
+    if (selected.kind === "wam") {
+      setName(selected.label ?? "");
+      setDesc((selected as any).description ?? "");
+    } else {
+      setName("");
+      setDesc((selected as any).description ?? "");
+    }
   }, [selected]);
 
   if (!selected) {
@@ -52,11 +65,15 @@ export default function PropertyMngPanel({ selected }: { selected: SelectedItem 
       ? prettyWamType(selected.wamType)
       : prettyLinkType(selected.linkType);
 
+  const setPropSafe = (k: string, v: any) => {
+    // both link and wam branches have setProp in the updated SelectedItem
+    (selected as any).setProp(k, v);
+  };
+
   return (
     <div className="ppWrap">
       <div className="ppTitle">Element Properties</div>
 
-      {/* LABEL (editable) — only for WAM nodes */}
       {selected.kind === "wam" && (
         <div className="ppSection">
           <div className="ppLabel">Label</div>
@@ -73,11 +90,56 @@ export default function PropertyMngPanel({ selected }: { selected: SelectedItem 
         </div>
       )}
 
-      {/* TYPE (read-only) */}
       <div className="ppSection">
         <div className="ppLabel">Type</div>
         <div className="ppReadOnly">{typeText}</div>
       </div>
+
+      <div className="ppSection">
+        <div className="ppLabel">Description</div>
+        <textarea
+          className="ppInput"
+          style={{ height: 90, paddingTop: 8, paddingBottom: 8 }}
+          value={desc}
+          onChange={(e) => {
+            const v = e.target.value;
+            setDesc(v);
+            (selected as any).setDescription(v);
+          }}
+          placeholder="Explain this element for non-technical stakeholders"
+        />
+        <div className="ppHint">
+          Human-readable description used for documentation and communication.
+        </div>
+      </div>
+
+      {/* show one key field for Services */}
+      {selected.kind === "wam" && (selected.wamType === "service" || selected.wamType === "aiService") && (
+        <div className="ppSection">
+          <div className="ppLabel">Endpoint</div>
+          <input
+            className="ppInput"
+            value={props.endpoint ?? ""}
+            onChange={(e) => setPropSafe("endpoint", e.target.value)}
+            placeholder="https://api.example.com/..."
+          />
+        </div>
+      )}
+
+      {selected.kind === "link" && selected.linkType === "invocation" && (
+        <div className="ppSection">
+          <div className="ppLabel">Protocol</div>
+          <select
+            className="ppSelect"
+            value={props.protocol ?? "HTTPS"}
+            onChange={(e) => setPropSafe("protocol", e.target.value)}
+          >
+            <option value="HTTP">HTTP</option>
+            <option value="HTTPS">HTTPS</option>
+            <option value="SOAP">SOAP</option>
+          </select>
+        </div>
+      )}
     </div>
   );
 }
