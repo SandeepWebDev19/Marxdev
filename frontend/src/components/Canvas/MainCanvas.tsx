@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef, useState } from "react";
+import React, { useCallback, useMemo, useRef, useState, useEffect } from "react";
 import ReactFlow, {
   Background,
   Controls,
@@ -58,6 +58,7 @@ type MainCanvasProps = {
   activeLinkTool?: LinkTool;
   onActivateLinkTool?: (tool: LinkTool) => void;
   onSelectionChange?: (sel: SelectedItem) => void;
+  onModelChange?: (model: { nodes: Node[]; edges: Edge[] }) => void;
 };
 
 const initialNodes: Node[] = [];
@@ -186,12 +187,17 @@ function CanvasInner({
   activeLinkTool = "legacy",
   onActivateLinkTool,
   onSelectionChange,
+  onModelChange
 }: MainCanvasProps) {
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const { screenToFlowPosition } = useReactFlow();
 
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
+
+  useEffect(() => {
+    onModelChange?.({ nodes, edges });
+  }, [nodes, edges, onModelChange]);
 
   const nodeTypes = useMemo(() => ({ wam: WamNode }), []);
 

@@ -8,6 +8,7 @@ export default function EditorLayout() {
   const [activeLinkTool, setActiveLinkTool] = useState<LinkTool>("legacy");
 
   const [selected, setSelected] = useState<SelectedItem>(null);
+  const [model, setModel] = useState<{ nodes: any[]; edges: any[] }>({ nodes: [], edges: [] });
 
   return (
     <div className="editorShell">
@@ -20,11 +21,12 @@ export default function EditorLayout() {
           activeLinkTool={activeLinkTool}
           onActivateLinkTool={setActiveLinkTool}
           onSelectionChange={setSelected}
+          onModelChange={setModel}
         />
       </main>
 
       <aside className="rightPanel">
-        <PropertiesPanel selected={selected} />
+        <PropertiesPanel selected={selected} model={model} />
       </aside>
     </div>
   );
