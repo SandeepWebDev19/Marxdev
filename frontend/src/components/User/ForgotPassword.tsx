@@ -116,7 +116,7 @@ const ForgotPassword: React.FC = () => {
   };
 
   return (
-    <div className="page">
+    <div className="authPage">
       <div className="auth-card">
         {/* LEFT: content */}
         <div className="left">

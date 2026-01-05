@@ -35,8 +35,7 @@ const Login: React.FC = () => {
       if (res.data.success) {
         localStorage.setItem("auth-token", res.data.authtoken);
         setSuccess("Logged in successfully 🎉");
-        setTimeout(() => setSuccess(""), 3000);
-        // setTimeout(() => navigate("/dashboard"), 1200); // optional redirect
+        setTimeout(() => navigate("/maincanvas"));
       } else {
         setError("Invalid credentials");
       }
@@ -48,7 +47,7 @@ const Login: React.FC = () => {
   };
 
   return (
-    <div className="page">
+    <div className="authPage">
       <div className="auth-card">
         {/* LEFT: login content */}
         <div className="left">
