@@ -1,10 +1,10 @@
 import React, { useState } from "react";
 import axios from "axios";
 import "./Signup.css";
-import illustration from "../assets/Signup_img.png";
+import illustration from "../../assets/Signup_img.png";
 import { Link } from "react-router-dom";
 
-// Signup component
+const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
 const Signup: React.FC = () => {
   const [name, setName] = useState("");
@@ -18,13 +18,11 @@ const Signup: React.FC = () => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");       // success message
+  const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-
-    // clear old messages
     setError("");
     setSuccess("");
 
@@ -32,12 +30,10 @@ const Signup: React.FC = () => {
       setError("Please accept the terms and privacy policies.");
       return;
     }
-
     if (password !== confirmPassword) {
       setError("Passwords do not match.");
       return;
     }
-
     if (password.length < 5) {
       setError("Password must be at least 5 characters.");
       return;
@@ -46,26 +42,18 @@ const Signup: React.FC = () => {
     try {
       setLoading(true);
 
-      const res = await axios.post(
-        "http://localhost:5001/api/auth/createuser",
-        {
-          name,
-          email,
-          password,
-          location,
-        }
-      );
+      const res = await axios.post(`${API_BASE}/api/auth/createuser`, {
+        name,
+        email,
+        password,
+        location,
+      });
 
       if (res.data.success) {
         localStorage.setItem("auth-token", res.data.authtoken);
-
-        // show inline success message
-        setSuccess("Account created successfully 🎉");
-
-        // clear automatically after 3 seconds
+        setSuccess("Account created successfully");
         setTimeout(() => setSuccess(""), 3000);
 
-        // optional: clear form
         setName("");
         setEmail("");
         setLocation("");
@@ -107,7 +95,7 @@ const Signup: React.FC = () => {
             <p className="signup-subtitle">Let&apos;s get you registered!</p>
             <h1 className="signup-title">Sign up</h1>
 
-            <form className="signup-form" onSubmit={handleSubmit}>
+            <form className="signup-form" onSubmit={handleSubmit} autoComplete="off">
               <label className="signup-label">
                 Full Name
                 <input
@@ -115,6 +103,7 @@ const Signup: React.FC = () => {
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
+                  required
                 />
               </label>
 
@@ -140,7 +129,6 @@ const Signup: React.FC = () => {
                 />
               </label>
 
-              {/* PASSWORDS – SAME ROW */}
               <div className="password-row-2col">
                 <div className="password-group">
                   <label className="signup-label">
@@ -152,13 +140,15 @@ const Signup: React.FC = () => {
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         required
+                        autoComplete="new-password"
                       />
-                      <button  
+                      <button
                         type="button"
                         className="password-toggle"
                         onClick={() => setShowPassword((prev) => !prev)}
+                        aria-label="Toggle password visibility"
                       >
-                        {showPassword ? "🙈" : "👁"} 
+                        {showPassword ? "🙈" : "👁"}
                       </button>
                     </div>
                   </label>
@@ -174,13 +164,13 @@ const Signup: React.FC = () => {
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         required
+                        autoComplete="new-password"
                       />
                       <button
                         type="button"
                         className="password-toggle"
-                        onClick={() =>
-                          setShowConfirmPassword((prev) => !prev)
-                        }
+                        onClick={() => setShowConfirmPassword((prev) => !prev)}
+                        aria-label="Toggle confirm password visibility"
                       >
                         {showConfirmPassword ? "🙈" : "👁"}
                       </button>
@@ -204,10 +194,7 @@ const Signup: React.FC = () => {
                 </label>
               </div>
 
-              {/*error */}
               {error && <p className="signup-error">{error}</p>}
-
-              {/*success */}
               {success && <p className="signup-success">{success}</p>}
 
               <div className="signup-actions">

@@ -1,14 +1,10 @@
 const mongoose = require("mongoose");
-// require("dotenv").config();
-const mongoURI="mongodb+srv://admin:23tOvLVJPEzJCKCV@cluster0.9neunhw.mongodb.net/ArchiFlow?retryWrites=true&w=majority&appName=Cluster0"
+require("dotenv").config();
 
-const connectToMongo = async () => {
-   try {
-      await mongoose.connect(mongoURI);
-      console.log("Connected to MongoDB successfully");
-    } catch (error) {
-      console.error("Error connecting to MongoDB:", error);
-    }
+const connectDB = async () => {
+  const conn = await mongoose.connect(process.env.MONGO_URI);
+
+  console.log(`MongoDB Connected: ${conn.connection.host}`);
 };
 
-module.exports = connectToMongo;
+module.exports = connectDB;

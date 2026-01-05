@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import "./ForgotPassword.css";
-import illustration from "../assets/forgetpw_img.png";
+import illustration from "../../assets/forgetpw_img.png";
 import { Link, useNavigate } from "react-router-dom";
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
 // ForgotPassword component
 const ForgotPassword: React.FC = () => {
@@ -41,7 +43,7 @@ const ForgotPassword: React.FC = () => {
       setLoading(true);
 
       const res = await axios.post(
-        "http://localhost:5001/api/auth/request-password-reset",
+        `${API_BASE}/api/auth/request-password-reset`,
         { email }
       );
 
@@ -51,7 +53,7 @@ const ForgotPassword: React.FC = () => {
         setNewPassword("");
         setConfirmPassword("");
 
-        setSuccess("OTP sent to your email 📩");
+        setSuccess("OTP sent to your email");
         setTimeout(() => setSuccess(""), 3000);
       } else {
         setError(res.data.error || "Could not send OTP.");
@@ -88,7 +90,7 @@ const ForgotPassword: React.FC = () => {
       setLoading(true);
 
       const res = await axios.put(
-        "http://localhost:5001/api/auth/reset-password",
+        `${API_BASE}/api/auth/reset-password`,
         {
           email,
           otp,
@@ -114,7 +116,7 @@ const ForgotPassword: React.FC = () => {
   };
 
   return (
-    <div className="page">
+    <div className="authPage">
       <div className="auth-card">
         {/* LEFT: content */}
         <div className="left">

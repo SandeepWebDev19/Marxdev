@@ -1,23 +1,14 @@
-/*  GLOBAL  */
-html,
-body {
-  margin: 0;
-  padding: 0;
-  height: 100%;
-  font-family: "Poppins", system-ui, -apple-system, BlinkMacSystemFont,
-    "Segoe UI", sans-serif;
+/* PAGE WRAPPER */
+.signup-page {
+  min-height: 100vh;
+  width: 100%;
+  display: flex;
+  justify-content: center;
   background: #f6f4ff;
   overflow-x: hidden;
 }
 
-.signup-page {
-  min-height: 100vh;
-  width: 100vw;
-  display: flex;
-  justify-content: center;
-}
-
-/* image left, form right */
+/* CONTAINER: image + form */
 .signup-container {
   width: 100%;
   min-height: 100vh;
@@ -26,7 +17,7 @@ body {
   background: #ffffff;
 }
 
-/*  RIGHT COLUMN: FORM  */
+/* RIGHT COLUMN: FORM */
 .signup-left {
   flex: 1;
   display: flex;
@@ -37,15 +28,11 @@ body {
 .signup-left-content {
   max-width: 520px;
   width: 100%;
-
-  /* shift slightly left */
   margin-left: 30px;
-
   display: flex;
   flex-direction: column;
   justify-content: center;
 }
-
 
 .signup-left-content * {
   text-align: left;
@@ -57,11 +44,13 @@ body {
   font-weight: 900;
   font-size: 40px;
   margin-bottom: 18px;
+  margin-top: 0;
 }
 
 .signup-subtitle {
   font-size: 15px;
   color: #555;
+  margin: 0;
 }
 
 .signup-title {
@@ -86,7 +75,7 @@ body {
   gap: 6px;
 }
 
-/* base input style */
+/* input */
 .signup-input-wrapper {
   position: relative;
 }
@@ -94,7 +83,7 @@ body {
 .signup-input {
   width: 100%;
   box-sizing: border-box;
-  padding: 14px 44px 14px 16px; 
+  padding: 14px 44px 14px 16px;
   border-radius: 10px;
   border: 1.5px solid #dddddd;
   font-size: 15px;
@@ -121,18 +110,18 @@ body {
   font-size: 14px;
 }
 
-/*  PASSWORD ROW  */
+/* passwords row */
 .password-row-2col {
   display: flex;
   gap: 20px;
-  align-items: flex-end; /* align both inputs on the same baseline */
+  align-items: flex-end;
 }
 
 .password-group {
   flex: 1;
 }
 
-/*  TERMS  */
+/* terms */
 .signup-terms-label {
   font-size: 12px;
   display: flex;
@@ -145,13 +134,23 @@ body {
   font-weight: 600;
 }
 
-/*  ERROR  */
+/* messages */
 .signup-error {
-  color: #ff4d4f;
-  font-size: 13px;
+  color: #dc2626;
+  font-size: 14px;
+  margin-top: 8px;
+  text-align: center;
 }
 
-/*  CTA BUTTON + LOGIN TEXT  */
+.signup-success {
+  color: #16a34a;
+  font-size: 14px;
+  margin-top: 8px;
+  text-align: center;
+  animation: fadeIn 0.2s ease-in-out;
+}
+
+/* CTA */
 .signup-actions {
   display: flex;
   flex-direction: column;
@@ -173,6 +172,11 @@ body {
   cursor: pointer;
 }
 
+.signup-btn:disabled {
+  opacity: 0.85;
+  cursor: default;
+}
+
 .signup-bottom-text {
   font-size: 13px;
   color: #777;
@@ -184,7 +188,11 @@ body {
   text-decoration: none;
 }
 
-/*  LEFT COLUMN: IMAGE  */
+.signup-bottom-link:hover {
+  text-decoration: underline;
+}
+
+/* LEFT COLUMN: IMAGE */
 .signup-right {
   flex: 1;
   background: radial-gradient(
@@ -194,7 +202,7 @@ body {
     #c3b6ff 100%
   );
   display: flex;
-  justify-content: flex-end; /* push card to right side of purple area */
+  justify-content: flex-end;
   align-items: center;
   padding-right: 100px;
   box-sizing: border-box;
@@ -214,7 +222,7 @@ body {
   display: block;
 }
 
-/*  MOBILE  */
+/* MOBILE */
 @media (max-width: 900px) {
   .signup-container {
     flex-direction: column;
@@ -243,41 +251,26 @@ body {
     padding: 20px;
   }
 }
-/* Hide browser default password reveal / clear buttons */
 
-/* Edge / IE */
-input::-ms-reveal,
-input::-ms-clear {
+/* Hide browser password reveal/clear buttons — scoped so it won't affect editor */
+.signup-page input::-ms-reveal,
+.signup-page input::-ms-clear {
   display: none;
 }
 
-/* Chrome / Safari */
-input::-webkit-credentials-auto-fill-button,
-input::-webkit-textfield-decoration-container {
+/* Chrome / Safari (best-effort; harmless if unsupported) */
+.signup-page input::-webkit-credentials-auto-fill-button,
+.signup-page input::-webkit-textfield-decoration-container {
   display: none;
 }
 
 /* Firefox */
-input[type="password"]::-moz-password-toggle {
+.signup-page input[type="password"]::-moz-password-toggle {
   display: none;
 }
-.signup-error {
-  color: #dc2626;
-  font-size: 14px;
-  margin-top: 8px;
-  text-align: center;
-}
 
-.signup-success {
-  color: #16a34a;
-  font-size: 14px;
-  margin-top: 8px;
-  text-align: center;
-  animation: fadeIn 0.2s ease-in-out;
-}
-
+/* ANIMATION */
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(2px); }
   to { opacity: 1; transform: translateY(0); }
 }
-

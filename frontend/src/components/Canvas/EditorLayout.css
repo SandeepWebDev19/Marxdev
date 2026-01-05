@@ -1,0 +1,38 @@
+.editorShell {
+  height: 100vh;
+  display: grid;
+  grid-template-columns: 300px 1fr 320px; /* LEFT | CANVAS | RIGHT */
+  background: #f6f7fb;
+}
+
+/* LEFT PANEL */
+.leftPanel {
+  height: 100vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: #ffffff;
+  border-right: 1px solid rgba(17, 24, 39, 0.08);
+  box-shadow: 0 1px 0 rgba(17, 24, 39, 0.02);
+  padding: 12px;
+  box-sizing: border-box;
+}
+
+/* CANVAS */
+.centerCanvas {
+  height: 100%;
+  overflow: hidden;
+  background: #f6f7fb;
+  position: relative;
+}
+
+/* RIGHT PANEL */
+.rightPanel {
+  height: 100vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: #ffffff;
+  border-left: 1px solid rgba(17, 24, 39, 0.08);
+  box-shadow: 0 1px 0 rgba(17, 24, 39, 0.02);
+  padding: 12px;
+  box-sizing: border-box;
+}

@@ -1,14 +1,16 @@
 import React, { useState } from "react";
 import axios from "axios";
 import "./Login.css";
-import illustration from "../assets/login-illustration.png";
+import illustration from "../../assets/login-illustration.png";
 import { Link, useNavigate } from "react-router-dom";
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
 const Login: React.FC = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
-  const [showPassword, setShowPassword] = useState(false);   // 👈 NEW
+  const [showPassword, setShowPassword] = useState(false);
 
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -25,7 +27,7 @@ const Login: React.FC = () => {
     try {
       setLoading(true);
 
-      const res = await axios.post("http://localhost:5001/api/auth/login", {
+      const res = await axios.post(`${API_BASE}/api/auth/login`, {
         email,
         password,
       });
@@ -33,8 +35,7 @@ const Login: React.FC = () => {
       if (res.data.success) {
         localStorage.setItem("auth-token", res.data.authtoken);
         setSuccess("Logged in successfully 🎉");
-        setTimeout(() => setSuccess(""), 3000);
-        // setTimeout(() => navigate("/dashboard"), 1200); // optional redirect
+        setTimeout(() => navigate("/maincanvas"));
       } else {
         setError("Invalid credentials");
       }
@@ -46,7 +47,7 @@ const Login: React.FC = () => {
   };
 
   return (
-    <div className="page">
+    <div className="authPage">
       <div className="auth-card">
         {/* LEFT: login content */}
         <div className="left">
