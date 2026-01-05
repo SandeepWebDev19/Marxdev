@@ -1,11 +1,39 @@
+:root {
+  --violet: #6c4dff;
+  --violet2: #8c5bff;
+  --glass: rgba(255, 255, 255, 0.3);
+  --glass-border: rgba(255, 255, 255, 0.35);
+  --shadow: 0 24px 80px rgba(70, 40, 220, 0.18);
+}
+
 /* PAGE WRAPPER */
 .signup-page {
   min-height: 100vh;
   width: 100%;
   display: flex;
   justify-content: center;
-  background: #f6f4ff;
   overflow-x: hidden;
+
+  /* soft Apple-ish background */
+  background: radial-gradient(
+        circle at 15% 15%,
+        rgba(140, 91, 255, 0.18),
+        transparent 45%
+      ),
+    radial-gradient(
+        circle at 85% 20%,
+        rgba(108, 77, 255, 0.14),
+        transparent 45%
+      ),
+    radial-gradient(
+        circle at 70% 85%,
+        rgba(200, 160, 255, 0.2),
+        transparent 50%
+      ),
+    linear-gradient(180deg, #fbfaff 0%, #f3f0ff 100%);
+
+  font-family: "Manrope", system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
 /* CONTAINER: image + form */
@@ -13,22 +41,26 @@
   width: 100%;
   min-height: 100vh;
   display: flex;
+
+  /* you reversed columns, keep it */
   flex-direction: row-reverse;
+
   background: #ffffff;
+  overflow: hidden;
 }
 
-/* RIGHT COLUMN: FORM */
+/* RIGHT COLUMN (FORM SIDE visually on left because row-reverse) */
 .signup-left {
-  flex: 1;
+  flex: 0 0 48%; /* more balance */
   display: flex;
-  padding: 0 60px;
+  padding: 72px 72px;
   box-sizing: border-box;
+  justify-content: center;
 }
 
 .signup-left-content {
-  max-width: 520px;
+  max-width: 560px;
   width: 100%;
-  margin-left: 30px;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -40,9 +72,10 @@
 
 /* brand + headings */
 .signup-brand {
-  color: #6c4dff;
+  color: var(--violet);
   font-weight: 900;
-  font-size: 40px;
+  font-size: 44px;
+  letter-spacing: -0.7px;
   margin-bottom: 18px;
   margin-top: 0;
 }
@@ -54,10 +87,11 @@
 }
 
 .signup-title {
-  font-size: 32px;
-  font-weight: 800;
+  font-size: 36px;
+  font-weight: 900;
+  letter-spacing: -0.7px;
   margin-top: 6px;
-  margin-bottom: 20px;
+  margin-bottom: 22px;
 }
 
 /* form */
@@ -67,34 +101,41 @@
   gap: 16px;
 }
 
+/* label */
 .signup-label {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   display: flex;
   flex-direction: column;
   gap: 6px;
+  
+  letter-spacing: 0.2px;
 }
 
-/* input */
+/* input wrapper */
 .signup-input-wrapper {
   position: relative;
 }
 
+/* input */
 .signup-input {
   width: 100%;
   box-sizing: border-box;
   padding: 14px 44px 14px 16px;
-  border-radius: 10px;
-  border: 1.5px solid #dddddd;
+  border-radius: 12px;
+  border: 1.5px solid rgba(0, 0, 0, 0.1);
   font-size: 15px;
+  background: rgba(255, 255, 255, 0.92);
+
   transition: border-color 0.2s ease, box-shadow 0.2s ease,
-    transform 0.15s ease;
+    transform 0.18s ease, background 0.2s ease;
 }
 
 .signup-input:focus {
   outline: none;
-  border-color: #8b7aff;
-  box-shadow: 0 0 0 3px rgba(140, 91, 255, 0.25);
+  border-color: rgba(108, 77, 255, 0.55);
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(108, 77, 255, 0.15);
   transform: translateY(-1px);
 }
 
@@ -107,7 +148,12 @@
   background: transparent;
   border: none;
   cursor: pointer;
-  font-size: 14px;
+  font-size: 18px;
+  color: rgba(0, 0, 0, 0.55);
+}
+
+.password-toggle:hover {
+  color: rgba(0, 0, 0, 0.75);
 }
 
 /* passwords row */
@@ -125,13 +171,14 @@
 .signup-terms-label {
   font-size: 12px;
   display: flex;
-  gap: 8px;
+  gap: 10px;
   align-items: center;
+  color: #444;
 }
 
 .link-highlight {
   color: #ff5b5b;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 /* messages */
@@ -140,6 +187,7 @@
   font-size: 14px;
   margin-top: 8px;
   text-align: center;
+  animation: shake 0.25s ease-in-out;
 }
 
 .signup-success {
@@ -160,21 +208,51 @@
 }
 
 .signup-btn {
-  padding: 12px 34px;
+  position: relative;
+  overflow: hidden;
+
+  padding: 12px 38px;
   border-radius: 999px;
   border: none;
-  background: linear-gradient(135deg, #7b5cff, #6c4dff);
+  background: linear-gradient(135deg, var(--violet), var(--violet2));
   color: white;
-  font-weight: 800;
+  font-weight: 900;
   letter-spacing: 0.5px;
   text-transform: uppercase;
-  box-shadow: 0 18px 30px rgba(108, 77, 255, 0.35);
+  box-shadow: 0 14px 30px rgba(108, 77, 255, 0.32);
   cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.18s ease, opacity 0.15s ease;
+}
+
+.signup-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 18px 42px rgba(108, 77, 255, 0.42);
+}
+
+.signup-btn:active {
+  transform: translateY(0) scale(0.99);
 }
 
 .signup-btn:disabled {
   opacity: 0.85;
   cursor: default;
+}
+
+.signup-btn::after {
+  content: "";
+  position: absolute;
+  top: -40%;
+  left: -40%;
+  width: 40%;
+  height: 180%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.7),
+    transparent
+  );
+  transform: rotate(12deg);
+  animation: shine 2.8s ease-in-out infinite;
 }
 
 .signup-bottom-text {
@@ -183,8 +261,8 @@
 }
 
 .signup-bottom-link {
-  color: #6c4dff;
-  font-weight: 600;
+  color: var(--violet);
+  font-weight: 700;
   text-decoration: none;
 }
 
@@ -192,34 +270,76 @@
   text-decoration: underline;
 }
 
-/* LEFT COLUMN: IMAGE */
+/* LEFT COLUMN: IMAGE (visually on right) */
 .signup-right {
-  flex: 1;
-  background: radial-gradient(
-    circle at top left,
-    #f4edff 0,
-    #e3d8ff 40%,
-    #c3b6ff 100%
-  );
+  flex: 0 0 52%;
   display: flex;
-  justify-content: flex-end;
   align-items: center;
-  padding-right: 100px;
+  justify-content: center;
+
+  padding: 28px 28px;
   box-sizing: border-box;
+  position: relative;
+  overflow: hidden;
+
+  background: radial-gradient(
+        circle at top left,
+        rgba(255, 255, 255, 0.55) 0,
+        rgba(255, 255, 255, 0.1) 45%,
+        transparent 70%
+      ),
+    linear-gradient(135deg, rgba(236, 226, 255, 0.9), rgba(199, 185, 255, 0.75));
 }
 
+/* glow blobs */
+.signup-right::before,
+.signup-right::after {
+  content: "";
+  position: absolute;
+  width: 320px;
+  height: 320px;
+  border-radius: 999px;
+  filter: blur(45px);
+  opacity: 0.38;
+  pointer-events: none;
+}
+
+.signup-right::before {
+  top: -120px;
+  left: -150px;
+  background: radial-gradient(circle, rgba(108, 77, 255, 0.45), transparent 60%);
+}
+
+.signup-right::after {
+  bottom: -140px;
+  right: -140px;
+  background: radial-gradient(circle, rgba(140, 91, 255, 0.45), transparent 60%);
+}
+
+/* illustration card — bigger + shifted slightly LEFT for balance */
 .signup-illustration-card {
-  background: white;
-  border-radius: 32px;
-  padding: 40px;
-  box-shadow: 0 20px 60px rgba(90, 56, 255, 0.28);
-  max-width: 460px;
+  max-width: 560px;  /* bigger than before */
   width: 100%;
+  padding: 42px;
+  border-radius: 36px;
+
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+
+  box-shadow: var(--shadow);
+  z-index: 2;
+
+  transform: translateX(-18px); /* pulls toward center for balance */
+  animation: floaty 5.5s ease-in-out infinite;
 }
 
 .signup-hero {
   width: 100%;
   display: block;
+  object-fit: contain;
+  border-radius: 28px;
 }
 
 /* MOBILE */
@@ -229,11 +349,10 @@
   }
 
   .signup-left {
-    padding: 20px;
+    padding: 32px 24px 28px;
   }
 
   .signup-left-content {
-    margin-left: 0;
     align-items: center;
   }
 
@@ -248,7 +367,13 @@
 
   .signup-right {
     justify-content: center;
-    padding: 20px;
+    padding: 22px 22px 30px;
+  }
+
+  .signup-illustration-card {
+    max-width: 360px;
+    transform: none;
+    padding: 28px;
   }
 }
 
@@ -269,8 +394,27 @@
   display: none;
 }
 
-/* ANIMATION */
+/* ANIMATIONS */
+@keyframes floaty {
+  0% { transform: translateY(0px) translateX(-18px); }
+  50% { transform: translateY(-10px) translateX(-18px); }
+  100% { transform: translateY(0px) translateX(-18px); }
+}
+
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(2px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes shine {
+  0% { transform: translateX(-120%) rotate(12deg); opacity: 0; }
+  30% { opacity: 0.25; }
+  100% { transform: translateX(120%) rotate(12deg); opacity: 0; }
+}
+
+@keyframes shake {
+  0%,
+  100% { transform: translateX(0); }
+  25% { transform: translateX(-3px); }
+  75% { transform: translateX(3px); }
 }
