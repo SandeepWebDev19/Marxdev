@@ -1,19 +1,28 @@
 import React from "react";
 import "./Header.css";
 
-const Header: React.FC = () => {
+type HeaderProps = {
+  onChatClick: () => void;
+};
+
+const Header: React.FC<HeaderProps> = ({ onChatClick }) => {
   return (
     <header className="header">
-      {/* Left side */}
       <div className="header-left">
         <span className="logo-text">ArchiFlow</span>
       </div>
 
-      {/* Right side */}
       <div className="header-right">
         <button className="header-btn">Validation</button>
         <button className="header-btn">FAQ</button>
-        <button className="header-btn primary">Chat with us</button>
+
+        {/* 👇 THIS BUTTON OPENS CHAT */}
+        <button
+          className="header-btn primary"
+          onClick={onChatClick}
+        >
+          Chat with us
+        </button>
 
         <div className="profile-circle">
           <span className="profile-text">PP</span>
