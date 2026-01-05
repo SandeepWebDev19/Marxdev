@@ -1,10 +1,10 @@
 import React, { useState } from "react";
 import axios from "axios";
 import "./Signup.css";
-import illustration from "../assets/Signup_img.png";
+import illustration from "../../assets/Signup_img.png";
 import { Link } from "react-router-dom";
 
-// Signup component
+const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
 const Signup: React.FC = () => {
   const [name, setName] = useState("");
@@ -47,7 +47,7 @@ const Signup: React.FC = () => {
       setLoading(true);
 
       const res = await axios.post(
-        "http://localhost:5001/api/auth/createuser",
+        `${API_BASE}/api/auth/createuser`,
         {
           name,
           email,
