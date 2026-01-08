@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
+import './PropertyMngPanel.css';
 
 // Types
 type SelectedItem = {
@@ -21,19 +22,19 @@ type ModelSnapshot = {
 
 // Utility Functions
 function prettyWamType(t: string): string {
-  switch (t) {
-    case 'service': return 'Service';
-    case 'application': return 'Application';
-    case 'dataProvider': return 'Data Provider';
-    case 'processUnit': return 'Process Unit';
-    case 'identityProvider': return 'Identity Provider';
-    case 'securityRealm': return 'Security Realm';
-    case 'aiService': return 'AI Service';
-    case 'aiApplication': return 'AI Application';
-    case 'dataset': return 'Dataset';
-    case 'aiProcess': return 'AI Process';
-    default: return t;
-  }
+  const types: Record<string, string> = {
+    service: 'Service',
+    application: 'Application',
+    dataProvider: 'Data Provider',
+    processUnit: 'Process Unit',
+    identityProvider: 'Identity Provider',
+    securityRealm: 'Security Realm',
+    aiService: 'AI Service',
+    aiApplication: 'AI Application',
+    dataset: 'Dataset',
+    aiProcess: 'AI Process',
+  };
+  return types[t] || t;
 }
 
 function downloadText(filename: string, content: string, mime: string = 'text/plain'): void {
@@ -144,20 +145,13 @@ function buildExportTurtle(model: ModelSnapshot): string {
 }
 
 // Element Tab Component
-interface ElementTabProps {
-  selected: SelectedItem | null;
-}
-
-function ElementTab({ selected }: ElementTabProps) {
+function ElementTab({ selected }: { selected: SelectedItem | null }) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [endpoint, setEndpoint] = useState('');
   const [protocol, setProtocol] = useState('HTTPS');
 
-  const props = useMemo<Record<string, any>>(() => {
-    if (!selected) return {};
-    return selected.props ?? {};
-  }, [selected]);
+  const props = useMemo(() => (selected?.props ?? {}), [selected]);
 
   useEffect(() => {
     if (!selected) {
@@ -166,102 +160,80 @@ function ElementTab({ selected }: ElementTabProps) {
       setEndpoint('');
       return;
     }
-
     setName(selected.label ?? '');
     setDescription(selected.description ?? '');
     setEndpoint(props.endpoint ?? '');
     setProtocol(props.protocol ?? 'HTTPS');
   }, [selected, props]);
 
-  const typeText = !selected
-    ? ''
-    : selected.kind === 'wam'
-    ? prettyWamType(selected.wamType ?? 'Unknown')
-    : 'Link';
+  const typeText = selected?.kind === 'wam' ? prettyWamType(selected.wamType ?? 'Unknown') : 'Link';
 
-  if (!selected) {
-    return (
-      <div className="text-center py-8 text-gray-500">
-        <p>Select an element on the canvas</p>
-      </div>
-    );
-  }
+  if (!selected) return <div className="ppEmpty">Select an element on the canvas</div>;
 
   return (
-    <div className="space-y-4">
-      {/* Label - only for WAM nodes */}
+    <div>
       {selected.kind === 'wam' && (
-        <div>
-          <label className="block text-sm font-semibold text-gray-700 mb-2">Label</label>
+        <div className="ppSection">
+          <label className="ppLabel">Label</label>
           <input
             type="text"
             placeholder="Write a label"
             value={name}
             onChange={(e) => {
-              const v = e.target.value;
-              setName(v);
-              selected.setLabel?.(v);
+              setName(e.target.value);
+              selected.setLabel?.(e.target.value);
             }}
-            className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-blue-500"
+            className="ppInput"
           />
         </div>
       )}
 
-      {/* Type */}
-      <div>
-        <label className="block text-sm font-semibold text-gray-700 mb-2">Type</label>
-        <div className="w-full border border-gray-300 rounded px-3 py-2 text-sm bg-gray-100 text-gray-700">
-          {typeText}
-        </div>
+      <div className="ppSection">
+        <label className="ppLabel">Type</label>
+        <div className="ppReadOnly">{typeText}</div>
       </div>
 
-      {/* Description */}
-      <div>
-        <label className="block text-sm font-semibold text-gray-700 mb-2">Description</label>
+      <div className="ppSection">
+        <label className="ppLabel">Description</label>
         <textarea
           placeholder="Explain this element for non-technical stakeholders"
           value={description}
           onChange={(e) => {
-            const v = e.target.value;
-            setDescription(v);
-            selected.setDescription?.(v);
+            setDescription(e.target.value);
+            selected.setDescription?.(e.target.value);
           }}
-          className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-blue-500 h-24 resize-none"
+          className="ppInput"
+          style={{ height: '100px' }}
         />
-        <p className="text-xs text-gray-500 mt-1">
-          Human-readable description used for documentation and communication.
-        </p>
+        <p className="ppHint">Human-readable description used for documentation and communication.</p>
       </div>
 
-      {/* Service Endpoint */}
-      {selected.kind === 'wam' &&
-        (selected.wamType === 'service' || selected.wamType === 'aiService') && (
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">Endpoint</label>
-            <input
-              type="text"
-              placeholder="https://api.example.com/..."
-              value={endpoint}
-              onChange={(e) => {
-                setEndpoint(e.target.value);
-                selected.setProp?.('endpoint', e.target.value);
-              }}
-              className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-blue-500"
-            />
-          </div>
-        )}
+      {selected.kind === 'wam' && (selected.wamType === 'service' || selected.wamType === 'aiService') && (
+        <div className="ppSection">
+          <label className="ppLabel">Endpoint</label>
+          <input
+            type="text"
+            placeholder="https://api.example.com/..."
+            value={endpoint}
+            onChange={(e) => {
+              setEndpoint(e.target.value);
+              selected.setProp?.('endpoint', e.target.value);
+            }}
+            className="ppInput"
+          />
+        </div>
+      )}
 
-      {/* Protocol for Invocation links */}
       {selected.kind === 'link' && selected.linkType === 'invocation' && (
-        <div>
-          <label className="block text-sm font-semibold text-gray-700 mb-2">Protocol</label>
+        <div className="ppSection">
+          <label className="ppLabel">Protocol</label>
           <select
             value={protocol}
             onChange={(e) => {
               setProtocol(e.target.value);
               selected.setProp?.('protocol', e.target.value);
             }}
-            className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-blue-500"
+            className="ppSelect"
           >
             <option value="HTTP">HTTP</option>
             <option value="HTTPS">HTTPS</option>
@@ -281,103 +253,86 @@ function DiagramTab() {
   const [zoomLevel, setZoomLevel] = useState(100);
   const [gridSpacing, setGridSpacing] = useState(0);
 
-  const handleReset = () => {
-    setDiagramName('');
-    setDiagramType('Architecture Diagram');
-    setLayout('Hierarchical');
-    setZoomLevel(100);
-    setGridSpacing(0);
-    alert('Diagram settings reset to defaults!');
-  };
-
-  const handleApply = () => {
-    alert(
-      `Applied settings:\nName: ${diagramName}\nType: ${diagramType}\nLayout: ${layout}\nZoom: ${zoomLevel}%\nGrid: ${gridSpacing}px`
-    );
-  };
-
   return (
-    <div className="space-y-4">
-      <div>
-        <h3 className="text-sm font-semibold text-gray-700 mb-3">Diagram Properties</h3>
-        <div className="space-y-3">
-          <div>
-            <label className="block text-xs font-semibold text-gray-600 mb-2">Diagram Name</label>
-            <input
-              type="text"
-              placeholder="Enter diagram name"
-              value={diagramName}
-              onChange={(e) => setDiagramName(e.target.value)}
-              className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-blue-500"
-            />
-          </div>
+    <div>
+      <div className="ppSection">
+        <h3 className="ppLabel">Diagram Properties</h3>
 
-          <div>
-            <label className="block text-xs font-semibold text-gray-600 mb-2">Diagram Type</label>
-            <select
-              value={diagramType}
-              onChange={(e) => setDiagramType(e.target.value)}
-              className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-blue-500"
-            >
-              <option>Architecture Diagram</option>
-              <option>Flow Diagram</option>
-              <option>Component Diagram</option>
-              <option>Sequence Diagram</option>
-            </select>
-          </div>
+        <div style={{ marginTop: '12px' }}>
+          <label className="ppLabel">Diagram Name</label>
+          <input
+            type="text"
+            placeholder="Enter diagram name"
+            value={diagramName}
+            onChange={(e) => setDiagramName(e.target.value)}
+            className="ppInput"
+          />
+        </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-gray-600 mb-2">Layout</label>
-            <select
-              value={layout}
-              onChange={(e) => setLayout(e.target.value)}
-              className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-blue-500"
-            >
-              <option>Hierarchical</option>
-              <option>Flowchart</option>
-              <option>Circular</option>
-              <option>Grid</option>
-            </select>
-          </div>
+        <div style={{ marginTop: '12px' }}>
+          <label className="ppLabel">Diagram Type</label>
+          <select value={diagramType} onChange={(e) => setDiagramType(e.target.value)} className="ppSelect">
+            <option>Architecture Diagram</option>
+            <option>Flow Diagram</option>
+            <option>Component Diagram</option>
+            <option>Sequence Diagram</option>
+          </select>
+        </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-gray-600 mb-2">
-              Zoom Level: <span className="text-blue-600 font-semibold">{zoomLevel}%</span>
-            </label>
-            <input
-              type="range"
-              min="50"
-              max="200"
-              value={zoomLevel}
-              onChange={(e) => setZoomLevel(parseInt(e.target.value))}
-              className="w-full"
-            />
-          </div>
+        <div style={{ marginTop: '12px' }}>
+          <label className="ppLabel">Layout</label>
+          <select value={layout} onChange={(e) => setLayout(e.target.value)} className="ppSelect">
+            <option>Hierarchical</option>
+            <option>Flowchart</option>
+            <option>Circular</option>
+            <option>Grid</option>
+          </select>
+        </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-gray-600 mb-2">Grid Spacing</label>
-            <input
-              type="number"
-              placeholder="Enter grid spacing"
-              value={gridSpacing}
-              onChange={(e) => setGridSpacing(parseInt(e.target.value) || 0)}
-              className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-blue-500"
-              min="0"
-            />
-          </div>
+        <div style={{ marginTop: '12px' }}>
+          <label className="ppLabel">
+            Zoom Level: <span style={{ color: '#6366f1' }}>{zoomLevel}%</span>
+          </label>
+          <input
+            type="range"
+            min="50"
+            max="200"
+            value={zoomLevel}
+            onChange={(e) => setZoomLevel(parseInt(e.target.value))}
+            className="ppSlider"
+          />
+        </div>
+
+        <div style={{ marginTop: '12px' }}>
+          <label className="ppLabel">Grid Spacing</label>
+          <input
+            type="number"
+            placeholder="Enter grid spacing"
+            value={gridSpacing}
+            onChange={(e) => setGridSpacing(parseInt(e.target.value) || 0)}
+            className="ppInput"
+            min="0"
+          />
         </div>
       </div>
 
-      <div className="flex gap-2">
+      <div className="ppRow">
         <button
-          onClick={handleReset}
-          className="flex-1 bg-gray-400 hover:bg-gray-500 text-white font-semibold py-2 rounded transition"
+          onClick={() => {
+            setDiagramName('');
+            setDiagramType('Architecture Diagram');
+            setLayout('Hierarchical');
+            setZoomLevel(100);
+            setGridSpacing(0);
+            alert('Reset to defaults!');
+          }}
+          className="ppBtn"
         >
           Reset
         </button>
         <button
-          onClick={handleApply}
-          className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 rounded transition"
+          onClick={() => alert(`Name: ${diagramName}\nType: ${diagramType}\nLayout: ${layout}\nZoom: ${zoomLevel}%`)}
+          className="ppBtn primary"
         >
           Apply
         </button>
@@ -387,11 +342,7 @@ function DiagramTab() {
 }
 
 // Export Tab Component
-interface ExportTabProps {
-  model: ModelSnapshot;
-}
-
-function ExportTab({ model }: ExportTabProps) {
+function ExportTab({ model }: { model: ModelSnapshot }) {
   const [exportFormat, setExportFormat] = useState('json');
   const [filename, setFilename] = useState('diagram');
 
@@ -402,20 +353,40 @@ function ExportTab({ model }: ExportTabProps) {
       let mimeType = 'text/plain';
 
       if (exportFormat === 'json') {
-        const payload = buildExportJSON(model);
-        dataStr = JSON.stringify(payload, null, 2);
+        const exportData = buildExportJSON(model);
+        dataStr = JSON.stringify(exportData, null, 2);
         downloadFilename = `${filename}.json`;
         mimeType = 'application/json';
       } else if (exportFormat === 'csv') {
-        dataStr = `Type,Diagram Export\nFilename,${filename}\nExported At,${new Date().toLocaleString()}`;
+        let csvContent = 'Node ID,Type,Label,Description\n';
+        model.nodes
+          .filter((n) => n?.type === 'wam')
+          .forEach((n) => {
+            csvContent += `"${n.id}","${n.data?.wamType || ''}","${n.data?.label || ''}","${n.data?.description || ''}"\n`;
+          });
+        csvContent += '\nEdge ID,Type,From,To,Description\n';
+        model.edges.forEach((e) => {
+          csvContent += `"${e.id}","${e.data?.linkType || ''}","${e.source}","${e.target}","${e.data?.description || ''}"\n`;
+        });
+        dataStr = csvContent;
         downloadFilename = `${filename}.csv`;
         mimeType = 'text/csv';
-      } else if (exportFormat === 'pdf') {
-        dataStr = `Diagram Export\nFilename: ${filename}\nExported At: ${new Date().toLocaleString()}`;
-        downloadFilename = `${filename}.pdf`;
-        mimeType = 'application/pdf';
       } else if (exportFormat === 'xml') {
-        dataStr = `<?xml version="1.0"?>\n<diagram>\n  <filename>${filename}</filename>\n  <exportedAt>${new Date().toLocaleString()}</exportedAt>\n</diagram>`;
+        const xmlData = buildExportJSON(model);
+        let xmlStr = '<?xml version="1.0" encoding="UTF-8"?>\n<diagram>\n';
+        xmlStr += `  <filename>${filename}</filename>\n`;
+        xmlStr += `  <exportedAt>${new Date().toISOString()}</exportedAt>\n`;
+        xmlStr += `  <nodes count="${xmlData.nodes.length}">\n`;
+        xmlData.nodes.forEach((n: any) => {
+          xmlStr += `    <node id="${n.id}" type="${n.type}" label="${n.label}" />\n`;
+        });
+        xmlStr += '  </nodes>\n';
+        xmlStr += `  <edges count="${xmlData.edges.length}">\n`;
+        xmlData.edges.forEach((e: any) => {
+          xmlStr += `    <edge id="${e.id}" from="${e.from}" to="${e.to}" type="${e.type}" />\n`;
+        });
+        xmlStr += '  </edges>\n</diagram>';
+        dataStr = xmlStr;
         downloadFilename = `${filename}.xml`;
         mimeType = 'application/xml';
       } else if (exportFormat === 'turtle') {
@@ -423,21 +394,136 @@ function ExportTab({ model }: ExportTabProps) {
         downloadFilename = `${filename}.ttl`;
         mimeType = 'text/turtle';
       } else if (exportFormat === 'png') {
-        const canvas = document.createElement('canvas');
-        canvas.width = 800;
-        canvas.height = 600;
-        const ctx = canvas.getContext('2d');
+        // Get canvas element from DOM
+        const canvasElement = document.querySelector('canvas');
+        if (canvasElement) {
+          // Create a larger canvas to include both the diagram and metadata
+          const exportCanvas = document.createElement('canvas');
+          exportCanvas.width = 1400;
+          exportCanvas.height = 1000;
+          const exportCtx = exportCanvas.getContext('2d');
 
-        if (ctx) {
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          if (exportCtx) {
+            // White background
+            exportCtx.fillStyle = '#ffffff';
+            exportCtx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
 
-          ctx.fillStyle = '#000000';
-          ctx.font = 'bold 24px Arial';
-          ctx.fillText('Diagram Export', 50, 100);
-          ctx.font = '16px Arial';
-          ctx.fillText(`Name: ${filename}`, 50, 150);
-          ctx.fillText(`Exported: ${new Date().toLocaleString()}`, 50, 200);
+            // Draw metadata header
+            exportCtx.fillStyle = '#1f2937';
+            exportCtx.font = 'bold 32px Arial';
+            exportCtx.fillText('Diagram Export', 30, 50);
+
+            exportCtx.font = '16px Arial';
+            exportCtx.fillStyle = '#6b7280';
+            exportCtx.fillText(`Filename: ${filename}`, 30, 85);
+            exportCtx.fillText(`Exported: ${new Date().toLocaleString()}`, 30, 110);
+            exportCtx.fillText(`Nodes: ${model.nodes.filter((n) => n?.type === 'wam').length} | Edges: ${model.edges.length}`, 30, 135);
+
+            // Draw separator
+            exportCtx.strokeStyle = '#d1d5db';
+            exportCtx.lineWidth = 2;
+            exportCtx.beginPath();
+            exportCtx.moveTo(30, 155);
+            exportCtx.lineTo(1370, 155);
+            exportCtx.stroke();
+
+            // Scale and draw the actual canvas
+            const canvasImage = new Image();
+            canvasImage.onload = () => {
+              // Calculate scale to fit canvas image
+              const maxWidth = 1340;
+              const maxHeight = 650;
+              let scale = Math.min(maxWidth / canvasImage.width, maxHeight / canvasImage.height);
+              
+              const scaledWidth = canvasImage.width * scale;
+              const scaledHeight = canvasImage.height * scale;
+              const x = (exportCanvas.width - scaledWidth) / 2;
+              const y = 180;
+
+              // Draw canvas image
+              exportCtx.drawImage(canvasImage, x, y, scaledWidth, scaledHeight);
+
+              // Draw node list at bottom
+              const listY = y + scaledHeight + 20;
+              exportCtx.fillStyle = '#1f2937';
+              exportCtx.font = 'bold 16px Arial';
+              exportCtx.fillText('Nodes:', 30, listY);
+
+              exportCtx.font = '12px Arial';
+              exportCtx.fillStyle = '#374151';
+              let nodeY = listY + 25;
+              const nodesPerLine = 3;
+              const columnWidth = exportCanvas.width / nodesPerLine;
+
+              model.nodes
+                .filter((n) => n?.type === 'wam')
+                .slice(0, 9)
+                .forEach((n, idx) => {
+                  const colIndex = idx % nodesPerLine;
+                  const rowIndex = Math.floor(idx / nodesPerLine);
+                  const textX = 30 + colIndex * columnWidth;
+                  const textY = nodeY + rowIndex * 20;
+
+                  const label = n.data?.label || n.id;
+                  const type = n.data?.wamType || 'unknown';
+                  exportCtx.fillText(`• ${label} (${type})`, textX, textY);
+                });
+
+              // Download the composite image
+              exportCanvas.toBlob((blob) => {
+                if (blob) {
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = `${filename}.png`;
+                  document.body.appendChild(a);
+                  a.click();
+                  document.body.removeChild(a);
+                  URL.revokeObjectURL(url);
+                  alert(`✓ Canvas PNG exported as ${filename}.png`);
+                }
+              });
+            };
+
+            // Convert canvas to image
+            canvasElement.toBlob((blob) => {
+              if (blob) {
+                canvasImage.src = URL.createObjectURL(blob);
+              }
+            });
+          }
+        } else {
+          // Fallback: Create image with data only
+          const canvas = document.createElement('canvas');
+          canvas.width = 1024;
+          canvas.height = 768;
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#1f2937';
+            ctx.font = 'bold 32px Arial';
+            ctx.fillText('Diagram Export', 50, 80);
+            ctx.font = '18px Arial';
+            ctx.fillText(`Name: ${filename}`, 50, 130);
+            ctx.fillText(`Exported: ${new Date().toLocaleString()}`, 50, 160);
+            ctx.fillText(`Nodes: ${model.nodes.filter((n) => n?.type === 'wam').length}`, 50, 200);
+            ctx.fillText(`Edges: ${model.edges.length}`, 50, 240);
+
+            let yPos = 300;
+            ctx.font = 'bold 20px Arial';
+            ctx.fillText('Nodes:', 50, yPos);
+            yPos += 40;
+
+            ctx.font = '14px Arial';
+            model.nodes
+              .filter((n) => n?.type === 'wam')
+              .slice(0, 8)
+              .forEach((n) => {
+                ctx.fillText(`• ${n.data?.label || n.id} (${n.data?.wamType})`, 70, yPos);
+                yPos += 30;
+              });
+          }
 
           canvas.toBlob((blob) => {
             if (blob) {
@@ -449,7 +535,7 @@ function ExportTab({ model }: ExportTabProps) {
               a.click();
               document.body.removeChild(a);
               URL.revokeObjectURL(url);
-              alert(`✓ PNG file exported as ${filename}.png`);
+              alert(`✓ Diagram PNG exported as ${filename}.png`);
             }
           });
         }
@@ -460,91 +546,80 @@ function ExportTab({ model }: ExportTabProps) {
       alert(`✓ File exported as ${downloadFilename}`);
     } catch (error) {
       console.error('Export error:', error);
-      alert('Error during export. Check console for details.');
+      alert('Error during export');
     }
   };
 
   return (
-    <div className="space-y-4">
-      <div>
-        <h3 className="text-sm font-semibold text-gray-700 mb-3">Export Settings</h3>
-
-        <div className="mb-3">
-          <label className="block text-xs font-semibold text-gray-600 mb-2">Format</label>
-          <select
-            value={exportFormat}
-            onChange={(e) => setExportFormat(e.target.value)}
-            className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-blue-500"
-          >
-            <option value="json">JSON Format</option>
-            <option value="csv">CSV Format</option>
-            <option value="pdf">PDF Format</option>
-            <option value="xml">XML Format</option>
-            <option value="turtle">Turtle/N3 Format</option>
-            <option value="png">PNG Format</option>
-          </select>
-        </div>
-
-        <div className="mb-4">
-          <label className="block text-xs font-semibold text-gray-600 mb-2">Filename</label>
-          <input
-            type="text"
-            placeholder="Enter filename"
-            value={filename}
-            onChange={(e) => setFilename(e.target.value || 'diagram')}
-            className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-blue-500"
-          />
-        </div>
+    <div>
+      <div className="ppSection">
+        <label className="ppLabel">Format</label>
+        <select value={exportFormat} onChange={(e) => setExportFormat(e.target.value)} className="ppSelect">
+          <option value="json">JSON</option>
+          <option value="csv">CSV</option>
+          <option value="xml">XML</option>
+          <option value="turtle">Turtle/N3</option>
+          <option value="png">PNG (Canvas)</option>
+        </select>
       </div>
 
-      <button
-        onClick={handleExport}
-        className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded transition duration-200 flex items-center justify-center gap-2"
-      >
+      <div className="ppSection">
+        <label className="ppLabel">Filename</label>
+        <input
+          type="text"
+          placeholder="Enter filename"
+          value={filename}
+          onChange={(e) => setFilename(e.target.value || 'diagram')}
+          className="ppInput"
+        />
+      </div>
+
+      <button onClick={handleExport} className="ppBtn primary" style={{ width: '100%' }}>
         ⬇ Export
       </button>
 
-      <div className="mt-4 p-3 bg-blue-50 rounded border border-blue-200 text-xs text-gray-700">
-        <p className="font-semibold mb-2">Available Formats:</p>
-        <ul className="list-disc list-inside space-y-1">
-          <li>JSON - Data structure format</li>
-          <li>CSV - Spreadsheet format</li>
-          <li>PDF - Document format</li>
-          <li>XML - Markup format</li>
+      <div className="ppHint" style={{ marginTop: '16px', padding: '12px', background: 'rgba(99, 102, 241, 0.1)' }}>
+        <strong>Formats:</strong>
+        <ul style={{ marginTop: '8px', paddingLeft: '16px', fontSize: '12px' }}>
+          <li>JSON - Full diagram data with nodes & edges</li>
+          <li>CSV - Nodes and edges in table format</li>
+          <li>XML - Structured diagram data</li>
           <li>Turtle/N3 - RDF format</li>
-          <li>PNG - Image format</li>
+          <li>PNG - Canvas screenshot + diagram info</li>
         </ul>
       </div>
     </div>
   );
 }
 
-// Main PropertyPanel Component
+// Main Component
 interface PropertyMngPanelProps {
   selected: SelectedItem | null;
   model: ModelSnapshot;
 }
 
-export default function PropertyMngPanel({
-  selected,
-  model,
-}: PropertyMngPanelProps) {
+export default function PropertyMngPanel({ selected, model }: PropertyMngPanelProps) {
   const [activeTab, setActiveTab] = useState<'element' | 'diagram' | 'export'>('element');
   const [isOpen, setIsOpen] = useState(true);
   const [panelWidth, setPanelWidth] = useState(384);
   const panelRef = useRef<HTMLDivElement>(null);
+  const isDragging = useRef(false);
 
-  const handleMouseDown = (event: React.MouseEvent) => {
-    const startX = event.clientX;
+  const handleMouseDown = (e: React.MouseEvent) => {
+    isDragging.current = true;
+    const startX = e.clientX;
     const startWidth = panelWidth;
 
-    const handleMouseMove = (e: MouseEvent) => {
-      const diff = startX - e.clientX;
-      const newWidth = Math.max(300, Math.min(700, startWidth + diff));
+    const handleMouseMove = (event: MouseEvent) => {
+      if (!isDragging.current) return;
+      
+      const diff = startX - event.clientX;
+      const newWidth = Math.max(280, Math.min(900, startWidth + diff));
       setPanelWidth(newWidth);
     };
 
     const handleMouseUp = () => {
+      isDragging.current = false;
       document.removeEventListener('mousemove', handleMouseMove);
       document.removeEventListener('mouseup', handleMouseUp);
     };
@@ -555,90 +630,39 @@ export default function PropertyMngPanel({
 
   if (!isOpen) {
     return (
-      <button
-        onClick={() => setIsOpen(true)}
-        className="fixed right-4 top-4 bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded shadow-lg transition z-40"
-      >
+      <button onClick={() => setIsOpen(true)} className="ppPanelToggle">
         ☰ Panel
       </button>
     );
   }
 
   return (
-    <div
-      ref={panelRef}
-      style={{ 
-        width: `${panelWidth}px`,
-        minWidth: '300px',
-        maxWidth: '700px'
-      }}
-      className="bg-white shadow-lg border-l border-gray-200 flex flex-col h-full overflow-hidden relative"
-    >
-      {/* Close Button */}
-      <button
-        onClick={() => setIsOpen(false)}
-        className="absolute top-4 right-4 bg-gray-300 hover:bg-gray-400 text-gray-800 rounded-full w-8 h-8 flex items-center justify-center transition z-10"
-        title="Close panel"
-      >
+    <div ref={panelRef} style={{ width: `${panelWidth}px` }} className="ppContainer">
+      <button onClick={() => setIsOpen(false)} className="ppClose">
         ✕
       </button>
 
-      {/* Scrollable Content */}
-      <div className="overflow-y-auto flex-1 p-6">
-        {/* Header */}
-        <h2 className="text-lg font-bold mb-6 flex items-center gap-2 text-gray-800 pr-6">
-          <span>⚙️</span>
-          Property Panel
-        </h2>
+      <div className="ppContent">
+        <h2 className="ppTitle">⚙️ Properties</h2>
 
-        {/* Tabs */}
-        <div className="flex gap-0 mb-6 border-b border-gray-300">
-          <button
-            onClick={() => setActiveTab('element')}
-            className={`flex-1 py-3 text-xs font-semibold text-center border-b-2 transition whitespace-nowrap ${
-              activeTab === 'element'
-                ? 'text-blue-600 border-blue-600'
-                : 'text-gray-600 border-transparent hover:text-gray-800'
-            }`}
-          >
+        <div className="ppTabs">
+          <button className={`ppTab ${activeTab === 'element' ? 'active' : ''}`} onClick={() => setActiveTab('element')}>
             Element
           </button>
-          <button
-            onClick={() => setActiveTab('diagram')}
-            className={`flex-1 py-3 text-xs font-semibold text-center border-b-2 transition whitespace-nowrap ${
-              activeTab === 'diagram'
-                ? 'text-blue-600 border-blue-600'
-                : 'text-gray-600 border-transparent hover:text-gray-800'
-            }`}
-          >
+          <button className={`ppTab ${activeTab === 'diagram' ? 'active' : ''}`} onClick={() => setActiveTab('diagram')}>
             Diagram
           </button>
-          <button
-            onClick={() => setActiveTab('export')}
-            className={`flex-1 py-3 text-xs font-semibold text-center border-b-2 transition whitespace-nowrap ${
-              activeTab === 'export'
-                ? 'text-blue-600 border-blue-600'
-                : 'text-gray-600 border-transparent hover:text-gray-800'
-            }`}
-          >
+          <button className={`ppTab ${activeTab === 'export' ? 'active' : ''}`} onClick={() => setActiveTab('export')}>
             Export
           </button>
         </div>
 
-        {/* Tab Content */}
-        <div>
-          {activeTab === 'element' && <ElementTab selected={selected} />}
-          {activeTab === 'diagram' && <DiagramTab />}
-          {activeTab === 'export' && <ExportTab model={model} />}
-        </div>
+        {activeTab === 'element' && <ElementTab selected={selected} />}
+        {activeTab === 'diagram' && <DiagramTab />}
+        {activeTab === 'export' && <ExportTab model={model} />}
       </div>
 
-      {/* Resize Handle */}
-      <div
-        onMouseDown={handleMouseDown}
-        className="absolute left-0 top-0 bottom-0 w-1 bg-gray-300 hover:bg-blue-500 cursor-col-resize transition"
-        title="Drag to resize panel"
-      />
+      <div onMouseDown={handleMouseDown} className="ppResizeHandle" title="Drag to resize" />
     </div>
   );
 }
