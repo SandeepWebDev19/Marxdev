@@ -7,8 +7,8 @@ export type WamNodeData = {
   rotation?: number;
 
   // Descriptive language
-  description?: string;              // human-readable
-  props?: Record<string, any>;       // machine-readable
+  description?: string; // human-readable
+  props?: Record<string, any>; // machine-readable
 
   // UI-only
   showRelationMenu?: boolean;
@@ -70,10 +70,7 @@ function Shape({ type }: { type: WamElementType }) {
       return (
         <svg viewBox="0 0 64 40" width="100%" height="100%">
           <ellipse cx="32" cy="10" rx="16" ry="6" {...svgCommon} />
-          <path
-            d="M16 10 v16 c0 4 7 8 16 8 s16-4 16-8 V10"
-            {...svgCommon}
-          />
+          <path d="M16 10 v16 c0 4 7 8 16 8 s16-4 16-8 V10" {...svgCommon} />
           {type === "dataset" ? (
             <circle cx="32" cy="22" r="3.5" fill="#111827" />
           ) : null}
@@ -164,14 +161,12 @@ function ArrowIcon({ kind }: { kind: "legacy" | "invocation" | "trust" }) {
   );
 }
 
-export default function WamNode({
-  data,
-  selected,
-}: NodeProps<WamNodeData>) {
+export default function WamNode({ data, selected }: NodeProps<WamNodeData>) {
   const rotation = data.rotation ?? 0;
+  const isRealm = data.wamType === "securityRealm";
 
   return (
-    <div className="wamNode">
+    <div className={`wamNode ${data.wamType === "securityRealm" ? "isRealm" : ""}`}>
       {/* Draw.io style resize handles (only when selected) */}
       <NodeResizer
         isVisible={!!selected}
@@ -182,7 +177,10 @@ export default function WamNode({
       />
 
       {/* Rotate inner content only, so resizing stays correct */}
-      <div className="wamContent" style={{ transform: `rotate(${rotation}deg)` }}>
+      <div
+        className="wamContent"
+        style={{ transform: `rotate(${rotation}deg)` }}
+      >
         <div className="wamShapeBox">
           {data.showRelationMenu && data.onPickRelation && (
             <div
@@ -216,33 +214,135 @@ export default function WamNode({
           )}
 
           {/* SOURCE handles */}
-          <Handle className="wamHiddenHandle" type="source" position={Position.Top} id="sTop" isConnectable />
-          <Handle className="wamHiddenHandle" type="source" position={Position.Right} id="sRight" isConnectable />
-          <Handle className="wamHiddenHandle" type="source" position={Position.Bottom} id="sBottom" isConnectable />
-          <Handle className="wamHiddenHandle" type="source" position={Position.Left} id="sLeft" isConnectable />
+          <Handle
+            className="wamHiddenHandle"
+            type="source"
+            position={Position.Top}
+            id="sTop"
+            isConnectable
+          />
+          <Handle
+            className="wamHiddenHandle"
+            type="source"
+            position={Position.Right}
+            id="sRight"
+            isConnectable
+          />
+          <Handle
+            className="wamHiddenHandle"
+            type="source"
+            position={Position.Bottom}
+            id="sBottom"
+            isConnectable
+          />
+          <Handle
+            className="wamHiddenHandle"
+            type="source"
+            position={Position.Left}
+            id="sLeft"
+            isConnectable
+          />
 
-          <Handle className="wamHiddenHandle wamCornerHandle tl" type="source" position={Position.Top} id="sTL" isConnectable />
-          <Handle className="wamHiddenHandle wamCornerHandle tr" type="source" position={Position.Top} id="sTR" isConnectable />
-          <Handle className="wamHiddenHandle wamCornerHandle br" type="source" position={Position.Bottom} id="sBR" isConnectable />
-          <Handle className="wamHiddenHandle wamCornerHandle bl" type="source" position={Position.Bottom} id="sBL" isConnectable />
+          <Handle
+            className="wamHiddenHandle wamCornerHandle tl"
+            type="source"
+            position={Position.Top}
+            id="sTL"
+            isConnectable
+          />
+          <Handle
+            className="wamHiddenHandle wamCornerHandle tr"
+            type="source"
+            position={Position.Top}
+            id="sTR"
+            isConnectable
+          />
+          <Handle
+            className="wamHiddenHandle wamCornerHandle br"
+            type="source"
+            position={Position.Bottom}
+            id="sBR"
+            isConnectable
+          />
+          <Handle
+            className="wamHiddenHandle wamCornerHandle bl"
+            type="source"
+            position={Position.Bottom}
+            id="sBL"
+            isConnectable
+          />
 
           {/* TARGET handles */}
-          <Handle className="wamHiddenHandle" type="target" position={Position.Top} id="tTop" isConnectable />
-          <Handle className="wamHiddenHandle" type="target" position={Position.Right} id="tRight" isConnectable />
-          <Handle className="wamHiddenHandle" type="target" position={Position.Bottom} id="tBottom" isConnectable />
-          <Handle className="wamHiddenHandle" type="target" position={Position.Left} id="tLeft" isConnectable />
+          <Handle
+            className="wamHiddenHandle"
+            type="target"
+            position={Position.Top}
+            id="tTop"
+            isConnectable
+          />
+          <Handle
+            className="wamHiddenHandle"
+            type="target"
+            position={Position.Right}
+            id="tRight"
+            isConnectable
+          />
+          <Handle
+            className="wamHiddenHandle"
+            type="target"
+            position={Position.Bottom}
+            id="tBottom"
+            isConnectable
+          />
+          <Handle
+            className="wamHiddenHandle"
+            type="target"
+            position={Position.Left}
+            id="tLeft"
+            isConnectable
+          />
 
-          <Handle className="wamHiddenHandle wamCornerHandle tl" type="target" position={Position.Top} id="tTL" isConnectable />
-          <Handle className="wamHiddenHandle wamCornerHandle tr" type="target" position={Position.Top} id="tTR" isConnectable />
-          <Handle className="wamHiddenHandle wamCornerHandle br" type="target" position={Position.Bottom} id="tBR" isConnectable />
-          <Handle className="wamHiddenHandle wamCornerHandle bl" type="target" position={Position.Bottom} id="tBL" isConnectable />
+          <Handle
+            className="wamHiddenHandle wamCornerHandle tl"
+            type="target"
+            position={Position.Top}
+            id="tTL"
+            isConnectable
+          />
+          <Handle
+            className="wamHiddenHandle wamCornerHandle tr"
+            type="target"
+            position={Position.Top}
+            id="tTR"
+            isConnectable
+          />
+          <Handle
+            className="wamHiddenHandle wamCornerHandle br"
+            type="target"
+            position={Position.Bottom}
+            id="tBR"
+            isConnectable
+          />
+          <Handle
+            className="wamHiddenHandle wamCornerHandle bl"
+            type="target"
+            position={Position.Bottom}
+            id="tBL"
+            isConnectable
+          />
 
           <div className="wamShape">
             <Shape type={data.wamType} />
           </div>
         </div>
 
-        <div className="wamLabel">{data.label}</div>
+        <div className="wamLabel">
+          {isRealm ? (
+            <div className="wamRealmHeader">{data.label}</div>
+          ) : (
+            <div className="wamLabel">{data.label}</div>
+          )}
+        </div>
       </div>
     </div>
   );
