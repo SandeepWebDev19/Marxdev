@@ -40,8 +40,8 @@
 
 .wamLabel {
   margin-top: -5px !important;
-  font-size: 8px;
-  font-weight: 200;
+  font-size: 15px;
+  font-weight: 400;
   color: #111827;
   line-height: 1;
   user-select: none;
@@ -161,4 +161,15 @@
 
 .wamRelBtn:hover {
   border-color: rgba(17, 24, 39, 0.45);
+}
+.react-flow__node.wam-realm {
+  background: rgba(255, 255, 255, 0.75);
+  border: 2px solid #111827;
+  border-radius: 28px;
+  padding: 18px;
+  z-index: 1;
+}
+
+.react-flow__node.wam-child {
+  z-index: 2;
 }
