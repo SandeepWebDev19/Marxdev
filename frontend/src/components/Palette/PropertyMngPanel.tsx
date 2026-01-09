@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { toPng } from "html-to-image";
 import './PropertyMngPanel.css';
 
 // Types
@@ -353,7 +354,6 @@ function DiagramTab() {
   );
 }
 
-// Export Tab Component
 function ExportTab({ model }: { model: ModelSnapshot }) {
   const [exportFormat, setExportFormat] = useState('json');
   const [filename, setFilename] = useState('diagram');
@@ -406,151 +406,31 @@ function ExportTab({ model }: { model: ModelSnapshot }) {
         downloadFilename = `${filename}.ttl`;
         mimeType = 'text/turtle';
       } else if (exportFormat === 'png') {
-        // Get canvas element from DOM
-        const canvasElement = document.querySelector('canvas');
-        if (canvasElement) {
-          // Create a larger canvas to include both the diagram and metadata
-          const exportCanvas = document.createElement('canvas');
-          exportCanvas.width = 1400;
-          exportCanvas.height = 1000;
-          const exportCtx = exportCanvas.getContext('2d');
+        // Export ONLY the diagram drawing (no metadata/header)
+        const viewport = document.querySelector(
+          ".react-flow__viewport"
+        ) as HTMLElement | null;
 
-          if (exportCtx) {
-            // White background
-            exportCtx.fillStyle = '#ffffff';
-            exportCtx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
-
-            // Draw metadata header
-            exportCtx.fillStyle = '#1f2937';
-            exportCtx.font = 'bold 32px Arial';
-            exportCtx.fillText('Diagram Export', 30, 50);
-
-            exportCtx.font = '16px Arial';
-            exportCtx.fillStyle = '#6b7280';
-            exportCtx.fillText(`Filename: ${filename}`, 30, 85);
-            exportCtx.fillText(`Exported: ${new Date().toLocaleString()}`, 30, 110);
-            exportCtx.fillText(`Nodes: ${model.nodes.filter((n) => n?.type === 'wam').length} | Edges: ${model.edges.length}`, 30, 135);
-
-            // Draw separator
-            exportCtx.strokeStyle = '#d1d5db';
-            exportCtx.lineWidth = 2;
-            exportCtx.beginPath();
-            exportCtx.moveTo(30, 155);
-            exportCtx.lineTo(1370, 155);
-            exportCtx.stroke();
-
-            // Scale and draw the actual canvas
-            const canvasImage = new Image();
-            canvasImage.onload = () => {
-              // Calculate scale to fit canvas image
-              const maxWidth = 1340;
-              const maxHeight = 650;
-              let scale = Math.min(maxWidth / canvasImage.width, maxHeight / canvasImage.height);
-              
-              const scaledWidth = canvasImage.width * scale;
-              const scaledHeight = canvasImage.height * scale;
-              const x = (exportCanvas.width - scaledWidth) / 2;
-              const y = 180;
-
-              // Draw canvas image
-              exportCtx.drawImage(canvasImage, x, y, scaledWidth, scaledHeight);
-
-              // Draw node list at bottom
-              const listY = y + scaledHeight + 20;
-              exportCtx.fillStyle = '#1f2937';
-              exportCtx.font = 'bold 16px Arial';
-              exportCtx.fillText('Nodes:', 30, listY);
-
-              exportCtx.font = '12px Arial';
-              exportCtx.fillStyle = '#374151';
-              let nodeY = listY + 25;
-              const nodesPerLine = 3;
-              const columnWidth = exportCanvas.width / nodesPerLine;
-
-              model.nodes
-                .filter((n) => n?.type === 'wam')
-                .slice(0, 9)
-                .forEach((n, idx) => {
-                  const colIndex = idx % nodesPerLine;
-                  const rowIndex = Math.floor(idx / nodesPerLine);
-                  const textX = 30 + colIndex * columnWidth;
-                  const textY = nodeY + rowIndex * 20;
-
-                  const label = n.data?.label || n.id;
-                  const type = n.data?.wamType || 'unknown';
-                  exportCtx.fillText(`• ${label} (${type})`, textX, textY);
-                });
-
-              // Download the composite image
-              exportCanvas.toBlob((blob) => {
-                if (blob) {
-                  const url = URL.createObjectURL(blob);
-                  const a = document.createElement('a');
-                  a.href = url;
-                  a.download = `${filename}.png`;
-                  document.body.appendChild(a);
-                  a.click();
-                  document.body.removeChild(a);
-                  URL.revokeObjectURL(url);
-                  alert(`✓ Canvas PNG exported as ${filename}.png`);
-                }
-              });
-            };
-
-            // Convert canvas to image
-            canvasElement.toBlob((blob) => {
-              if (blob) {
-                canvasImage.src = URL.createObjectURL(blob);
-              }
-            });
-          }
-        } else {
-          // Fallback: Create image with data only
-          const canvas = document.createElement('canvas');
-          canvas.width = 1024;
-          canvas.height = 768;
-          const ctx = canvas.getContext('2d');
-          if (ctx) {
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-            ctx.fillStyle = '#1f2937';
-            ctx.font = 'bold 32px Arial';
-            ctx.fillText('Diagram Export', 50, 80);
-            ctx.font = '18px Arial';
-            ctx.fillText(`Name: ${filename}`, 50, 130);
-            ctx.fillText(`Exported: ${new Date().toLocaleString()}`, 50, 160);
-            ctx.fillText(`Nodes: ${model.nodes.filter((n) => n?.type === 'wam').length}`, 50, 200);
-            ctx.fillText(`Edges: ${model.edges.length}`, 50, 240);
-
-            let yPos = 300;
-            ctx.font = 'bold 20px Arial';
-            ctx.fillText('Nodes:', 50, yPos);
-            yPos += 40;
-
-            ctx.font = '14px Arial';
-            model.nodes
-              .filter((n) => n?.type === 'wam')
-              .slice(0, 8)
-              .forEach((n) => {
-                ctx.fillText(`• ${n.data?.label || n.id} (${n.data?.wamType})`, 70, yPos);
-                yPos += 30;
-              });
-          }
-
-          canvas.toBlob((blob) => {
-            if (blob) {
-              const url = URL.createObjectURL(blob);
-              const a = document.createElement('a');
-              a.href = url;
-              a.download = `${filename}.png`;
-              document.body.appendChild(a);
-              a.click();
-              document.body.removeChild(a);
-              URL.revokeObjectURL(url);
-              alert(`✓ Diagram PNG exported as ${filename}.png`);
-            }
-          });
+        if (!viewport) {
+          alert("Diagram viewport not found");
+          return;
         }
+
+        toPng(viewport, {
+          pixelRatio: 2,               // sharper image
+          backgroundColor: "#ffffff",  // white background like your UI
+        })
+          .then((dataUrl) => {
+            const a = document.createElement("a");
+            a.href = dataUrl;
+            a.download = `${filename}.png`;
+            a.click();
+          })
+          .catch((err) => {
+            console.error("PNG export failed:", err);
+            alert("Failed to export PNG");
+          });
+
         return;
       }
 
@@ -603,6 +483,256 @@ function ExportTab({ model }: { model: ModelSnapshot }) {
     </div>
   );
 }
+// Export Tab Component
+// function ExportTab({ model }: { model: ModelSnapshot }) {
+//   const [exportFormat, setExportFormat] = useState('json');
+//   const [filename, setFilename] = useState('diagram');
+
+//   const handleExport = () => {
+//     try {
+//       let dataStr = '';
+//       let downloadFilename = '';
+//       let mimeType = 'text/plain';
+
+//       if (exportFormat === 'json') {
+//         const exportData = buildExportJSON(model);
+//         dataStr = JSON.stringify(exportData, null, 2);
+//         downloadFilename = `${filename}.json`;
+//         mimeType = 'application/json';
+//       } else if (exportFormat === 'csv') {
+//         let csvContent = 'Node ID,Type,Label,Description\n';
+//         model.nodes
+//           .filter((n) => n?.type === 'wam')
+//           .forEach((n) => {
+//             csvContent += `"${n.id}","${n.data?.wamType || ''}","${n.data?.label || ''}","${n.data?.description || ''}"\n`;
+//           });
+//         csvContent += '\nEdge ID,Type,From,To,Description\n';
+//         model.edges.forEach((e) => {
+//           csvContent += `"${e.id}","${e.data?.linkType || ''}","${e.source}","${e.target}","${e.data?.description || ''}"\n`;
+//         });
+//         dataStr = csvContent;
+//         downloadFilename = `${filename}.csv`;
+//         mimeType = 'text/csv';
+//       } else if (exportFormat === 'xml') {
+//         const xmlData = buildExportJSON(model);
+//         let xmlStr = '<?xml version="1.0" encoding="UTF-8"?>\n<diagram>\n';
+//         xmlStr += `  <filename>${filename}</filename>\n`;
+//         xmlStr += `  <exportedAt>${new Date().toISOString()}</exportedAt>\n`;
+//         xmlStr += `  <nodes count="${xmlData.nodes.length}">\n`;
+//         xmlData.nodes.forEach((n: any) => {
+//           xmlStr += `    <node id="${n.id}" type="${n.type}" label="${n.label}" />\n`;
+//         });
+//         xmlStr += '  </nodes>\n';
+//         xmlStr += `  <edges count="${xmlData.edges.length}">\n`;
+//         xmlData.edges.forEach((e: any) => {
+//           xmlStr += `    <edge id="${e.id}" from="${e.from}" to="${e.to}" type="${e.type}" />\n`;
+//         });
+//         xmlStr += '  </edges>\n</diagram>';
+//         dataStr = xmlStr;
+//         downloadFilename = `${filename}.xml`;
+//         mimeType = 'application/xml';
+//       } else if (exportFormat === 'turtle') {
+//         dataStr = buildExportTurtle(model);
+//         downloadFilename = `${filename}.ttl`;
+//         mimeType = 'text/turtle';
+//       } else if (exportFormat === 'png') {
+//         // Get canvas element from DOM
+//         const canvasElement = document.querySelector('canvas');
+//         if (canvasElement) {
+//           // Create a larger canvas to include both the diagram and metadata
+//           const exportCanvas = document.createElement('canvas');
+//           exportCanvas.width = 1400;
+//           exportCanvas.height = 1000;
+//           const exportCtx = exportCanvas.getContext('2d');
+
+//           if (exportCtx) {
+//             // White background
+//             exportCtx.fillStyle = '#ffffff';
+//             exportCtx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+
+//             // Draw metadata header
+//             exportCtx.fillStyle = '#1f2937';
+//             exportCtx.font = 'bold 32px Arial';
+//             exportCtx.fillText('Diagram Export', 30, 50);
+
+//             exportCtx.font = '16px Arial';
+//             exportCtx.fillStyle = '#6b7280';
+//             exportCtx.fillText(`Filename: ${filename}`, 30, 85);
+//             exportCtx.fillText(`Exported: ${new Date().toLocaleString()}`, 30, 110);
+//             exportCtx.fillText(`Nodes: ${model.nodes.filter((n) => n?.type === 'wam').length} | Edges: ${model.edges.length}`, 30, 135);
+
+//             // Draw separator
+//             exportCtx.strokeStyle = '#d1d5db';
+//             exportCtx.lineWidth = 2;
+//             exportCtx.beginPath();
+//             exportCtx.moveTo(30, 155);
+//             exportCtx.lineTo(1370, 155);
+//             exportCtx.stroke();
+
+//             // Scale and draw the actual canvas
+//             const canvasImage = new Image();
+//             canvasImage.onload = () => {
+//               // Calculate scale to fit canvas image
+//               const maxWidth = 1340;
+//               const maxHeight = 650;
+//               let scale = Math.min(maxWidth / canvasImage.width, maxHeight / canvasImage.height);
+              
+//               const scaledWidth = canvasImage.width * scale;
+//               const scaledHeight = canvasImage.height * scale;
+//               const x = (exportCanvas.width - scaledWidth) / 2;
+//               const y = 180;
+
+//               // Draw canvas image
+//               exportCtx.drawImage(canvasImage, x, y, scaledWidth, scaledHeight);
+
+//               // Draw node list at bottom
+//               const listY = y + scaledHeight + 20;
+//               exportCtx.fillStyle = '#1f2937';
+//               exportCtx.font = 'bold 16px Arial';
+//               exportCtx.fillText('Nodes:', 30, listY);
+
+//               exportCtx.font = '12px Arial';
+//               exportCtx.fillStyle = '#374151';
+//               let nodeY = listY + 25;
+//               const nodesPerLine = 3;
+//               const columnWidth = exportCanvas.width / nodesPerLine;
+
+//               model.nodes
+//                 .filter((n) => n?.type === 'wam')
+//                 .slice(0, 9)
+//                 .forEach((n, idx) => {
+//                   const colIndex = idx % nodesPerLine;
+//                   const rowIndex = Math.floor(idx / nodesPerLine);
+//                   const textX = 30 + colIndex * columnWidth;
+//                   const textY = nodeY + rowIndex * 20;
+
+//                   const label = n.data?.label || n.id;
+//                   const type = n.data?.wamType || 'unknown';
+//                   exportCtx.fillText(`• ${label} (${type})`, textX, textY);
+//                 });
+
+//               // Download the composite image
+//               exportCanvas.toBlob((blob) => {
+//                 if (blob) {
+//                   const url = URL.createObjectURL(blob);
+//                   const a = document.createElement('a');
+//                   a.href = url;
+//                   a.download = `${filename}.png`;
+//                   document.body.appendChild(a);
+//                   a.click();
+//                   document.body.removeChild(a);
+//                   URL.revokeObjectURL(url);
+//                   alert(`✓ Canvas PNG exported as ${filename}.png`);
+//                 }
+//               });
+//             };
+
+//             // Convert canvas to image
+//             canvasElement.toBlob((blob) => {
+//               if (blob) {
+//                 canvasImage.src = URL.createObjectURL(blob);
+//               }
+//             });
+//           }
+//         } else {
+//           // Fallback: Create image with data only
+//           const canvas = document.createElement('canvas');
+//           canvas.width = 1024;
+//           canvas.height = 768;
+//           const ctx = canvas.getContext('2d');
+//           if (ctx) {
+//             ctx.fillStyle = '#ffffff';
+//             ctx.fillRect(0, 0, canvas.width, canvas.height);
+//             ctx.fillStyle = '#1f2937';
+//             ctx.font = 'bold 32px Arial';
+//             ctx.fillText('Diagram Export', 50, 80);
+//             ctx.font = '18px Arial';
+//             ctx.fillText(`Name: ${filename}`, 50, 130);
+//             ctx.fillText(`Exported: ${new Date().toLocaleString()}`, 50, 160);
+//             ctx.fillText(`Nodes: ${model.nodes.filter((n) => n?.type === 'wam').length}`, 50, 200);
+//             ctx.fillText(`Edges: ${model.edges.length}`, 50, 240);
+
+//             let yPos = 300;
+//             ctx.font = 'bold 20px Arial';
+//             ctx.fillText('Nodes:', 50, yPos);
+//             yPos += 40;
+
+//             ctx.font = '14px Arial';
+//             model.nodes
+//               .filter((n) => n?.type === 'wam')
+//               .slice(0, 8)
+//               .forEach((n) => {
+//                 ctx.fillText(`• ${n.data?.label || n.id} (${n.data?.wamType})`, 70, yPos);
+//                 yPos += 30;
+//               });
+//           }
+
+//           canvas.toBlob((blob) => {
+//             if (blob) {
+//               const url = URL.createObjectURL(blob);
+//               const a = document.createElement('a');
+//               a.href = url;
+//               a.download = `${filename}.png`;
+//               document.body.appendChild(a);
+//               a.click();
+//               document.body.removeChild(a);
+//               URL.revokeObjectURL(url);
+//               alert(`✓ Diagram PNG exported as ${filename}.png`);
+//             }
+//           });
+//         }
+//         return;
+//       }
+
+//       downloadText(downloadFilename, dataStr, mimeType);
+//       alert(`✓ File exported as ${downloadFilename}`);
+//     } catch (error) {
+//       console.error('Export error:', error);
+//       alert('Error during export');
+//     }
+//   };
+
+//   return (
+//     <div>
+//       <div className="ppSection">
+//         <label className="ppLabel">Format</label>
+//         <select value={exportFormat} onChange={(e) => setExportFormat(e.target.value)} className="ppSelect">
+//           <option value="json">JSON</option>
+//           <option value="csv">CSV</option>
+//           <option value="xml">XML</option>
+//           <option value="turtle">Turtle/N3</option>
+//           <option value="png">PNG (Canvas)</option>
+//         </select>
+//       </div>
+
+//       <div className="ppSection">
+//         <label className="ppLabel">Filename</label>
+//         <input
+//           type="text"
+//           placeholder="Enter filename"
+//           value={filename}
+//           onChange={(e) => setFilename(e.target.value || 'diagram')}
+//           className="ppInput"
+//         />
+//       </div>
+
+//       <button onClick={handleExport} className="ppBtn primary" style={{ width: '100%' }}>
+//         ⬇ Export
+//       </button>
+
+//       <div className="ppHint" style={{ marginTop: '16px', padding: '12px', background: 'rgba(99, 102, 241, 0.1)' }}>
+//         <strong>Formats:</strong>
+//         <ul style={{ marginTop: '8px', paddingLeft: '16px', fontSize: '12px' }}>
+//           <li>JSON - Full diagram data with nodes & edges</li>
+//           <li>CSV - Nodes and edges in table format</li>
+//           <li>XML - Structured diagram data</li>
+//           <li>Turtle/N3 - RDF format</li>
+//           <li>PNG - Canvas screenshot + diagram info</li>
+//         </ul>
+//       </div>
+//     </div>
+//   );
+// }
 
 // Main Component
 interface PropertyMngPanelProps {
