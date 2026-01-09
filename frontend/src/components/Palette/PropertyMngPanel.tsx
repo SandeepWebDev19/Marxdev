@@ -37,6 +37,15 @@ function prettyWamType(t: string): string {
   return types[t] || t;
 }
 
+function prettyLinkType(t: string): string {
+  const types: Record<string, string> = {
+    legacy: 'Legacy Relationship',
+    invocation: 'Invocation',
+    trust: 'Trust Relationship',
+  };
+  return types[t] || t;
+}
+
 function downloadText(filename: string, content: string, mime: string = 'text/plain'): void {
   const blob = new Blob([content], { type: mime });
   const url = URL.createObjectURL(blob);
@@ -166,7 +175,10 @@ function ElementTab({ selected }: { selected: SelectedItem | null }) {
     setProtocol(props.protocol ?? 'HTTPS');
   }, [selected, props]);
 
-  const typeText = selected?.kind === 'wam' ? prettyWamType(selected.wamType ?? 'Unknown') : 'Link';
+  const typeText =
+  selected?.kind === 'wam'
+    ? prettyWamType(selected.wamType ?? 'Unknown')
+    : prettyLinkType(selected?.linkType ?? 'link');
 
   if (!selected) return <div className="ppEmpty">Select an element on the canvas</div>;
 
