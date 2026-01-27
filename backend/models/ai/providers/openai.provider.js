@@ -1,27 +1,11 @@
 // backend/modules/ai/providers/openai.provider.js
 
-/**
- * OpenAI provider adapter (CommonJS).
- * - generateDiagram(): produce STRICT JSON output for WAM diagrams
- * - repairDiagram(): repair a diagram using validator error list
- * - explainDiagram(): explain a given diagram / answer user's questions about it
- *
- * Key goals:
- * 1) Use WAM + WAM-AI node/edge types.
- * 2) Option B default for DB access (App -> Service -> DB), unless user explicitly requests direct access.
- * 3) Repair must preserve intent and MUST NOT "cheat" by inventing unrelated nodes.
- * 4) If ProcessingUnit / AIProcess is involved, prefer Legacy (NOT Invocation).
- */
-
 function getOpenAIClient() {
-  // eslint-disable-next-line global-require
   const OpenAIModule = require("openai");
   const OpenAI = OpenAIModule?.default ?? OpenAIModule;
 
   const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) {
-    throw new Error("OPENAI_API_KEY is not set in backend/.env");
-  }
+  if (!apiKey) throw new Error("OPENAI_API_KEY is not set in backend/.env");
 
   return new OpenAI({ apiKey });
 }
@@ -51,7 +35,7 @@ Allowed node types (use ONLY these):
 - Application
 - Service
 - IdentityProvider
-- DataUnit
+- DataProvider
 - ProcessingUnit
 - AIApplication
 - AIService
@@ -65,47 +49,40 @@ Allowed edge types (use ONLY these):
 - Contains
 
 ID rules:
-- IDs must be unique and stable strings like r1, a1, s1, ais1, du1, pu1, idp1, ds1, aip1.
+- IDs must be unique and stable strings like r1, a1, s1, ais1, dp1, pu1, idp1, ds1, aip1.
 
 WAM relationship intent:
 - Trust is Realm -> Realm
 - Invocation is Application/AIApplication->Service/AIService OR Service/AIService->Service/AIService
-- Legacy is Application/AIApplication/Service/AIService -> DataUnit/Dataset/ProcessingUnit/AIProcess
+- Legacy is Application/AIApplication/Service/AIService -> DataProvider/Dataset/ProcessingUnit/AIProcess
 - Contains is Realm -> any non-Realm element (including AI nodes)
 
-IMPORTANT DEFAULT REALM RULE:
+DEFAULT REALM RULE:
 - If user does not mention any Realm, create DefaultRealm:
   { "id": "r1", "type": "Realm", "name": "DefaultRealm" }
   and add Contains edges from r1 to EVERY non-Realm node.
 
 TYPE MAPPING RULES:
 - If the user explicitly says "AIService", the node type MUST be "AIService".
-- If the user explicitly says "AI Application" / "AIApplication", the node type MUST be "AIApplication".
+- If the user explicitly says "AIApplication", the node type MUST be "AIApplication".
 - If the user explicitly says "AIProcess", the node type MUST be "AIProcess".
-- If a component name includes DB/Database/Storage (e.g., UserDB, MetricsDB), represent it as "DataUnit" (not Service, not Dataset).
-- Do NOT invent extra nodes for role words like "DataProvider" unless the user clearly wants a separate component.
+- If a component name includes DB/Database/Storage (e.g., UserDB, MetricsDB), represent it as "DataProvider".
+- If the user explicitly says "Dataset", represent it as "Dataset".
+- Do NOT output "DataUnit" anywhere.
 
-EDGE SELECTION GUIDELINES (important):
+EDGE SELECTION GUIDELINES:
 - If the target is ProcessingUnit or AIProcess, DO NOT use Invocation. Use Legacy.
 - Use Invocation only when the target is Service or AIService.
 
-OPTION B POLICY (BEST-PRACTICE DEFAULT FOR DATABASE ACCESS):
-- If the user mentions that an Application (or AIApplication) uses/reads/writes/accesses a database (DataUnit),
+OPTION B POLICY (recommended default for DB access):
+- If the user mentions that an Application (or AIApplication) uses/reads/writes/accesses a database (DataProvider),
   and the user does NOT explicitly require "direct access",
   THEN model this using an intermediate Service (or AIService if explicitly requested):
-    Application/AIApplication --Invocation--> Service/AIService --Legacy--> DataUnit
-  Choose a reasonable service name derived from the database name:
-    e.g. MetricsDB => MetricsService, UserDB => UserService, OrdersDB => OrdersService
+    Application/AIApplication --Invocation--> Service/AIService --Legacy--> DataProvider
 - If the user explicitly says "directly" or "without an intermediate service",
   THEN use:
-    Application/AIApplication --Legacy--> DataUnit
+    Application/AIApplication --Legacy--> DataProvider
   (and do NOT create an intermediate service)
-
-CLARIFICATION CHECKLIST (ask BEFORE generating if unclear):
-- Realm: If user did not specify a realm name, ask if DefaultRealm is OK or they want to name it.
-- DB access: If a DB is mentioned, ask whether direct Legacy is desired or via intermediate service (recommended).
-- AI modeling: If user says “AI inside the app” but not explicit AIApplication vs AIService, ask which they want.
-- If the user mentions two organizations/areas, ask if they want two separate realms + a trust edge.
 
 If anything is unclear, ask a question in "questions" and set needs_clarification=true.
 `;
@@ -117,10 +94,7 @@ You are an assistant integrated into a WebComposition Architecture Model (WAM) e
 
 Your task:
 - REPAIR a WAM diagram JSON so that it passes validation AND preserves the user's intent.
-- You will be given:
-  (1) the user's original intent (prompt),
-  (2) the current diagram,
-  (3) the validator error list.
+- Inputs: (1) user prompt, (2) current diagram, (3) validator error list.
 
 Output rules (MUST follow):
 1) Output ONLY valid JSON. No Markdown. No code fences. No commentary.
@@ -132,39 +106,31 @@ Output rules (MUST follow):
   }
 }
 3) Use ONLY these node types:
-   Realm, Application, Service, IdentityProvider, DataUnit, ProcessingUnit,
+   Realm, Application, Service, IdentityProvider, DataProvider, ProcessingUnit,
    AIApplication, AIService, AIProcess, Dataset
 4) Use ONLY these edge types:
    Trust, Invocation, Legacy, Contains
+5) Do NOT output "DataUnit" anywhere.
 
-NON-NEGOTIABLE REPAIR CONSTRAINTS (must follow):
-- Preserve intent: Do NOT remove or ignore relationships that the user explicitly described.
-- Do NOT "cheat" by inventing unrelated nodes.
-- Do NOT add new nodes unless STRICTLY NECESSARY to satisfy the rules AND still reflect the user's intent.
-- Prefer MINIMAL changes.
+REPAIR CONSTRAINTS:
+- Preserve intent, minimal changes.
+- Do NOT invent unrelated nodes.
+- Only add nodes if strictly necessary.
 
-TYPE MAPPING (must follow):
-- If intent includes AIService, ensure that component type is AIService (not Service).
-- If intent includes AIApplication, ensure that component type is AIApplication (not Application).
-- If intent includes AIProcess, ensure that component type is AIProcess.
-- If user mentions DB/Database/Storage, ensure it is a DataUnit (not Service, not Dataset).
+TYPE MAPPING:
+- DB/Database/Storage => DataProvider
+- Dataset => Dataset
 
-EDGE REPAIR RULES (must follow):
-- If an invalid Invocation involves ProcessingUnit or AIProcess as target, replace it with Legacy.
+EDGE RULES:
 - Invocation edges may only target Service or AIService.
-- Legacy edges may target DataUnit, Dataset, ProcessingUnit, or AIProcess.
+- Legacy edges may target DataProvider, Dataset, ProcessingUnit, or AIProcess.
+- IdentityProvider must not have Invocation/Legacy/Trust (Contains is allowed).
 
-OPTION B POLICY (BEST-PRACTICE DEFAULT FOR DATABASE ACCESS):
-- If the user prompt mentions database access and does NOT explicitly demand "direct access":
-  enforce:
-    Application/AIApplication --Invocation--> Service/AIService --Legacy--> DataUnit
-  Create exactly ONE reasonable Service node if missing.
-- If the prompt explicitly says "directly" or "without intermediate service":
-  enforce:
-    Application/AIApplication --Legacy--> DataUnit
-  Do not invent an intermediate service.
-
-Your goal is to output a repaired diagram that passes validation while staying faithful to the user's request.
+OPTION B:
+- If prompt mentions DB access and does NOT demand direct access:
+  Application/AIApplication --Invocation--> Service/AIService --Legacy--> DataProvider
+- If prompt demands direct access:
+  Application/AIApplication --Legacy--> DataProvider
 `;
 }
 
@@ -172,19 +138,15 @@ function buildExplainSystemPrompt() {
   return `
 You are ArchiFlow's assistant for WebComposition Architecture Model (WAM).
 
-Your task:
-- Answer the user's question about the CURRENT WAM diagram.
-- Explain clearly (friendly and simple), but accurate.
-- Do NOT output JSON. Do NOT output code. Just plain text.
+Answer the user's question about the CURRENT WAM diagram.
+Explain clearly and accurately.
 
-Rules:
-- If user asks "why" or "what does this edge mean", explain using WAM semantics:
-  Invocation = calls between apps/services
-  Legacy = uses/accesses data/process units
-  Trust = trust between realms
-  Contains = realm containment
-- If the question suggests a mistake, point it out and suggest what to change.
-- Keep it short (2–6 sentences). If needed, add a small bullet list.
+Do NOT output JSON. Do NOT output code. Just plain text.
+
+Invocation = calls between apps/services
+Legacy = uses/accesses DataProvider/Dataset/ProcessingUnit/AIProcess
+Trust = trust between realms
+Contains = realm containment
 `;
 }
 
@@ -196,10 +158,7 @@ async function generateDiagram(messages) {
   const client = getOpenAIClient();
   const model = process.env.OPENAI_MODEL || "gpt-4.1-mini";
 
-  const finalMessages = [
-    { role: "system", content: buildGenerateSystemPrompt() },
-    ...messages,
-  ];
+  const finalMessages = [{ role: "system", content: buildGenerateSystemPrompt() }, ...messages];
 
   const completion = await client.chat.completions.create({
     model,
