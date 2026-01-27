@@ -13,6 +13,7 @@
   position: relative;
   background: transparent;
   border: none;
+  margin: 0;
   padding: 0;
   text-align: center;
   font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
@@ -39,8 +40,21 @@
 }
 
 .wamLabel {
-  margin-top: -5px !important;
-  font-size: 15px;
+  font-size: clamp(8px, 1.2vw, 14px); /* Scales with viewport/container */
+  font-weight: 500; /* Increased from 400 for better readability */
+  line-height: 1.2; /* Better spacing */
+  padding: 0px;
+  max-width: 90%; /* Prevent overflow */
+  white-space: nowrap;
+  overflow: hidden;
+  margin-top: -7px;
+}
+.wamLabel.isRealmLabel {
+  margin-top: -40px;
+}
+
+/* .wamLabel {
+  font-size: 11px;
   font-weight: 400;
   color: #111827;
   line-height: 1;
@@ -48,7 +62,7 @@
   background: rgba(255, 255, 255, 0.9);
   border-radius: 4px;
   padding: 1px 3px;
-}
+} */
 
 .wamShapeBox {
   position: relative;
@@ -58,6 +72,8 @@
   align-items: center;
   justify-content: center;
   padding: 0;
+  flex: 1; 
+  min-height: 0;
 }
 
 /* Handles remain invisible but connectable */

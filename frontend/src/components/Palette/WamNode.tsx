@@ -166,7 +166,9 @@ export default function WamNode({ data, selected }: NodeProps<WamNodeData>) {
   const isRealm = data.wamType === "securityRealm";
 
   return (
-    <div className={`wamNode ${data.wamType === "securityRealm" ? "isRealm" : ""}`}>
+    <div
+      className={`wamNode ${data.wamType === "securityRealm" ? "isRealm" : ""}`}
+    >
       {/* Draw.io style resize handles (only when selected) */}
       <NodeResizer
         isVisible={!!selected}
@@ -335,13 +337,10 @@ export default function WamNode({ data, selected }: NodeProps<WamNodeData>) {
             <Shape type={data.wamType} />
           </div>
         </div>
-
-        <div className="wamLabel">
-          {isRealm ? (
-            <div className="wamRealmHeader">{data.label}</div>
-          ) : (
-            <div className="wamLabel">{data.label}</div>
-          )}
+        <div
+          className={`wamLabel ${data.label === "Security Realm" ? "isRealmLabel" : ""}`}
+        >
+          {data.label}
         </div>
       </div>
     </div>

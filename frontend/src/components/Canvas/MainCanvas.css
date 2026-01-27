@@ -28,7 +28,7 @@
 /* Edge labels (e.g. Trust) */
 .react-flow__edge-text {
   fill: #111827;
-  font-size: 8px;
+  font-size: 10px !important;
   font-weight: 300;
 }
 
