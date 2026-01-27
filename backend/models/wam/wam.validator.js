@@ -1,127 +1,85 @@
 const { WAM_NODE_TYPES, WAM_EDGE_TYPES } = require("./wam.types");
 
-/**
- * Diagram format:
- * {
- *   nodes: [{ id, type, name? }],  // type may come from AI and be inconsistent
- *   edges: [{ id?, type, from, to }]
- * }
- */
-
-// -------------------------
-// Canonicalization helpers
-// -------------------------
-
-function pickExisting(preferred, fallback) {
-  return WAM_NODE_TYPES.includes(preferred) ? preferred : fallback;
-}
-
-function pickExistingEdge(preferred, fallback) {
-  return WAM_EDGE_TYPES.includes(preferred) ? preferred : fallback;
-}
-
 function lower(s) {
   return (s ?? "").toString().trim().toLowerCase();
 }
 
-// Build case-insensitive lookup of allowed types
 const NODE_BY_LOWER = new Map(WAM_NODE_TYPES.map((t) => [lower(t), t]));
 const EDGE_BY_LOWER = new Map(WAM_EDGE_TYPES.map((t) => [lower(t), t]));
 
-// Resolve what your project uses as canonical names
-const CANON_REALM = pickExisting("securityRealm", "Realm");
-const CANON_IDP = pickExisting("identityProvider", "IdentityProvider");
-const CANON_DATASET = pickExisting("dataset", "Dataset");
-const CANON_DATAPROVIDER = pickExisting("dataProvider", "DataProvider");
-const CANON_PROCESS = pickExisting("processUnit", "ProcessingUnit");
-const CANON_AIPROCESS = pickExisting("aiProcess", "AIProcess");
-const CANON_APP = pickExisting("application", "Application");
-const CANON_AIAPP = pickExisting("aiApplication", "AIApplication");
-const CANON_SERVICE = pickExisting("service", "Service");
-const CANON_AISERVICE = pickExisting("aiService", "AIService");
+const CANON_REALM = "Realm";
+const CANON_IDP = "IdentityProvider";
+const CANON_DATAPROVIDER = "DataProvider";
+const CANON_DATASET = "Dataset";
+const CANON_PROCESS = "ProcessingUnit";
+const CANON_AIPROCESS = "AIProcess";
+const CANON_APP = "Application";
+const CANON_AIAPP = "AIApplication";
+const CANON_SERVICE = "Service";
+const CANON_AISERVICE = "AIService";
 
-// Edge canonical names
-const CANON_TRUST = pickExistingEdge("trust", "Trust");
-const CANON_INVOCATION = pickExistingEdge("invocation", "Invocation");
-const CANON_LEGACY = pickExistingEdge("legacy", "Legacy");
-const CANON_CONTAINS = pickExistingEdge("contains", "Contains");
+const CANON_TRUST = "Trust";
+const CANON_INVOCATION = "Invocation";
+const CANON_LEGACY = "Legacy";
+const CANON_CONTAINS = "Contains";
 
-// AI synonym / typo normalization for node types
 function canonicalizeNodeType(rawType) {
   const raw = (rawType ?? "").toString().trim();
   const k = lower(raw);
 
-  // 1) If it's already an allowed type (case-insensitive), use the canonical value from WAM_NODE_TYPES
   if (NODE_BY_LOWER.has(k)) return NODE_BY_LOWER.get(k);
 
-  // 2) Handle common AI typos/synonyms
-  // Realm / Security Realm (including typo "Relam")
-  if (
-    k === "relam" ||
-    k === "realm" ||
-    k === "securityrealm" ||
-    k === "security realm" ||
-    k.includes("security realm")
-  ) {
+  // Realm typos
+  if (k === "relam" || k === "securityrealm" || k.includes("security realm") || k === "realm") {
     return CANON_REALM;
   }
 
-  // DataUnit / Database → Dataset
+  // ✅ IMPORTANT: DB / DataUnit synonyms -> DataProvider (core)
   if (
     k === "dataunit" ||
     k === "data unit" ||
     k.includes("data unit") ||
     k === "database" ||
     k === "db" ||
-    k.includes("database")
-  ) {
-    return CANON_DATASET;
-  }
-
-  // Data Provider synonyms
-  if (
-    k === "dataprovider" ||
-    k === "data provider" ||
-    k.includes("data provider")
+    k.includes("database") ||
+    k.includes("datastore") ||
+    k.includes("storage")
   ) {
     return CANON_DATAPROVIDER;
   }
 
-  // Identity Provider synonyms
-  if (
-    k === "idp" ||
-    k.includes("identity provider") ||
-    k.includes("identity")
-  ) {
-    return CANON_IDP;
-  }
+  // DataProvider synonyms
+  if (k === "dataprovider" || k.includes("data provider")) return CANON_DATAPROVIDER;
 
-  // Service / Application / Process hints (fallbacks)
-  if (k.includes("service"))
-    return k.includes("ai") ? CANON_AISERVICE : CANON_SERVICE;
-  if (k.includes("application") || k.includes("portal") || k === "app")
-    return k.includes("ai") ? CANON_AIAPP : CANON_APP;
-  if (k.includes("process") || k.includes("processing"))
-    return k.includes("ai") ? CANON_AIPROCESS : CANON_PROCESS;
+  // Dataset synonyms (AI extension)
+  if (k === "dataset" || k.includes("training data") || k.includes("data set")) return CANON_DATASET;
 
-  // 3) Unknown → return null (validator will error)
+  if (k === "idp" || k.includes("identity provider")) return CANON_IDP;
+
+  if (k.includes("service")) return k.includes("ai") ? CANON_AISERVICE : CANON_SERVICE;
+  if (k.includes("application") || k === "app") return k.includes("ai") ? CANON_AIAPP : CANON_APP;
+  if (k.includes("process") || k.includes("processing")) return k.includes("ai") ? CANON_AIPROCESS : CANON_PROCESS;
+
   return null;
 }
 
-// AI normalization for edge types
 function canonicalizeEdgeType(rawType) {
   const raw = (rawType ?? "").toString().trim();
   const k = lower(raw);
 
   if (EDGE_BY_LOWER.has(k)) return EDGE_BY_LOWER.get(k);
 
-  // Common case differences / synonyms
   if (k === "trust") return CANON_TRUST;
   if (k === "invocation") return CANON_INVOCATION;
   if (k === "legacy") return CANON_LEGACY;
   if (k === "contains" || k === "contain") return CANON_CONTAINS;
 
   return null;
+}
+
+function displayName(node) {
+  // Prefer name for nicer errors, fallback to id
+  return node?.name ? String(node.name) : String(node?.id ?? "");
 }
 
 function validateDiagram(diagram) {
@@ -134,7 +92,6 @@ function validateDiagram(diagram) {
   const nodes = Array.isArray(diagram.nodes) ? diagram.nodes : [];
   const edges = Array.isArray(diagram.edges) ? diagram.edges : [];
 
-  // Build node lookup (after canonicalizing types)
   const nodeById = new Map();
 
   for (const n of nodes) {
@@ -145,7 +102,7 @@ function validateDiagram(diagram) {
 
     const canonType = canonicalizeNodeType(n.type);
     if (!canonType) {
-      errors.push(`Node "${n.id}" has invalid/unknown type "${n.type}".`);
+      errors.push(`Element "${n.name ?? n.id}" has invalid/unknown type "${n.type}".`);
       continue;
     }
 
@@ -154,11 +111,9 @@ function validateDiagram(diagram) {
       continue;
     }
 
-    // Store canonicalized node
     nodeById.set(n.id, { ...n, type: canonType });
   }
 
-  // Validate edges structure (after canonicalizing edge type)
   const canonEdges = [];
 
   for (const e of edges) {
@@ -170,7 +125,6 @@ function validateDiagram(diagram) {
     const canonEdgeType = canonicalizeEdgeType(e.type);
     if (!canonEdgeType) {
       errors.push(`Edge has invalid/unknown type "${e?.type}".`);
-      // continue checking from/to
     }
 
     if (!e.from || !e.to) {
@@ -179,33 +133,25 @@ function validateDiagram(diagram) {
     }
 
     if (e.from === e.to) {
-      errors.push(
-        `Edge "${e.type}" cannot connect a node to itself ("${e.from}").`
-      );
+      errors.push(`Edge "${e.type}" cannot connect a node to itself.`);
     }
 
-    if (!nodeById.has(e.from))
-      errors.push(`Edge from unknown node "${e.from}".`);
-    if (!nodeById.has(e.to)) errors.push(`Edge to unknown node "${e.to}".`);
+    if (!nodeById.has(e.from)) errors.push(`Edge references unknown node "${e.from}".`);
+    if (!nodeById.has(e.to)) errors.push(`Edge references unknown node "${e.to}".`);
 
     canonEdges.push({ ...e, type: canonEdgeType ?? e.type });
   }
 
-  // -----------------------------
-  // Structural completeness rules
-  // -----------------------------
-
-  // Require at least one Realm (canonical)
+  // Require at least one Realm
   const realmIds = [];
   for (const n of nodeById.values()) {
-    if (n?.type === CANON_REALM && typeof n.id === "string")
-      realmIds.push(n.id);
+    if (n?.type === CANON_REALM && typeof n.id === "string") realmIds.push(n.id);
   }
   if (realmIds.length === 0) {
     errors.push(`Diagram must contain at least one ${CANON_REALM}.`);
   }
 
-  // Every non-Realm node must be contained in a Realm via Contains edge
+  // Every non-Realm node must be contained via Contains edge Realm -> node
   const containedNodeIds = new Set();
   for (const e of canonEdges) {
     if (e?.type !== CANON_CONTAINS || !e.from || !e.to) continue;
@@ -219,23 +165,15 @@ function validateDiagram(diagram) {
 
     if (!containedNodeIds.has(n.id)) {
       errors.push(
-        `Node "${n.id}" (${n.type}) must be contained in a ${CANON_REALM} using a ${CANON_CONTAINS} edge.`
+        `Element "${displayName(n)}" (${n.type}) must be contained in a ${CANON_REALM} using a ${CANON_CONTAINS} edge.`
       );
     }
   }
 
-  // -----------------------------
-  // Rule checks (WAM + WAM-AI)
-  // -----------------------------
-
   const isApplicationLike = (t) => t === CANON_APP || t === CANON_AIAPP;
   const isServiceLike = (t) => t === CANON_SERVICE || t === CANON_AISERVICE;
 
-  // Data-like targets (storage)
-  // If your enums still include DataUnit somewhere, normalize already maps it to Dataset.
-  const isDataLike = (t) => t === CANON_DATASET;
-
-  // Process-like targets (compute)
+  const isDataLike = (t) => t === CANON_DATAPROVIDER || t === CANON_DATASET;
   const isProcessLike = (t) => t === CANON_PROCESS || t === CANON_AIPROCESS;
 
   const isLegacyTarget = (t) => isDataLike(t) || isProcessLike(t);
@@ -248,26 +186,26 @@ function validateDiagram(diagram) {
     const to = nodeById.get(e.to);
     if (!from || !to) continue;
 
-    // Identity Provider: No edges at all
+    // ✅ IdentityProvider rule: allowed to be CONTAINED, but must not have Invocation/Legacy/Trust
     if (from.type === CANON_IDP || to.type === CANON_IDP) {
-      errors.push(
-        `IdentityProvider must not have edges (got ${e.type}: ${from.type} -> ${to.type}).`
-      );
+      if (e.type === CANON_CONTAINS) {
+        // allow Realm -> IdentityProvider
+      } else {
+        errors.push(
+          `IdentityProvider must not participate in ${CANON_INVOCATION}/${CANON_LEGACY}/${CANON_TRUST} (got ${e.type}: ${from.type} -> ${to.type}).`
+        );
+      }
       continue;
     }
 
-    // Trust: only Realm -> Realm
+    // Trust: Realm -> Realm
     if (e.type === CANON_TRUST) {
       if (!(from.type === CANON_REALM && to.type === CANON_REALM)) {
-        errors.push(
-          `Trust must be ${CANON_REALM} -> ${CANON_REALM} (got ${from.type} -> ${to.type}).`
-        );
+        errors.push(`Trust must be ${CANON_REALM} -> ${CANON_REALM} (got ${from.type} -> ${to.type}).`);
       }
     }
 
-    // Invocation:
-    // - Application-like -> Service-like
-    // - Service-like -> Service-like
+    // Invocation rules
     if (e.type === CANON_INVOCATION) {
       const ok =
         (isApplicationLike(from.type) && isServiceLike(to.type)) ||
@@ -275,28 +213,25 @@ function validateDiagram(diagram) {
 
       if (!ok) {
         errors.push(
-          `Invocation must be ${CANON_APP}/${CANON_AIAPP} -> ${CANON_SERVICE}/${CANON_AISERVICE} OR ${CANON_SERVICE}/${CANON_AISERVICE} -> ${CANON_SERVICE}/${CANON_AISERVICE} (got ${from.type} -> ${to.type}).`
+          `Invocation must be Application/AIApplication -> Service/AIService OR Service/AIService -> Service/AIService (got ${from.type} -> ${to.type}).`
         );
       }
     }
 
-    // Legacy:
-    // - Application-like or Service-like -> Data-like or Process-like
+    // ✅ Legacy rules (now includes DataProvider + Dataset + ProcessingUnit + AIProcess)
     if (e.type === CANON_LEGACY) {
       if (!(isLegacySource(from.type) && isLegacyTarget(to.type))) {
         errors.push(
-          `Legacy must be ${CANON_APP}/${CANON_AIAPP}/${CANON_SERVICE}/${CANON_AISERVICE} -> ${CANON_DATASET}/${CANON_PROCESS}/${CANON_AIPROCESS} (got ${from.type} -> ${to.type}).`
+          `Legacy must be Application/AIApplication/Service/AIService -> DataProvider/Dataset/ProcessingUnit/AIProcess (got ${from.type} -> ${to.type}).`
         );
       }
     }
 
-    // Contains: Realm -> any allowed node type (including nested realms)
+    // Contains: Realm -> any allowed node type
     if (e.type === CANON_CONTAINS) {
       const toAllowed = WAM_NODE_TYPES.includes(to.type);
       if (!(from.type === CANON_REALM && toAllowed)) {
-        errors.push(
-          `Contains must be ${CANON_REALM} -> element (got ${from.type} -> ${to.type}).`
-        );
+        errors.push(`Contains must be ${CANON_REALM} -> element (got ${from.type} -> ${to.type}).`);
       }
     }
   }

@@ -1,14 +1,12 @@
 // backend/modules/wam/wam.types.js
 
-//define WAM and WAM-AI node and edge types
-
-//WAM core node types
 const WAM_NODE_TYPES = [
+  // WAM core
   "Realm",
   "Application",
   "Service",
   "IdentityProvider",
-  "DataUnit",
+  "DataProvider",
   "ProcessingUnit",
 
   // WAM-AI extensions
@@ -17,8 +15,6 @@ const WAM_NODE_TYPES = [
   "AIProcess",
   "Dataset",
 ];
-
-//WAM core edge types
 
 const WAM_EDGE_TYPES = ["Trust", "Invocation", "Legacy", "Contains"];
 
