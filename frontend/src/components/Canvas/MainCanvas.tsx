@@ -1,683 +1,10 @@
-// import React, { useCallback, useMemo, useRef, useState, useEffect } from "react";
-// import ReactFlow, {
-//   Background,
-//   Controls,
-//   MiniMap,
-//   addEdge,
-//   useEdgesState,
-//   useNodesState,
-//   ReactFlowProvider,
-//   useReactFlow,
-//   MarkerType,
-//   ConnectionLineType,
-//   type Connection,
-//   type Edge,
-//   type Node,
-// } from "reactflow";
-// import "reactflow/dist/style.css";
-
-// import WamNode, { type WamNodeData } from "../Palette/WamNode";
-// import "../Palette/WamNode.css";
-// import "./MainCanvas.css";
-// import type { WamElementType } from "../Palette/WamPalette";
-
-// export type LinkTool = "legacy" | "invocation" | "trust";
-
-// export type SelectedItem =
-//   | null
-//   | {
-//       kind: "wam";
-//       id: string;
-//       wamType: WamElementType;
-//       label: string;
-//       rotation: number;
-//       description: string;
-//       props: Record<string, any>;
-//       setLabel: (v: string) => void;
-//       setRotation: (deg: number) => void;
-//       setDescription: (v: string) => void;
-//       setProp: (k: string, v: any) => void;
-//     }
-//   | {
-//       kind: "link";
-//       id: string;
-//       linkType: LinkTool;
-//       description: string;
-//       props: Record<string, any>;
-//       setDescription: (v: string) => void;
-//       setProp: (k: string, v: any) => void;
-//     };
-
-// // ---- expected AI diagram shape (matches your ChatWidget usage) ----
-// export type AiDiagram = {
-//   nodes: Array<{
-//     id: string;
-//     type: string; // <-- CHANGED: AI may return unknown types (Realm/DataUnit/etc.)
-//     name?: string;
-//     label?: string;
-//     description?: string;
-//     props?: Record<string, any>;
-//     position?: { x: number; y: number };
-//   }>;
-//   edges: Array<{
-//     id?: string;
-//     type: LinkTool;
-//     from: string;
-//     to: string;
-//     description?: string;
-//     props?: Record<string, any>;
-//   }>;
-// };
-
-// type MainCanvasProps = {
-//   activeLinkTool?: LinkTool;
-//   onActivateLinkTool?: (tool: LinkTool) => void;
-//   onSelectionChange?: (sel: SelectedItem) => void;
-//   onModelChange?: (model: { nodes: Node[]; edges: Edge[] }) => void;
-//   externalDiagram?: AiDiagram | null;
-// };
-
-// const initialNodes: Node[] = [];
-// const initialEdges: Edge[] = [];
-
-// /** Default machine-readable descriptive language for nodes */
-// function defaultPropsFor(wamType: WamElementType): Record<string, any> {
-//   switch (wamType) {
-//     case "service":
-//       return { endpoint: "", apiStyle: "REST", version: "1.0" };
-//     case "aiService":
-//       return {
-//         endpoint: "",
-//         apiStyle: "REST",
-//         version: "1.0",
-//         modelProvider: "",
-//         modelName: "",
-//         dataSensitivity: "medium",
-//       };
-//     case "application":
-//       return { url: "", ownerTeam: "", technology: "" };
-//     case "aiApplication":
-//       return {
-//         url: "",
-//         ownerTeam: "",
-//         technology: "",
-//         aiFeatures: "",
-//         dataSensitivity: "medium",
-//         humanInTheLoop: false,
-//       };
-//     case "securityRealm":
-//       return { ownerOrg: "", domain: "", publicFacing: false };
-//     case "identityProvider":
-//       return { tokenType: "SAML", issuer: "" };
-//     case "dataProvider":
-//       return { system: "", storageType: "" };
-//     case "dataset":
-//       return { system: "", storageType: "", classification: "internal" };
-//     case "processUnit":
-//       return { runtime: "", purpose: "" };
-//     case "aiProcess":
-//       return { runtime: "", purpose: "", pipelineType: "inference" };
-//     default:
-//       return {};
-//   }
-// }
-
-// /** Default machine-readable descriptive language for edges */
-// function defaultEdgePropsFor(linkType: LinkTool): Record<string, any> {
-//   switch (linkType) {
-//     case "invocation":
-//       return { protocol: "HTTPS", auth: "None", encrypted: true };
-//     case "trust":
-//       return { trustType: "tokenAcceptance", notes: "" };
-//     case "legacy":
-//       return { adapter: "", notes: "" };
-//     default:
-//       return {};
-//   }
-// }
-
-// function makeEdge(
-//   linkType: LinkTool,
-//   source: string,
-//   target: string,
-//   sourceHandle?: string | null,
-//   targetHandle?: string | null,
-//   offset?: number,
-//   idOverride?: string
-// ): Edge {
-//   const isTrust = linkType === "trust";
-//   const isInvocation = linkType === "invocation";
-
-//   return {
-//     id: idOverride ?? `e_${crypto.randomUUID()}`,
-//     source,
-//     target,
-//     sourceHandle: sourceHandle ?? undefined,
-//     targetHandle: targetHandle ?? undefined,
-//     type: "smoothstep",
-//     pathOptions: offset ? { offset } : undefined,
-//     interactionWidth: 20,
-
-//     markerEnd: isInvocation
-//       ? { type: MarkerType.ArrowClosed, color: "#111827" }
-//       : isTrust
-//       ? { type: MarkerType.Arrow, color: "#111827" }
-//       : undefined,
-
-//     label: isTrust ? "Trust" : undefined,
-//     labelBgPadding: [6, 3],
-//     labelBgBorderRadius: 6,
-//     labelBgStyle: { fill: "rgba(255,255,255,0.9)" },
-//     labelStyle: { fill: "#111827", fontSize: 8, fontWeight: 200 },
-
-//     style: { strokeWidth: 2, stroke: "#111827" },
-
-//     data: {
-//       linkType,
-//       description: "",
-//       props: defaultEdgePropsFor(linkType),
-//     },
-
-//     className: `edge-${linkType}`,
-//   };
-// }
-
-// function getNodeIdUnderPointer(clientX: number, clientY: number): string | null {
-//   const el = document.elementFromPoint(clientX, clientY) as HTMLElement | null;
-//   if (!el) return null;
-//   const nodeEl = el.closest?.(".react-flow__node") as HTMLElement | null;
-//   return nodeEl?.dataset?.id ?? null;
-// }
-
-// /**
-//  * If we don't set sourceHandle/targetHandle on AI edges,
-//  * ReactFlow chooses defaults and routing can look like the "rails" issue.
-//  */
-// function pickHandlesForEdge(
-//   fromPos: { x: number; y: number },
-//   toPos: { x: number; y: number }
-// ): { sourceHandle: string; targetHandle: string } {
-//   const dx = toPos.x - fromPos.x;
-//   const dy = toPos.y - fromPos.y;
-
-//   if (Math.abs(dx) >= Math.abs(dy)) {
-//     if (dx >= 0) return { sourceHandle: "sRight", targetHandle: "tLeft" };
-//     return { sourceHandle: "sLeft", targetHandle: "tRight" };
-//   }
-
-//   if (dy >= 0) return { sourceHandle: "sBottom", targetHandle: "tTop" };
-//   return { sourceHandle: "sTop", targetHandle: "tBottom" };
-// }
-
-// /**
-//  * Normalize AI node types into your supported WamElementType values.
-//  * - Realm/Relam -> securityRealm
-//  * - DataUnit/Database/DB -> dataset
-//  * - Unknown -> application (fallback) but label will show the unknown type
-//  */
-// function normalizeAiType(rawType: unknown): { wamType: WamElementType; labelIfUnknown?: string } {
-//   const original = String(rawType ?? "").trim();
-//   const t = original.toLowerCase();
-
-//   // Security Realm (including typo)
-//   if (t === "realm" || t === "relam" || t === "securityrealm" || t.includes("security realm")) {
-//     return { wamType: "securityRealm" };
-//   }
-
-//   // DataUnit / Database synonyms
-//   if (t === "dataunit" || t === "data unit" || t.includes("data unit") || t === "database" || t === "db") {
-//     return { wamType: "dataset", labelIfUnknown: original };
-//   }
-
-//   // Other common synonyms
-//   if (t === "dataprovider" || t === "data provider") return { wamType: "dataProvider" };
-//   if (t === "identityprovider" || t === "identity provider" || t === "idp") return { wamType: "identityProvider" };
-
-//   // Exact supported names (case-insensitive)
-//   if (t === "service") return { wamType: "service" };
-//   if (t === "aiservice" || t === "ai service") return { wamType: "aiService" };
-//   if (t === "application") return { wamType: "application" };
-//   if (t === "aiapplication" || t === "ai application") return { wamType: "aiApplication" };
-//   if (t === "dataset") return { wamType: "dataset" };
-//   if (t === "processunit" || t === "process unit" || t === "processingunit" || t === "processing unit")
-//     return { wamType: "processUnit" };
-//   if (t === "aiprocess" || t === "ai process") return { wamType: "aiProcess" };
-
-//   // Fallback: still render a shape
-//   return { wamType: "application", labelIfUnknown: original || "Unknown" };
-// }
-
-// function mapAiDiagramToCanvas(diagram: AiDiagram): { nodes: Node<WamNodeData>[]; edges: Edge[] } {
-//   // 1) Normalize all node types first, and keep a lookup
-//   const normById = new Map<string, { wamType: WamElementType; labelIfUnknown?: string }>();
-//   for (const n of diagram.nodes ?? []) {
-//     normById.set(n.id, normalizeAiType(n.type));
-//   }
-
-//   // 2) Build containment map from Contains edges: childId -> realmId
-//   // Only accept Contains where FROM is a Realm-type node
-//   const parentByChild = new Map<string, string>();
-//   for (const e of diagram.edges ?? []) {
-//     if (String(e.type).toLowerCase() !== "contains") continue;
-//     if (!e.from || !e.to) continue;
-
-//     const fromNorm = normById.get(e.from);
-//     if (fromNorm?.wamType === "securityRealm") {
-//       parentByChild.set(e.to, e.from);
-//     }
-//   }
-
-//   // 3) Create node objects
-//   // - Realms are large containers
-//   // - Children use parentNode + extent:"parent" and positions become RELATIVE to parent
-//   const realmIds = new Set<string>();
-//   for (const [id, norm] of normById.entries()) {
-//     if (norm.wamType === "securityRealm") realmIds.add(id);
-//   }
-
-//   // helper: give children positions inside their realm
-//   const childIndexInRealm = new Map<string, number>();
-//   function nextChildPos(realmId: string) {
-//     const i = childIndexInRealm.get(realmId) ?? 0;
-//     childIndexInRealm.set(realmId, i + 1);
-
-//     // simple grid layout inside realm
-//     const cols = 3;
-//     const cellW = 180;
-//     const cellH = 140;
-
-//     const x = 40 + (i % cols) * cellW;
-//     const y = 60 + Math.floor(i / cols) * cellH;
-//     return { x, y };
-//   }
-
-//   const nodes: Node<WamNodeData>[] = (diagram.nodes ?? []).map((n, idx) => {
-//     const norm = normById.get(n.id) ?? normalizeAiType(n.type);
-
-//     const label = n.label ?? n.name ?? norm.labelIfUnknown ?? String(n.type ?? "");
-
-//     const isRealm = norm.wamType === "securityRealm";
-//     const parent = parentByChild.get(n.id);
-
-//     // REALM nodes: keep absolute positions
-//     // CHILD nodes: position must be relative to parent realm
-//     const position =
-//       parent && !isRealm
-//         ? (n.position ?? nextChildPos(parent))
-//         : n.position ??
-//           ({
-//             x: 80 + (idx % 3) * 420,
-//             y: 80 + Math.floor(idx / 3) * 360,
-//           } as const);
-
-//     return {
-//       id: n.id,
-//       type: "wam",
-//       position,
-
-//       // THIS is what makes it visually "inside" the container:
-//       parentNode: parent && !isRealm ? parent : undefined,
-//       extent: parent && !isRealm ? "parent" : undefined,
-
-//       data: {
-//         label,
-//         wamType: norm.wamType,
-//         rotation: 0,
-//         description: n.description ?? "",
-//         props: { ...defaultPropsFor(norm.wamType), ...(n.props ?? {}) },
-//       },
-
-//       // Make realm large enough to actually contain children
-//       style: isRealm
-//         ? { width: 620, height: 360 } // adjust as you like
-//         : undefined,
-
-//       connectable: true,
-//     };
-//   });
-
-//   // IMPORTANT: ReactFlow expects parent nodes to appear before child nodes.
-//   nodes.sort((a, b) => {
-//     const aIsChild = !!a.parentNode;
-//     const bIsChild = !!b.parentNode;
-//     if (aIsChild === bIsChild) return 0;
-//     return aIsChild ? 1 : -1;
-//   });
-
-//   // 4) Build edges
-//   // Usually you do NOT want to draw Contains edges as visible lines
-//   const pos = new Map<string, { x: number; y: number }>();
-//   nodes.forEach((n) => pos.set(n.id, n.position));
-
-//   const edges: Edge[] = (diagram.edges ?? [])
-//     .filter((e) => String(e.type).toLowerCase() !== "contains") // hide container edges
-//     .map((e) => {
-//       const fromPos = pos.get(e.from) ?? { x: 0, y: 0 };
-//       const toPos = pos.get(e.to) ?? { x: 0, y: 0 };
-
-//       const { sourceHandle, targetHandle } = pickHandlesForEdge(fromPos, toPos);
-
-//       return {
-//         ...makeEdge(e.type, e.from, e.to, sourceHandle, targetHandle, undefined, e.id),
-//         data: {
-//           linkType: e.type,
-//           description: e.description ?? "",
-//           props: { ...defaultEdgePropsFor(e.type), ...(e.props ?? {}) },
-//         },
-//       };
-//     });
-
-//   return { nodes, edges };
-// }
-
-// function CanvasInner({
-//   activeLinkTool = "legacy",
-//   onActivateLinkTool,
-//   onSelectionChange,
-//   onModelChange,
-//   externalDiagram,
-// }: MainCanvasProps) {
-//   const wrapperRef = useRef<HTMLDivElement | null>(null);
-//   const { screenToFlowPosition, fitView } = useReactFlow();
-
-//   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
-//   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
-
-//   useEffect(() => {
-//     onModelChange?.({ nodes, edges });
-//   }, [nodes, edges, onModelChange]);
-
-//   const nodeTypes = useMemo(() => ({ wam: WamNode }), []);
-
-//   useEffect(() => {
-//     if (!externalDiagram) return;
-//     const mapped = mapAiDiagramToCanvas(externalDiagram);
-//     setNodes(mapped.nodes);
-//     setEdges(mapped.edges);
-
-//     setTimeout(() => {
-//       try {
-//         fitView({ padding: 0.2 });
-//       } catch {
-//         // ignore
-//       }
-//     }, 0);
-//   }, [externalDiagram, fitView, setEdges, setNodes]);
-
-//   const [pendingLink, setPendingLink] = useState<{
-//     linkType: LinkTool;
-//     sourceId: string | null;
-//   } | null>(null);
-
-//   const [relationMenuNodeId, setRelationMenuNodeId] = useState<string | null>(null);
-
-//   const connectionLineStyle = useMemo(() => ({ strokeWidth: 2, stroke: "#111827" }), []);
-
-//   const onConnect = useCallback(
-//     (params: Connection) => {
-//       if (!params.source || !params.target) return;
-
-//       setEdges((eds) => {
-//         const parallelCount = eds.filter(
-//           (x) =>
-//             (x.source === params.source && x.target === params.target) ||
-//             (x.source === params.target && x.target === params.source)
-//         ).length;
-
-//         const offset = parallelCount ? 20 * parallelCount : 0;
-
-//         return addEdge(
-//           makeEdge(activeLinkTool, params.source!, params.target!, params.sourceHandle, params.targetHandle, offset),
-//           eds
-//         );
-//       });
-//     },
-//     [activeLinkTool, setEdges]
-//   );
-
-//   const onDragOver = useCallback((event: React.DragEvent) => {
-//     event.preventDefault();
-//     event.dataTransfer.dropEffect = "move";
-//   }, []);
-
-//   const onDrop = useCallback(
-//     (event: React.DragEvent) => {
-//       event.preventDefault();
-
-//       const wamType = (event.dataTransfer.getData("application/reactflow") as WamElementType | "")!;
-//       if (!wamType) return;
-
-//       const bounds = wrapperRef.current?.getBoundingClientRect();
-//       if (!bounds) return;
-
-//       if (wamType === "legacy" || wamType === "invocation" || wamType === "trust") {
-//         onActivateLinkTool?.(wamType);
-
-//         const hitId = getNodeIdUnderPointer(event.clientX, event.clientY);
-
-//         setNodes((nds) => nds.map((n) => ({ ...n, selected: false })));
-//         setEdges((eds) => eds.map((e) => ({ ...e, selected: false })));
-
-//         setPendingLink({
-//           linkType: wamType,
-//           sourceId: hitId,
-//         });
-
-//         setRelationMenuNodeId(null);
-//         return;
-//       }
-
-//       const position = screenToFlowPosition({
-//         x: event.clientX - bounds.left,
-//         y: event.clientY - bounds.top,
-//       });
-
-//       const label = event.dataTransfer.getData("wam/label") || wamType;
-
-//       const newNode: Node<WamNodeData> = {
-//         id: `node_${crypto.randomUUID()}`,
-//         type: "wam",
-//         position,
-//         data: {
-//           label,
-//           wamType,
-//           rotation: 0,
-//           description: "",
-//           props: defaultPropsFor(wamType),
-//         },
-//         connectable: true,
-//       };
-
-//       setNodes((nds) => nds.concat(newNode));
-//     },
-//     [onActivateLinkTool, screenToFlowPosition, setNodes, setEdges]
-//   );
-
-//   const startRelationFromNode = useCallback(
-//     (nodeId: string, linkType: LinkTool) => {
-//       onActivateLinkTool?.(linkType);
-//       setPendingLink({ linkType, sourceId: nodeId });
-//       setRelationMenuNodeId(null);
-//     },
-//     [onActivateLinkTool]
-//   );
-
-//   const onNodeClick = useCallback(
-//     (_evt: any, node: Node) => {
-//       if (pendingLink) {
-//         if (!pendingLink.sourceId) {
-//           setPendingLink({ ...pendingLink, sourceId: node.id });
-//           return;
-//         }
-
-//         if (node.id !== pendingLink.sourceId) {
-//           setEdges((eds) => addEdge(makeEdge(pendingLink.linkType, pendingLink.sourceId!, node.id), eds));
-//         }
-
-//         setPendingLink(null);
-//         return;
-//       }
-
-//       setRelationMenuNodeId(node.id);
-
-//       if (node.type === "wam") {
-//         const data = node.data as WamNodeData;
-//         const label = data.label ?? "";
-//         const rotation = data.rotation ?? 0;
-//         const description = data.description ?? "";
-//         const props = (data.props ?? {}) as Record<string, any>;
-
-//         onSelectionChange?.({
-//           kind: "wam",
-//           id: node.id,
-//           wamType: data.wamType,
-//           label,
-//           rotation,
-//           description,
-//           props,
-
-//           setLabel: (v) =>
-//             setNodes((nds) => nds.map((x) => (x.id === node.id ? { ...x, data: { ...x.data, label: v } } : x))),
-
-//           setRotation: (deg) =>
-//             setNodes((nds) => nds.map((x) => (x.id === node.id ? { ...x, data: { ...x.data, rotation: deg } } : x))),
-
-//           setDescription: (v) =>
-//             setNodes((nds) =>
-//               nds.map((x) => (x.id === node.id ? { ...x, data: { ...x.data, description: v } } : x))
-//             ),
-
-//           setProp: (k, v) =>
-//             setNodes((nds) =>
-//               nds.map((x) =>
-//                 x.id === node.id
-//                   ? {
-//                       ...x,
-//                       data: {
-//                         ...x.data,
-//                         props: { ...((x.data as any).props ?? {}), [k]: v },
-//                       },
-//                     }
-//                   : x
-//               )
-//             ),
-//         });
-//       } else {
-//         onSelectionChange?.(null);
-//       }
-//     },
-//     [pendingLink, onSelectionChange, setEdges, setNodes]
-//   );
-
-//   const onEdgeClick = useCallback(
-//     (_evt: any, edge: Edge) => {
-//       const linkType = (edge.data as any)?.linkType as LinkTool | undefined;
-//       if (!linkType) return;
-
-//       const description = ((edge.data as any)?.description ?? "") as string;
-//       const props = (((edge.data as any)?.props ?? {}) as Record<string, any>);
-
-//       setRelationMenuNodeId(null);
-
-//       onSelectionChange?.({
-//         kind: "link",
-//         id: edge.id,
-//         linkType,
-//         description,
-//         props,
-
-//         setDescription: (v) =>
-//           setEdges((eds) => eds.map((e) => (e.id === edge.id ? { ...e, data: { ...(e.data as any), description: v } } : e))),
-
-//         setProp: (k, v) =>
-//           setEdges((eds) =>
-//             eds.map((e) =>
-//               e.id === edge.id
-//                 ? {
-//                     ...e,
-//                     data: {
-//                       ...(e.data as any),
-//                       props: { ...(((e.data as any)?.props ?? {}) as any), [k]: v },
-//                     },
-//                   }
-//                 : e
-//             )
-//           ),
-//       });
-//     },
-//     [onSelectionChange, setEdges]
-//   );
-
-//   const onPaneClick = useCallback(() => {
-//     if (pendingLink) setPendingLink(null);
-//     setRelationMenuNodeId(null);
-//     onSelectionChange?.(null);
-//   }, [pendingLink, onSelectionChange]);
-
-//   const nodesWithUi = useMemo(() => {
-//     return nodes.map((n) => {
-//       if (n.type !== "wam") return n;
-
-//       const isMenuOpen = relationMenuNodeId === n.id;
-
-//       return {
-//         ...n,
-//         className: pendingLink?.sourceId && n.id === pendingLink.sourceId ? "nodePendingSource" : n.className,
-//         data: {
-//           ...(n.data as any),
-//           showRelationMenu: isMenuOpen,
-//           onPickRelation: (linkType: LinkTool) => startRelationFromNode(n.id, linkType),
-//         },
-//       };
-//     });
-//   }, [nodes, pendingLink?.sourceId, relationMenuNodeId, startRelationFromNode]);
-
-//   return (
-//     <div ref={wrapperRef} className="rfWrapper">
-//       {pendingLink && <div className="pendingBadge">{pendingLink.linkType.toUpperCase()} selected — click 2 elements</div>}
-
-//       <ReactFlow
-//         nodes={nodesWithUi}
-//         edges={edges}
-//         nodeTypes={nodeTypes}
-//         onNodesChange={onNodesChange}
-//         onEdgesChange={onEdgesChange}
-//         onConnect={onConnect}
-//         onNodeClick={onNodeClick}
-//         onEdgeClick={onEdgeClick}
-//         onPaneClick={onPaneClick}
-//         onDrop={onDrop}
-//         onDragOver={onDragOver}
-//         nodesConnectable
-//         fitView
-//         fitViewOptions={{ padding: 0.2 }}
-//         panOnScroll
-//         zoomOnScroll
-//         zoomOnPinch
-//         selectionOnDrag
-//         snapToGrid
-//         snapGrid={[16, 16]}
-//         connectionLineType={ConnectionLineType.SmoothStep}
-//         connectionLineStyle={connectionLineStyle}
-//       >
-//         <Background gap={16} size={1} />
-//         <MiniMap pannable zoomable />
-//         <Controls position="bottom-right" />
-//       </ReactFlow>
-//     </div>
-//   );
-// }
-
-// export default function MainCanvas(props: MainCanvasProps) {
-//   return (
-//     <ReactFlowProvider>
-//       <CanvasInner {...props} />
-//     </ReactFlowProvider>
-//   );
-// }
-// frontend/src/Canvas/MainCanvas.tsx
-
-import React, { useCallback, useMemo, useRef, useState, useEffect } from "react";
+import React, {
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  useEffect,
+} from "react";
 import ReactFlow, {
   Background,
   Controls,
@@ -692,7 +19,9 @@ import ReactFlow, {
   type Connection,
   type Edge,
   type Node,
+  Panel,
 } from "reactflow";
+import { CanvasToolbar } from "./CanvasToolbar";
 import "reactflow/dist/style.css";
 
 import WamNode, { type WamNodeData } from "../Palette/WamNode";
@@ -760,6 +89,9 @@ type MainCanvasProps = {
 const initialNodes: Node[] = [];
 const initialEdges: Edge[] = [];
 
+// Register custom components
+const nodeTypes = { wam: WamNode };
+
 /** Default machine-readable descriptive language for nodes */
 function defaultPropsFor(wamType: WamElementType): Record<string, any> {
   switch (wamType) {
@@ -770,8 +102,14 @@ function defaultPropsFor(wamType: WamElementType): Record<string, any> {
         endpoint: "",
         apiStyle: "REST",
         version: "1.0",
+        functionality: "Inference",
         modelProvider: "",
         modelName: "",
+        inputs: "",
+        outputs: "",
+        dataset: "",
+        biasConsiderations: "",
+
         dataSensitivity: "medium",
       };
     case "application":
@@ -782,6 +120,11 @@ function defaultPropsFor(wamType: WamElementType): Record<string, any> {
         ownerTeam: "",
         technology: "",
         aiFeatures: "",
+        functionality: "Inference",
+        inputs: "",
+        outputs: "",
+        modelName: "",
+
         dataSensitivity: "medium",
         humanInTheLoop: false,
       };
@@ -792,11 +135,25 @@ function defaultPropsFor(wamType: WamElementType): Record<string, any> {
     case "dataProvider":
       return { system: "", storageType: "" };
     case "dataset":
-      return { system: "", storageType: "", classification: "internal" };
+      return {
+        system: "",
+        storageType: "",
+        classification: "internal",
+        inputs: "",
+        outputs: "",
+      };
     case "processUnit":
       return { runtime: "", purpose: "" };
     case "aiProcess":
-      return { runtime: "", purpose: "", pipelineType: "inference" };
+      return {
+        runtime: "",
+        purpose: "",
+        pipelineType: "inference",
+        functionality: "Inference",
+        inputs: "",
+        outputs: "",
+        modelName: "",
+      };
     default:
       return {};
   }
@@ -816,11 +173,6 @@ function defaultEdgePropsFor(linkType: LinkTool): Record<string, any> {
   }
 }
 
-/**
- * IMPORTANT:
- * Do NOT use `pathOptions` here because your ReactFlow typings don't include it.
- * (That’s why you were seeing TS errors.)
- */
 function makeEdge(
   linkType: LinkTool,
   source: string,
@@ -828,7 +180,7 @@ function makeEdge(
   sourceHandle?: string | null,
   targetHandle?: string | null,
   _offset?: number, // keep param so call sites don’t change
-  idOverride?: string
+  idOverride?: string,
 ): Edge {
   const isTrust = linkType === "trust";
   const isInvocation = linkType === "invocation";
@@ -844,8 +196,8 @@ function makeEdge(
     markerEnd: isInvocation
       ? { type: MarkerType.ArrowClosed, color: "#111827" }
       : isTrust
-      ? { type: MarkerType.Arrow, color: "#111827" }
-      : undefined,
+        ? { type: MarkerType.Arrow, color: "#111827" }
+        : undefined,
 
     label: isTrust ? "Trust" : undefined,
     labelBgPadding: [6, 3],
@@ -865,31 +217,62 @@ function makeEdge(
   };
 }
 
-function getNodeIdUnderPointer(clientX: number, clientY: number): string | null {
+function getNodeIdUnderPointer(
+  clientX: number,
+  clientY: number,
+): string | null {
   const el = document.elementFromPoint(clientX, clientY) as HTMLElement | null;
   if (!el) return null;
   const nodeEl = el.closest?.(".react-flow__node") as HTMLElement | null;
   return nodeEl?.dataset?.id ?? null;
 }
 
-/**
- * If we don't set sourceHandle/targetHandle on AI edges,
- * ReactFlow chooses defaults and routing can look like the "rails" issue.
- */
 function pickHandlesForEdge(
   fromPos: { x: number; y: number },
-  toPos: { x: number; y: number }
+  toPos: { x: number; y: number },
+  sourceEdgeIndex = 0,
+  targetEdgeIndex = 0,
 ): { sourceHandle: string; targetHandle: string } {
   const dx = toPos.x - fromPos.x;
   const dy = toPos.y - fromPos.y;
 
+  // Available handles per side (center + corners)
+  const rightHandles = ["sRight", "sTR", "sBR"];
+  const leftHandles = ["sLeft", "sTL", "sBL"];
+  const bottomHandles = ["sBottom", "sBL", "sBR"];
+  const topHandles = ["sTop", "sTL", "sTR"];
+
+  const targetRightHandles = ["tRight", "tTR", "tBR"];
+  const targetLeftHandles = ["tLeft", "tTL", "tBL"];
+  const targetBottomHandles = ["tBottom", "tBL", "tBR"];
+  const targetTopHandles = ["tTop", "tTL", "tTR"];
+
   if (Math.abs(dx) >= Math.abs(dy)) {
-    if (dx >= 0) return { sourceHandle: "sRight", targetHandle: "tLeft" };
-    return { sourceHandle: "sLeft", targetHandle: "tRight" };
+    if (dx >= 0) {
+      return {
+        sourceHandle: rightHandles[sourceEdgeIndex % rightHandles.length],
+        targetHandle:
+          targetLeftHandles[targetEdgeIndex % targetLeftHandles.length],
+      };
+    }
+    return {
+      sourceHandle: leftHandles[sourceEdgeIndex % leftHandles.length],
+      targetHandle:
+        targetRightHandles[targetEdgeIndex % targetRightHandles.length],
+    };
   }
 
-  if (dy >= 0) return { sourceHandle: "sBottom", targetHandle: "tTop" };
-  return { sourceHandle: "sTop", targetHandle: "tBottom" };
+  if (dy >= 0) {
+    return {
+      sourceHandle: bottomHandles[sourceEdgeIndex % bottomHandles.length],
+      targetHandle: targetTopHandles[targetEdgeIndex % targetTopHandles.length],
+    };
+  }
+  return {
+    sourceHandle: topHandles[sourceEdgeIndex % topHandles.length],
+    targetHandle:
+      targetBottomHandles[targetEdgeIndex % targetBottomHandles.length],
+  };
 }
 
 /**
@@ -897,7 +280,9 @@ function pickHandlesForEdge(
  * AI may return "Invocation"/"Trust"/"Legacy" (capitalized) or unknown strings.
  */
 function normalizeAiEdgeType(raw: unknown): LinkTool {
-  const t = String(raw ?? "").trim().toLowerCase();
+  const t = String(raw ?? "")
+    .trim()
+    .toLowerCase();
   if (t === "invocation") return "invocation";
   if (t === "trust") return "trust";
   if (t === "legacy") return "legacy";
@@ -910,36 +295,64 @@ function normalizeAiEdgeType(raw: unknown): LinkTool {
  * - DataUnit/Database/DB -> dataset (label keeps original)
  * - Unknown -> application (fallback) but label will show the unknown type
  */
-function normalizeAiType(rawType: unknown): { wamType: WamElementType; labelIfUnknown?: string } {
+function normalizeAiType(rawType: unknown): {
+  wamType: WamElementType;
+  labelIfUnknown?: string;
+} {
   const original = String(rawType ?? "").trim();
   const t = original.toLowerCase();
 
-  if (t === "realm" || t === "relam" || t === "securityrealm" || t.includes("security realm")) {
+  if (
+    t === "realm" ||
+    t === "relam" ||
+    t === "securityrealm" ||
+    t.includes("security realm")
+  ) {
     return { wamType: "securityRealm" };
   }
 
-  if (t === "dataunit" || t === "data unit" || t.includes("data unit") || t === "database" || t === "db") {
+  if (
+    t === "dataunit" ||
+    t === "data unit" ||
+    t.includes("data unit") ||
+    t === "database" ||
+    t === "db"
+  ) {
     return { wamType: "dataset", labelIfUnknown: original };
   }
 
-  if (t === "dataprovider" || t === "data provider") return { wamType: "dataProvider" };
-  if (t === "identityprovider" || t === "identity provider" || t === "idp") return { wamType: "identityProvider" };
+  if (t === "dataprovider" || t === "data provider")
+    return { wamType: "dataProvider" };
+  if (t === "identityprovider" || t === "identity provider" || t === "idp")
+    return { wamType: "identityProvider" };
 
   if (t === "service") return { wamType: "service" };
   if (t === "aiservice" || t === "ai service") return { wamType: "aiService" };
   if (t === "application") return { wamType: "application" };
-  if (t === "aiapplication" || t === "ai application") return { wamType: "aiApplication" };
+  if (t === "aiapplication" || t === "ai application")
+    return { wamType: "aiApplication" };
   if (t === "dataset") return { wamType: "dataset" };
-  if (t === "processunit" || t === "process unit" || t === "processingunit" || t === "processing unit")
+  if (
+    t === "processunit" ||
+    t === "process unit" ||
+    t === "processingunit" ||
+    t === "processing unit"
+  )
     return { wamType: "processUnit" };
   if (t === "aiprocess" || t === "ai process") return { wamType: "aiProcess" };
 
   return { wamType: "application", labelIfUnknown: original || "Unknown" };
 }
 
-function mapAiDiagramToCanvas(diagram: AiDiagram): { nodes: Node<WamNodeData>[]; edges: Edge[] } {
+function mapAiDiagramToCanvas(diagram: AiDiagram): {
+  nodes: Node<WamNodeData>[];
+  edges: Edge[];
+} {
   // 1) Normalize all node types first, and keep a lookup
-  const normById = new Map<string, { wamType: WamElementType; labelIfUnknown?: string }>();
+  const normById = new Map<
+    string,
+    { wamType: WamElementType; labelIfUnknown?: string }
+  >();
   for (const n of diagram.nodes ?? []) {
     normById.set(n.id, normalizeAiType(n.type));
   }
@@ -957,39 +370,285 @@ function mapAiDiagramToCanvas(diagram: AiDiagram): { nodes: Node<WamNodeData>[];
     }
   }
 
-  // helper: give children positions inside their realm
+  // AUTO-CONTAINMENT: If there's a security realm but no explicit Contains edges,
+  // automatically place all non-realm nodes inside the first realm
+  const realmNodes = (diagram.nodes ?? []).filter(
+    (n) => normById.get(n.id)?.wamType === "securityRealm",
+  );
+  const nonRealmNodes = (diagram.nodes ?? []).filter(
+    (n) => normById.get(n.id)?.wamType !== "securityRealm",
+  );
+
+  // If there are realms but no nodes are assigned to them, auto-assign
+  if (realmNodes.length > 0 && parentByChild.size === 0) {
+    // Use the first realm as the default parent for all non-realm nodes
+    const defaultRealm = realmNodes[0];
+    for (const n of nonRealmNodes) {
+      parentByChild.set(n.id, defaultRealm.id);
+    }
+  }
+
+  // helper: give children positions inside their realm with proper padding
   const childIndexInRealm = new Map<string, number>();
-  function nextChildPos(realmId: string) {
-    const i = childIndexInRealm.get(realmId) ?? 0;
-    childIndexInRealm.set(realmId, i + 1);
+  const childCountPerRealm = new Map<string, number>();
 
-    const cols = 3;
-    const cellW = 180;
-    const cellH = 140;
+  // Build ordered list of children per realm based on connections
+  const orderedChildrenPerRealm = new Map<string, string[]>();
 
-    const x = 60 + (i % cols) * cellW;
-    const y = 80 + Math.floor(i / cols) * cellH;
+  // First pass: count children per realm
+  for (const n of diagram.nodes ?? []) {
+    const parent = parentByChild.get(n.id);
+    if (parent) {
+      childCountPerRealm.set(parent, (childCountPerRealm.get(parent) ?? 0) + 1);
+      if (!orderedChildrenPerRealm.has(parent)) {
+        orderedChildrenPerRealm.set(parent, []);
+      }
+      orderedChildrenPerRealm.get(parent)!.push(n.id);
+    }
+  }
+
+  // Build connection graph for ordering children
+  const childOutgoing = new Map<string, Set<string>>();
+  const childIncoming = new Map<string, Set<string>>();
+
+  for (const e of diagram.edges ?? []) {
+    if (String(e.type).trim().toLowerCase() === "contains") continue;
+    // Only consider edges between nodes in the same realm
+    const fromParent = parentByChild.get(e.from);
+    const toParent = parentByChild.get(e.to);
+    if (fromParent && fromParent === toParent) {
+      if (!childOutgoing.has(e.from)) childOutgoing.set(e.from, new Set());
+      if (!childIncoming.has(e.to)) childIncoming.set(e.to, new Set());
+      childOutgoing.get(e.from)!.add(e.to);
+      childIncoming.get(e.to)!.add(e.from);
+    }
+  }
+
+  // Sort children in each realm by topological order (sources first)
+  for (const [_realmId, children] of orderedChildrenPerRealm) {
+    children.sort((a, b) => {
+      const aIncoming = childIncoming.get(a)?.size ?? 0;
+      const bIncoming = childIncoming.get(b)?.size ?? 0;
+      const aOutgoing = childOutgoing.get(a)?.size ?? 0;
+      const bOutgoing = childOutgoing.get(b)?.size ?? 0;
+
+      // Nodes with no incoming (sources) come first
+      // Nodes with no outgoing (sinks) come last
+      const aScore = aOutgoing - aIncoming;
+      const bScore = bOutgoing - bIncoming;
+      return bScore - aScore; // Higher score (more outgoing, less incoming) comes first
+    });
+  }
+
+  function nextChildPos(realmId: string, nodeId: string) {
+    // Find index of this node in the ordered list
+    const orderedList = orderedChildrenPerRealm.get(realmId) ?? [];
+    const i = orderedList.indexOf(nodeId);
+    const actualIndex = i >= 0 ? i : (childIndexInRealm.get(realmId) ?? 0);
+
+    if (i < 0) {
+      childIndexInRealm.set(realmId, actualIndex + 1);
+    }
+
+    // Use horizontal flow layout for better connection visualization
+    const childCount = childCountPerRealm.get(realmId) ?? 1;
+    const cols = Math.min(childCount, 3); // Max 3 columns to avoid corner
+    const cellW = 200; // Horizontal spacing between nodes
+    const cellH = 180; // Vertical spacing between rows
+    const paddingLeft = 120; // Left padding inside realm (offset from realm border)
+    const paddingTop = 100; // Top padding (avoid top border area)
+
+    // Position based on topological order
+    const x = paddingLeft + (actualIndex % cols) * cellW;
+    const y = paddingTop + Math.floor(actualIndex / cols) * cellH;
     return { x, y };
   }
 
-  // 3) Create nodes (parents first later via sort)
-  const nodes: Node<WamNodeData>[] = (diagram.nodes ?? []).map((n, idx) => {
+  function getRealmSize(realmId: string) {
+    const childCount = childCountPerRealm.get(realmId) ?? 0;
+    const cols = Math.min(childCount, 3); // Max 3 columns
+    const rows = Math.max(1, Math.ceil(childCount / Math.max(cols, 1)));
+    const cellW = 200;
+    const cellH = 180;
+    const paddingLeft = 120; // Match nextChildPos
+    const paddingTop = 100;
+    const paddingRight = 150; // Extra right padding to avoid corner fold decoration
+    const paddingBottom = 60;
+    const nodeWidth = 140;
+    const nodeHeight = 100;
+
+    // Calculate width: left padding + cells + node width + right padding (extra for corner)
+    const width = Math.max(
+      500,
+      paddingLeft + Math.max(cols - 1, 0) * cellW + nodeWidth + paddingRight,
+    );
+    // Calculate height: top padding + rows + node height + bottom padding + label space
+    const height = Math.max(
+      300,
+      paddingTop +
+        Math.max(rows - 1, 0) * cellH +
+        nodeHeight +
+        paddingBottom +
+        30,
+    );
+
+    return { width, height };
+  }
+
+  // ========== HIERARCHICAL LAYOUT ALGORITHM ==========
+  // Build adjacency for non-contained edges to compute layers
+  const nonContainEdges = (diagram.edges ?? []).filter(
+    (e) => String(e.type).trim().toLowerCase() !== "contains",
+  );
+
+  // Track outgoing and incoming connections
+  const outgoing = new Map<string, Set<string>>();
+  const incoming = new Map<string, Set<string>>();
+
+  for (const e of nonContainEdges) {
+    if (!outgoing.has(e.from)) outgoing.set(e.from, new Set());
+    if (!incoming.has(e.to)) incoming.set(e.to, new Set());
+    outgoing.get(e.from)!.add(e.to);
+    incoming.get(e.to)!.add(e.from);
+  }
+
+  // Get all non-realm, non-parented node IDs
+  const freeNodeIds = (diagram.nodes ?? [])
+    .filter((n) => {
+      const norm = normById.get(n.id);
+      return norm?.wamType !== "securityRealm" && !parentByChild.has(n.id);
+    })
+    .map((n) => n.id);
+
+  // Assign layers using topological-like approach
+  // Layer 0: nodes with no incoming edges (sources)
+  // Each subsequent layer: nodes whose all predecessors are in previous layers
+  const nodeLayer = new Map<string, number>();
+  const assigned = new Set<string>();
+
+  // Start with sources (no incoming edges)
+  const sources = freeNodeIds.filter(
+    (id) => !incoming.has(id) || incoming.get(id)!.size === 0,
+  );
+
+  if (sources.length > 0) {
+    // BFS to assign layers
+    let currentLayer = 0;
+    let currentNodes = sources;
+
+    while (currentNodes.length > 0) {
+      for (const id of currentNodes) {
+        if (!assigned.has(id)) {
+          nodeLayer.set(id, currentLayer);
+          assigned.add(id);
+        }
+      }
+
+      // Find nodes for next layer (nodes that have all predecessors assigned)
+      const nextNodes: string[] = [];
+      for (const id of freeNodeIds) {
+        if (assigned.has(id)) continue;
+
+        const preds = incoming.get(id);
+        if (!preds || preds.size === 0) {
+          nextNodes.push(id);
+        } else {
+          const allPredsAssigned = [...preds].every((p) => assigned.has(p));
+          if (allPredsAssigned) {
+            nextNodes.push(id);
+          }
+        }
+      }
+
+      currentNodes = nextNodes;
+      currentLayer++;
+
+      // Safety break for cycles
+      if (currentLayer > 20) break;
+    }
+
+    // Assign remaining unassigned nodes (cycles or disconnected)
+    for (const id of freeNodeIds) {
+      if (!assigned.has(id)) {
+        nodeLayer.set(id, currentLayer);
+        assigned.add(id);
+      }
+    }
+  } else {
+    // No clear sources, use simple index-based assignment
+    freeNodeIds.forEach((id, idx) => {
+      nodeLayer.set(id, Math.floor(idx / 2));
+    });
+  }
+
+  // Group nodes by layer
+  const layerNodes = new Map<number, string[]>();
+  for (const [id, layer] of nodeLayer) {
+    if (!layerNodes.has(layer)) layerNodes.set(layer, []);
+    layerNodes.get(layer)!.push(id);
+  }
+
+  // Calculate positions based on layers
+  const NODE_WIDTH = 140;
+  const NODE_HEIGHT = 100;
+  const LAYER_GAP_X = 280; // Horizontal gap between layers
+  const NODE_GAP_Y = 160; // Vertical gap between nodes in same layer
+  const START_X = 80;
+  const START_Y = 80;
+
+  const computedPositions = new Map<string, { x: number; y: number }>();
+
+  // Sort layers and position nodes
+  const sortedLayers = [...layerNodes.keys()].sort((a, b) => a - b);
+
+  for (const layerIdx of sortedLayers) {
+    const nodesInLayer = layerNodes.get(layerIdx) ?? [];
+    const layerHeight = nodesInLayer.length * NODE_GAP_Y;
+    const startY =
+      START_Y + (layerHeight > 0 ? -layerHeight / 2 + NODE_GAP_Y / 2 : 0);
+
+    nodesInLayer.forEach((nodeId, idx) => {
+      computedPositions.set(nodeId, {
+        x: START_X + layerIdx * LAYER_GAP_X,
+        y: startY + idx * NODE_GAP_Y + 200, // Offset to keep positive Y
+      });
+    });
+  }
+
+  // 3) Create nodes with computed positions
+  const nodes: Node<WamNodeData>[] = (diagram.nodes ?? []).map((n) => {
     const norm = normById.get(n.id) ?? normalizeAiType(n.type);
 
-    // Label rule: prefer label/name; if DataUnit/unknown, we keep original string in labelIfUnknown
-    const label = n.label ?? n.name ?? norm.labelIfUnknown ?? String(n.type ?? "");
+    const label =
+      n.label ?? n.name ?? norm.labelIfUnknown ?? String(n.type ?? "");
 
     const isRealm = norm.wamType === "securityRealm";
     const parent = parentByChild.get(n.id);
 
-    const position =
-      parent && !isRealm
-        ? (n.position ?? nextChildPos(parent)) // RELATIVE position inside realm
-        : n.position ??
-          ({
-            x: 80 + (idx % 3) * 420,
-            y: 80 + Math.floor(idx / 3) * 360,
-          } as const);
+    let position: { x: number; y: number };
+
+    if (n.position) {
+      // Use explicit position if provided
+      position = n.position;
+    } else if (parent && !isRealm) {
+      // Child inside realm
+      position = nextChildPos(parent, n.id);
+    } else if (computedPositions.has(n.id)) {
+      // Use computed hierarchical position
+      position = computedPositions.get(n.id)!;
+    } else if (isRealm) {
+      // Realm nodes - position them at the bottom or separate area
+      const realmIndex = (diagram.nodes ?? [])
+        .filter((x) => normById.get(x.id)?.wamType === "securityRealm")
+        .findIndex((x) => x.id === n.id);
+      position = {
+        x: START_X + realmIndex * 750,
+        y: START_Y + (sortedLayers.length + 1) * NODE_GAP_Y + 100,
+      };
+    } else {
+      // Fallback
+      position = { x: START_X, y: START_Y };
+    }
 
     return {
       id: n.id,
@@ -1007,8 +666,13 @@ function mapAiDiagramToCanvas(diagram: AiDiagram): { nodes: Node<WamNodeData>[];
         props: { ...defaultPropsFor(norm.wamType), ...(n.props ?? {}) },
       },
 
-      // Make realm large enough to contain children
-      style: isRealm ? { width: 720, height: 420 } : undefined,
+      style: isRealm
+        ? getRealmSize(n.id)
+        : { width: NODE_WIDTH, height: NODE_HEIGHT },
+
+      // Z-index: realms behind, children on top
+      zIndex: isRealm ? -1 : parent ? 10 : 0,
+      className: isRealm ? "wam-realm" : parent ? "wam-child" : undefined,
 
       connectable: true,
     };
@@ -1026,24 +690,48 @@ function mapAiDiagramToCanvas(diagram: AiDiagram): { nodes: Node<WamNodeData>[];
   const pos = new Map<string, { x: number; y: number }>();
   nodes.forEach((n) => pos.set(n.id, n.position));
 
-  const edges: Edge[] = (diagram.edges ?? [])
-    .filter((e) => String(e.type).trim().toLowerCase() !== "contains")
-    .map((e) => {
-      const linkType = normalizeAiEdgeType(e.type);
+  // Track edge counts per node to distribute handles
+  const sourceEdgeCount = new Map<string, number>();
+  const targetEdgeCount = new Map<string, number>();
 
-      const fromPos = pos.get(e.from) ?? { x: 0, y: 0 };
-      const toPos = pos.get(e.to) ?? { x: 0, y: 0 };
-      const { sourceHandle, targetHandle } = pickHandlesForEdge(fromPos, toPos);
+  const edges: Edge[] = nonContainEdges.map((e) => {
+    const linkType = normalizeAiEdgeType(e.type);
 
-      return {
-        ...makeEdge(linkType, e.from, e.to, sourceHandle, targetHandle, undefined, e.id),
-        data: {
-          linkType,
-          description: e.description ?? "",
-          props: { ...defaultEdgePropsFor(linkType), ...(e.props ?? {}) },
-        },
-      };
-    });
+    const fromPos = pos.get(e.from) ?? { x: 0, y: 0 };
+    const toPos = pos.get(e.to) ?? { x: 0, y: 0 };
+
+    // Get current edge index for this source/target pair
+    const sourceIdx = sourceEdgeCount.get(e.from) ?? 0;
+    const targetIdx = targetEdgeCount.get(e.to) ?? 0;
+
+    // Increment counters for next edge
+    sourceEdgeCount.set(e.from, sourceIdx + 1);
+    targetEdgeCount.set(e.to, targetIdx + 1);
+
+    const { sourceHandle, targetHandle } = pickHandlesForEdge(
+      fromPos,
+      toPos,
+      sourceIdx,
+      targetIdx,
+    );
+
+    return {
+      ...makeEdge(
+        linkType,
+        e.from,
+        e.to,
+        sourceHandle,
+        targetHandle,
+        undefined,
+        e.id,
+      ),
+      data: {
+        linkType,
+        description: e.description ?? "",
+        props: { ...defaultEdgePropsFor(linkType), ...(e.props ?? {}) },
+      },
+    };
+  });
 
   return { nodes, edges };
 }
@@ -1061,6 +749,47 @@ function CanvasInner({
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
 
+  // History & Toolbar
+  const [mode, setMode] = useState<"select" | "pan">("select");
+  const [history, setHistory] = useState<{ nodes: Node[]; edges: Edge[] }[]>(
+    [],
+  );
+  const [future, setFuture] = useState<{ nodes: Node[]; edges: Edge[] }[]>([]);
+
+  const takeSnapshot = useCallback(() => {
+    // Limit history to 20 steps
+    setHistory((prev) => [...prev.slice(-19), { nodes, edges }]);
+    setFuture([]);
+  }, [nodes, edges]);
+
+  const onUndo = useCallback(() => {
+    if (history.length === 0) return;
+    const previous = history[history.length - 1];
+    const newHistory = history.slice(0, history.length - 1);
+
+    setFuture((prev) => [{ nodes, edges }, ...prev]);
+    setNodes(previous.nodes);
+    setEdges(previous.edges);
+    setHistory(newHistory);
+  }, [history, nodes, edges, setNodes, setEdges]);
+
+  const onRedo = useCallback(() => {
+    if (future.length === 0) return;
+    const next = future[0];
+    const newFuture = future.slice(1);
+
+    setHistory((prev) => [...prev, { nodes, edges }]);
+    setNodes(next.nodes);
+    setEdges(next.edges);
+    setFuture(newFuture);
+  }, [future, nodes, edges, setNodes, setEdges]);
+
+  const onDelete = useCallback(() => {
+    takeSnapshot();
+    setNodes((nds) => nds.filter((n) => !n.selected));
+    setEdges((eds) => eds.filter((e) => !e.selected));
+  }, [takeSnapshot, setNodes, setEdges]);
+
   useEffect(() => {
     onModelChange?.({ nodes, edges });
   }, [nodes, edges, onModelChange]);
@@ -1075,7 +804,7 @@ function CanvasInner({
 
     setTimeout(() => {
       try {
-        fitView({ padding: 0.2 });
+        fitView({ padding: 0.01 });
       } catch {
         // ignore
       }
@@ -1087,30 +816,43 @@ function CanvasInner({
     sourceId: string | null;
   } | null>(null);
 
-  const [relationMenuNodeId, setRelationMenuNodeId] = useState<string | null>(null);
+  const [relationMenuNodeId, setRelationMenuNodeId] = useState<string | null>(
+    null,
+  );
 
-  const connectionLineStyle = useMemo(() => ({ strokeWidth: 2, stroke: "#111827" }), []);
+  const connectionLineStyle = useMemo(
+    () => ({ strokeWidth: 2, stroke: "#111827" }),
+    [],
+  );
 
   const onConnect = useCallback(
     (params: Connection) => {
       if (!params.source || !params.target) return;
+      takeSnapshot();
 
       setEdges((eds) => {
         const parallelCount = eds.filter(
           (x) =>
             (x.source === params.source && x.target === params.target) ||
-            (x.source === params.target && x.target === params.source)
+            (x.source === params.target && x.target === params.source),
         ).length;
 
         const offset = parallelCount ? 20 * parallelCount : 0;
 
         return addEdge(
-          makeEdge(activeLinkTool, params.source!, params.target!, params.sourceHandle, params.targetHandle, offset),
-          eds
+          makeEdge(
+            activeLinkTool,
+            params.source!,
+            params.target!,
+            params.sourceHandle,
+            params.targetHandle,
+            offset,
+          ),
+          eds,
         );
       });
     },
-    [activeLinkTool, setEdges]
+    [activeLinkTool, setEdges],
   );
 
   const onDragOver = useCallback((event: React.DragEvent) => {
@@ -1122,13 +864,19 @@ function CanvasInner({
     (event: React.DragEvent) => {
       event.preventDefault();
 
-      const wamType = (event.dataTransfer.getData("application/reactflow") as WamElementType | "")!;
+      const wamType = (event.dataTransfer.getData("application/reactflow") as
+        | WamElementType
+        | "")!;
       if (!wamType) return;
 
       const bounds = wrapperRef.current?.getBoundingClientRect();
       if (!bounds) return;
 
-      if (wamType === "legacy" || wamType === "invocation" || wamType === "trust") {
+      if (
+        wamType === "legacy" ||
+        wamType === "invocation" ||
+        wamType === "trust"
+      ) {
         onActivateLinkTool?.(wamType);
 
         const hitId = getNodeIdUnderPointer(event.clientX, event.clientY);
@@ -1163,12 +911,19 @@ function CanvasInner({
           description: "",
           props: defaultPropsFor(wamType),
         },
+        style:
+          wamType === "securityRealm"
+            ? { width: 500, height: 320 } // Realms are larger
+            : { width: 100, height: 80 }, // Default compact size
+        // Security realms should be behind other nodes
+        zIndex: wamType === "securityRealm" ? -1 : 0,
+        className: wamType === "securityRealm" ? "wam-realm" : undefined,
         connectable: true,
       };
 
       setNodes((nds) => nds.concat(newNode));
     },
-    [onActivateLinkTool, screenToFlowPosition, setNodes, setEdges]
+    [onActivateLinkTool, screenToFlowPosition, setNodes, setEdges],
   );
 
   const startRelationFromNode = useCallback(
@@ -1177,7 +932,7 @@ function CanvasInner({
       setPendingLink({ linkType, sourceId: nodeId });
       setRelationMenuNodeId(null);
     },
-    [onActivateLinkTool]
+    [onActivateLinkTool],
   );
 
   const onNodeClick = useCallback(
@@ -1189,7 +944,12 @@ function CanvasInner({
         }
 
         if (node.id !== pendingLink.sourceId) {
-          setEdges((eds) => addEdge(makeEdge(pendingLink.linkType, pendingLink.sourceId!, node.id), eds));
+          setEdges((eds) =>
+            addEdge(
+              makeEdge(pendingLink.linkType, pendingLink.sourceId!, node.id),
+              eds,
+            ),
+          );
         }
 
         setPendingLink(null);
@@ -1215,14 +975,28 @@ function CanvasInner({
           props,
 
           setLabel: (v) =>
-            setNodes((nds) => nds.map((x) => (x.id === node.id ? { ...x, data: { ...x.data, label: v } } : x))),
+            setNodes((nds) =>
+              nds.map((x) =>
+                x.id === node.id ? { ...x, data: { ...x.data, label: v } } : x,
+              ),
+            ),
 
           setRotation: (deg) =>
-            setNodes((nds) => nds.map((x) => (x.id === node.id ? { ...x, data: { ...x.data, rotation: deg } } : x))),
+            setNodes((nds) =>
+              nds.map((x) =>
+                x.id === node.id
+                  ? { ...x, data: { ...x.data, rotation: deg } }
+                  : x,
+              ),
+            ),
 
           setDescription: (v) =>
             setNodes((nds) =>
-              nds.map((x) => (x.id === node.id ? { ...x, data: { ...x.data, description: v } } : x))
+              nds.map((x) =>
+                x.id === node.id
+                  ? { ...x, data: { ...x.data, description: v } }
+                  : x,
+              ),
             ),
 
           setProp: (k, v) =>
@@ -1236,15 +1010,15 @@ function CanvasInner({
                         props: { ...((x.data as any).props ?? {}), [k]: v },
                       },
                     }
-                  : x
-              )
+                  : x,
+              ),
             ),
         });
       } else {
         onSelectionChange?.(null);
       }
     },
-    [pendingLink, onSelectionChange, setEdges, setNodes]
+    [pendingLink, onSelectionChange, setEdges, setNodes],
   );
 
   const onEdgeClick = useCallback(
@@ -1253,7 +1027,7 @@ function CanvasInner({
       if (!linkType) return;
 
       const description = ((edge.data as any)?.description ?? "") as string;
-      const props = (((edge.data as any)?.props ?? {}) as Record<string, any>);
+      const props = ((edge.data as any)?.props ?? {}) as Record<string, any>;
 
       setRelationMenuNodeId(null);
 
@@ -1266,7 +1040,11 @@ function CanvasInner({
 
         setDescription: (v) =>
           setEdges((eds) =>
-            eds.map((e) => (e.id === edge.id ? { ...e, data: { ...(e.data as any), description: v } } : e))
+            eds.map((e) =>
+              e.id === edge.id
+                ? { ...e, data: { ...(e.data as any), description: v } }
+                : e,
+            ),
           ),
 
         setProp: (k, v) =>
@@ -1277,15 +1055,18 @@ function CanvasInner({
                     ...e,
                     data: {
                       ...(e.data as any),
-                      props: { ...(((e.data as any)?.props ?? {}) as any), [k]: v },
+                      props: {
+                        ...(((e.data as any)?.props ?? {}) as any),
+                        [k]: v,
+                      },
                     },
                   }
-                : e
-            )
+                : e,
+            ),
           ),
       });
     },
-    [onSelectionChange, setEdges]
+    [onSelectionChange, setEdges],
   );
 
   const onPaneClick = useCallback(() => {
@@ -1302,11 +1083,15 @@ function CanvasInner({
 
       return {
         ...n,
-        className: pendingLink?.sourceId && n.id === pendingLink.sourceId ? "nodePendingSource" : n.className,
+        className:
+          pendingLink?.sourceId && n.id === pendingLink.sourceId
+            ? "nodePendingSource"
+            : n.className,
         data: {
           ...(n.data as any),
           showRelationMenu: isMenuOpen,
-          onPickRelation: (linkType: LinkTool) => startRelationFromNode(n.id, linkType),
+          onPickRelation: (linkType: LinkTool) =>
+            startRelationFromNode(n.id, linkType),
         },
       };
     });
@@ -1314,7 +1099,11 @@ function CanvasInner({
 
   return (
     <div ref={wrapperRef} className="rfWrapper">
-      {pendingLink && <div className="pendingBadge">{pendingLink.linkType.toUpperCase()} selected — click 2 elements</div>}
+      {pendingLink && (
+        <div className="pendingBadge">
+          {pendingLink.linkType.toUpperCase()} selected — click 2 elements
+        </div>
+      )}
 
       <ReactFlow
         nodes={nodesWithUi}
@@ -1328,21 +1117,34 @@ function CanvasInner({
         onPaneClick={onPaneClick}
         onDrop={onDrop}
         onDragOver={onDragOver}
+        onNodeDragStart={() => takeSnapshot()}
         nodesConnectable
         fitView
-        fitViewOptions={{ padding: 0.2 }}
+        fitViewOptions={{ padding: 0.01 }}
         panOnScroll
         zoomOnScroll
         zoomOnPinch
-        selectionOnDrag
+        panOnDrag={mode === "pan"}
+        selectionOnDrag={mode === "select"}
         snapToGrid
-        snapGrid={[16, 16]}
+        snapGrid={[10, 10]}
         connectionLineType={ConnectionLineType.SmoothStep}
         connectionLineStyle={connectionLineStyle}
       >
         <Background gap={16} size={1} />
         <MiniMap pannable zoomable />
         <Controls position="bottom-right" />
+        <Panel position="top-center">
+          <CanvasToolbar
+            mode={mode}
+            setMode={setMode}
+            onUndo={onUndo}
+            onRedo={onRedo}
+            onDelete={onDelete}
+            canUndo={history.length > 0}
+            canRedo={future.length > 0}
+          />
+        </Panel>
       </ReactFlow>
     </div>
   );

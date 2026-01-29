@@ -10,8 +10,6 @@ import {
   type WamNode,
 } from "./chatApi";
 
-import type { AiDiagram } from "../Canvas/MainCanvas";
-
 type UiRole = "user" | "assistant";
 
 type UiMessage = {
@@ -26,8 +24,11 @@ type ChatWidgetProps = {
   onApplyDiagram: (diagram: { nodes: any[]; edges: any[] }) => void;
 };
 
-
-export default function ChatWidget({ open, onClose, onApplyDiagram }: ChatWidgetProps) {
+export default function ChatWidget({
+  open,
+  onClose,
+  onApplyDiagram,
+}: ChatWidgetProps) {
   const [messages, setMessages] = useState<UiMessage[]>([
     {
       role: "assistant",
@@ -64,7 +65,8 @@ export default function ChatWidget({ open, onClose, onApplyDiagram }: ChatWidget
   const lastAssistantPayload = useMemo(() => {
     for (let i = messages.length - 1; i >= 0; i--) {
       const m = messages[i];
-      if (m.role === "assistant" && m.payload) return m.payload as AiChatResponse;
+      if (m.role === "assistant" && m.payload)
+        return m.payload as AiChatResponse;
     }
     return null;
   }, [messages]);
@@ -93,7 +95,10 @@ export default function ChatWidget({ open, onClose, onApplyDiagram }: ChatWidget
     const text = input.trim();
     if (!text || loading || repairing) return;
 
-    const nextMessages: UiMessage[] = [...messages, { role: "user", content: text }];
+    const nextMessages: UiMessage[] = [
+      ...messages,
+      { role: "user", content: text },
+    ];
     setMessages(nextMessages);
     setInput("");
     setLoading(true);
@@ -112,11 +117,18 @@ export default function ChatWidget({ open, onClose, onApplyDiagram }: ChatWidget
         },
       });
 
-      setMessages((prev) => [...prev, { role: "assistant", content: res.reply ?? "OK", payload: res }]);
+      setMessages((prev) => [
+        ...prev,
+        { role: "assistant", content: res.reply ?? "OK", payload: res },
+      ]);
     } catch (e) {
       setMessages((prev) => [
         ...prev,
-        { role: "assistant", content: "Sorry—something went wrong. Please try again.", payload: { error: String(e) } },
+        {
+          role: "assistant",
+          content: "Sorry—something went wrong. Please try again.",
+          payload: { error: String(e) },
+        },
       ]);
     } finally {
       setLoading(false);
@@ -140,11 +152,18 @@ export default function ChatWidget({ open, onClose, onApplyDiagram }: ChatWidget
         errors,
       });
 
-      setMessages((prev) => [...prev, { role: "assistant", content: res.reply ?? "OK", payload: res }]);
+      setMessages((prev) => [
+        ...prev,
+        { role: "assistant", content: res.reply ?? "OK", payload: res },
+      ]);
     } catch (e) {
       setMessages((prev) => [
         ...prev,
-        { role: "assistant", content: "I couldn't repair the diagram right now. Please try again.", payload: { error: String(e) } },
+        {
+          role: "assistant",
+          content: "I couldn't repair the diagram right now. Please try again.",
+          payload: { error: String(e) },
+        },
       ]);
     } finally {
       setRepairing(false);
@@ -160,6 +179,7 @@ export default function ChatWidget({ open, onClose, onApplyDiagram }: ChatWidget
     !!onApplyDiagram &&
     !!lastAssistantPayload &&
     lastAssistantPayload.meta?.needsClarification !== true &&
+    lastAssistantPayload.validation?.valid !== false &&
     Array.isArray(lastAssistantPayload.diagram?.nodes) &&
     Array.isArray(lastAssistantPayload.diagram?.edges);
 
@@ -173,11 +193,20 @@ export default function ChatWidget({ open, onClose, onApplyDiagram }: ChatWidget
 
           <div className="chatHeaderRight">
             <label className="chatToggle">
-              <input type="checkbox" checked={showDetails} onChange={(e) => setShowDetails(e.target.checked)} />
+              <input
+                type="checkbox"
+                checked={showDetails}
+                onChange={(e) => setShowDetails(e.target.checked)}
+              />
               Show details
             </label>
 
-            <button className="chatClose" onClick={onClose} aria-label="Close chat" type="button">
+            <button
+              className="chatClose"
+              onClick={onClose}
+              aria-label="Close chat"
+              type="button"
+            >
               ✕
             </button>
           </div>
@@ -185,20 +214,32 @@ export default function ChatWidget({ open, onClose, onApplyDiagram }: ChatWidget
 
         <div className="chatMessages">
           {messages.map((m, idx) => (
-            <div key={idx} className={`chatRow ${m.role === "user" ? "right" : "left"}`}>
+            <div
+              key={idx}
+              className={`chatRow ${m.role === "user" ? "right" : "left"}`}
+            >
               <div className={`bubble ${m.role}`}>{m.content}</div>
             </div>
           ))}
 
           {(loading || repairing) && (
             <div className="chatRow left">
-              <div className="bubble assistant">{repairing ? "Fixing diagram…" : "Generating the validated diagram…"}</div>
+              <div className="bubble assistant">
+                {repairing
+                  ? "Fixing diagram…"
+                  : "Generating the validated diagram…"}
+              </div>
             </div>
           )}
 
           {canOfferFix && (
             <div className="chatFixRow">
-              <button className="fixBtn" onClick={() => void onFixDiagram()} disabled={repairing || loading} type="button">
+              <button
+                className="fixBtn"
+                onClick={() => void onFixDiagram()}
+                disabled={repairing || loading}
+                type="button"
+              >
                 Fix diagram to satisfy WAM rules
               </button>
             </div>
@@ -211,7 +252,9 @@ export default function ChatWidget({ open, onClose, onApplyDiagram }: ChatWidget
                 type="button"
                 className="fixBtn"
                 onClick={() => onApplyDiagram(lastDiagram)}
-                disabled={!lastDiagram || (lastDiagram.nodes?.length ?? 0) === 0}
+                disabled={
+                  !lastDiagram || (lastDiagram.nodes?.length ?? 0) === 0
+                }
               >
                 Apply diagram to canvas
               </button>
@@ -227,17 +270,21 @@ export default function ChatWidget({ open, onClose, onApplyDiagram }: ChatWidget
                 <div>
                   Status:{" "}
                   <span className="status">
-                    {lastAssistantPayload.validation?.valid ? "VALID ✅" : "INVALID ❌"}
+                    {lastAssistantPayload.validation?.valid
+                      ? "VALID ✅"
+                      : "INVALID ❌"}
                   </span>
                 </div>
 
-                {!lastAssistantPayload.validation?.valid && (lastAssistantPayload.validation?.errors?.length ?? 0) > 0 && (
-                  <ul className="errors">
-                    {lastAssistantPayload.validation?.errors?.map((e, i) => (
-                      <li key={i}>{e}</li>
-                    ))}
-                  </ul>
-                )}
+                {!lastAssistantPayload.validation?.valid &&
+                  (lastAssistantPayload.validation?.errors?.length ?? 0) >
+                    0 && (
+                    <ul className="errors">
+                      {lastAssistantPayload.validation?.errors?.map((e, i) => (
+                        <li key={i}>{e}</li>
+                      ))}
+                    </ul>
+                  )}
               </div>
 
               <div className="section">
@@ -247,25 +294,31 @@ export default function ChatWidget({ open, onClose, onApplyDiagram }: ChatWidget
                   <div>
                     <div className="sectionTitleSmall">Nodes</div>
                     <ul className="list">
-                      {(lastAssistantPayload.diagram?.nodes ?? []).map((n, i) => (
-                        <li key={i}>
-                          <b>{n.id}</b> : {n.type}
-                          {n.name ? ` (${n.name})` : ""}
-                        </li>
-                      ))}
-                      {(lastAssistantPayload.diagram?.nodes ?? []).length === 0 && <li>No nodes</li>}
+                      {(lastAssistantPayload.diagram?.nodes ?? []).map(
+                        (n, i) => (
+                          <li key={i}>
+                            <b>{n.id}</b> : {n.type}
+                            {n.name ? ` (${n.name})` : ""}
+                          </li>
+                        ),
+                      )}
+                      {(lastAssistantPayload.diagram?.nodes ?? []).length ===
+                        0 && <li>No nodes</li>}
                     </ul>
                   </div>
 
                   <div>
                     <div className="sectionTitleSmall">Edges</div>
                     <ul className="list">
-                      {(lastAssistantPayload.diagram?.edges ?? []).map((e, i) => (
-                        <li key={i}>
-                          {e.type}: <b>{e.from}</b> → <b>{e.to}</b>
-                        </li>
-                      ))}
-                      {(lastAssistantPayload.diagram?.edges ?? []).length === 0 && <li>No edges</li>}
+                      {(lastAssistantPayload.diagram?.edges ?? []).map(
+                        (e, i) => (
+                          <li key={i}>
+                            {e.type}: <b>{e.from}</b> → <b>{e.to}</b>
+                          </li>
+                        ),
+                      )}
+                      {(lastAssistantPayload.diagram?.edges ?? []).length ===
+                        0 && <li>No edges</li>}
                     </ul>
                   </div>
                 </div>
@@ -273,7 +326,9 @@ export default function ChatWidget({ open, onClose, onApplyDiagram }: ChatWidget
 
               <div className="section">
                 <div className="sectionTitle">Raw JSON</div>
-                <pre className="rawJson">{JSON.stringify(lastAssistantPayload, null, 2)}</pre>
+                <pre className="rawJson">
+                  {JSON.stringify(lastAssistantPayload, null, 2)}
+                </pre>
               </div>
             </div>
           )}
@@ -298,7 +353,12 @@ export default function ChatWidget({ open, onClose, onApplyDiagram }: ChatWidget
             className="chatInput"
           />
 
-          <button onClick={() => void onSend()} disabled={loading || repairing} className="sendBtn" type="button">
+          <button
+            onClick={() => void onSend()}
+            disabled={loading || repairing}
+            className="sendBtn"
+            type="button"
+          >
             Send
           </button>
         </div>
