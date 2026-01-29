@@ -10,8 +10,6 @@ import {
   type WamNode,
 } from "./chatApi";
 
-import type { AiDiagram } from "../Canvas/MainCanvas";
-
 type UiRole = "user" | "assistant";
 
 type UiMessage = {

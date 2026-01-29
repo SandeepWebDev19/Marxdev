@@ -200,17 +200,49 @@ function getNodeIdUnderPointer(
 function pickHandlesForEdge(
   fromPos: { x: number; y: number },
   toPos: { x: number; y: number },
+  sourceEdgeIndex = 0,
+  targetEdgeIndex = 0,
 ): { sourceHandle: string; targetHandle: string } {
   const dx = toPos.x - fromPos.x;
   const dy = toPos.y - fromPos.y;
 
+  // Available handles per side (center + corners)
+  const rightHandles = ["sRight", "sTR", "sBR"];
+  const leftHandles = ["sLeft", "sTL", "sBL"];
+  const bottomHandles = ["sBottom", "sBL", "sBR"];
+  const topHandles = ["sTop", "sTL", "sTR"];
+
+  const targetRightHandles = ["tRight", "tTR", "tBR"];
+  const targetLeftHandles = ["tLeft", "tTL", "tBL"];
+  const targetBottomHandles = ["tBottom", "tBL", "tBR"];
+  const targetTopHandles = ["tTop", "tTL", "tTR"];
+
   if (Math.abs(dx) >= Math.abs(dy)) {
-    if (dx >= 0) return { sourceHandle: "sRight", targetHandle: "tLeft" };
-    return { sourceHandle: "sLeft", targetHandle: "tRight" };
+    if (dx >= 0) {
+      return {
+        sourceHandle: rightHandles[sourceEdgeIndex % rightHandles.length],
+        targetHandle:
+          targetLeftHandles[targetEdgeIndex % targetLeftHandles.length],
+      };
+    }
+    return {
+      sourceHandle: leftHandles[sourceEdgeIndex % leftHandles.length],
+      targetHandle:
+        targetRightHandles[targetEdgeIndex % targetRightHandles.length],
+    };
   }
 
-  if (dy >= 0) return { sourceHandle: "sBottom", targetHandle: "tTop" };
-  return { sourceHandle: "sTop", targetHandle: "tBottom" };
+  if (dy >= 0) {
+    return {
+      sourceHandle: bottomHandles[sourceEdgeIndex % bottomHandles.length],
+      targetHandle: targetTopHandles[targetEdgeIndex % targetTopHandles.length],
+    };
+  }
+  return {
+    sourceHandle: topHandles[sourceEdgeIndex % topHandles.length],
+    targetHandle:
+      targetBottomHandles[targetEdgeIndex % targetBottomHandles.length],
+  };
 }
 
 /**
@@ -308,40 +340,285 @@ function mapAiDiagramToCanvas(diagram: AiDiagram): {
     }
   }
 
-  // helper: give children positions inside their realm
+  // AUTO-CONTAINMENT: If there's a security realm but no explicit Contains edges,
+  // automatically place all non-realm nodes inside the first realm
+  const realmNodes = (diagram.nodes ?? []).filter(
+    (n) => normById.get(n.id)?.wamType === "securityRealm",
+  );
+  const nonRealmNodes = (diagram.nodes ?? []).filter(
+    (n) => normById.get(n.id)?.wamType !== "securityRealm",
+  );
+
+  // If there are realms but no nodes are assigned to them, auto-assign
+  if (realmNodes.length > 0 && parentByChild.size === 0) {
+    // Use the first realm as the default parent for all non-realm nodes
+    const defaultRealm = realmNodes[0];
+    for (const n of nonRealmNodes) {
+      parentByChild.set(n.id, defaultRealm.id);
+    }
+  }
+
+  // helper: give children positions inside their realm with proper padding
   const childIndexInRealm = new Map<string, number>();
-  function nextChildPos(realmId: string) {
-    const i = childIndexInRealm.get(realmId) ?? 0;
-    childIndexInRealm.set(realmId, i + 1);
+  const childCountPerRealm = new Map<string, number>();
 
-    const cols = 3;
-    const cellW = 180;
-    const cellH = 140;
+  // Build ordered list of children per realm based on connections
+  const orderedChildrenPerRealm = new Map<string, string[]>();
 
-    const x = 60 + (i % cols) * cellW;
-    const y = 80 + Math.floor(i / cols) * cellH;
+  // First pass: count children per realm
+  for (const n of diagram.nodes ?? []) {
+    const parent = parentByChild.get(n.id);
+    if (parent) {
+      childCountPerRealm.set(parent, (childCountPerRealm.get(parent) ?? 0) + 1);
+      if (!orderedChildrenPerRealm.has(parent)) {
+        orderedChildrenPerRealm.set(parent, []);
+      }
+      orderedChildrenPerRealm.get(parent)!.push(n.id);
+    }
+  }
+
+  // Build connection graph for ordering children
+  const childOutgoing = new Map<string, Set<string>>();
+  const childIncoming = new Map<string, Set<string>>();
+
+  for (const e of diagram.edges ?? []) {
+    if (String(e.type).trim().toLowerCase() === "contains") continue;
+    // Only consider edges between nodes in the same realm
+    const fromParent = parentByChild.get(e.from);
+    const toParent = parentByChild.get(e.to);
+    if (fromParent && fromParent === toParent) {
+      if (!childOutgoing.has(e.from)) childOutgoing.set(e.from, new Set());
+      if (!childIncoming.has(e.to)) childIncoming.set(e.to, new Set());
+      childOutgoing.get(e.from)!.add(e.to);
+      childIncoming.get(e.to)!.add(e.from);
+    }
+  }
+
+  // Sort children in each realm by topological order (sources first)
+  for (const [_realmId, children] of orderedChildrenPerRealm) {
+    children.sort((a, b) => {
+      const aIncoming = childIncoming.get(a)?.size ?? 0;
+      const bIncoming = childIncoming.get(b)?.size ?? 0;
+      const aOutgoing = childOutgoing.get(a)?.size ?? 0;
+      const bOutgoing = childOutgoing.get(b)?.size ?? 0;
+
+      // Nodes with no incoming (sources) come first
+      // Nodes with no outgoing (sinks) come last
+      const aScore = aOutgoing - aIncoming;
+      const bScore = bOutgoing - bIncoming;
+      return bScore - aScore; // Higher score (more outgoing, less incoming) comes first
+    });
+  }
+
+  function nextChildPos(realmId: string, nodeId: string) {
+    // Find index of this node in the ordered list
+    const orderedList = orderedChildrenPerRealm.get(realmId) ?? [];
+    const i = orderedList.indexOf(nodeId);
+    const actualIndex = i >= 0 ? i : (childIndexInRealm.get(realmId) ?? 0);
+
+    if (i < 0) {
+      childIndexInRealm.set(realmId, actualIndex + 1);
+    }
+
+    // Use horizontal flow layout for better connection visualization
+    const childCount = childCountPerRealm.get(realmId) ?? 1;
+    const cols = Math.min(childCount, 3); // Max 3 columns to avoid corner
+    const cellW = 200; // Horizontal spacing between nodes
+    const cellH = 180; // Vertical spacing between rows
+    const paddingLeft = 120; // Left padding inside realm (offset from realm border)
+    const paddingTop = 100; // Top padding (avoid top border area)
+
+    // Position based on topological order
+    const x = paddingLeft + (actualIndex % cols) * cellW;
+    const y = paddingTop + Math.floor(actualIndex / cols) * cellH;
     return { x, y };
   }
 
-  // 3) Create nodes (parents first later via sort)
-  const nodes: Node<WamNodeData>[] = (diagram.nodes ?? []).map((n, idx) => {
+  function getRealmSize(realmId: string) {
+    const childCount = childCountPerRealm.get(realmId) ?? 0;
+    const cols = Math.min(childCount, 3); // Max 3 columns
+    const rows = Math.max(1, Math.ceil(childCount / Math.max(cols, 1)));
+    const cellW = 200;
+    const cellH = 180;
+    const paddingLeft = 120; // Match nextChildPos
+    const paddingTop = 100;
+    const paddingRight = 150; // Extra right padding to avoid corner fold decoration
+    const paddingBottom = 60;
+    const nodeWidth = 140;
+    const nodeHeight = 100;
+
+    // Calculate width: left padding + cells + node width + right padding (extra for corner)
+    const width = Math.max(
+      500,
+      paddingLeft + Math.max(cols - 1, 0) * cellW + nodeWidth + paddingRight,
+    );
+    // Calculate height: top padding + rows + node height + bottom padding + label space
+    const height = Math.max(
+      300,
+      paddingTop +
+        Math.max(rows - 1, 0) * cellH +
+        nodeHeight +
+        paddingBottom +
+        30,
+    );
+
+    return { width, height };
+  }
+
+  // ========== HIERARCHICAL LAYOUT ALGORITHM ==========
+  // Build adjacency for non-contained edges to compute layers
+  const nonContainEdges = (diagram.edges ?? []).filter(
+    (e) => String(e.type).trim().toLowerCase() !== "contains",
+  );
+
+  // Track outgoing and incoming connections
+  const outgoing = new Map<string, Set<string>>();
+  const incoming = new Map<string, Set<string>>();
+
+  for (const e of nonContainEdges) {
+    if (!outgoing.has(e.from)) outgoing.set(e.from, new Set());
+    if (!incoming.has(e.to)) incoming.set(e.to, new Set());
+    outgoing.get(e.from)!.add(e.to);
+    incoming.get(e.to)!.add(e.from);
+  }
+
+  // Get all non-realm, non-parented node IDs
+  const freeNodeIds = (diagram.nodes ?? [])
+    .filter((n) => {
+      const norm = normById.get(n.id);
+      return norm?.wamType !== "securityRealm" && !parentByChild.has(n.id);
+    })
+    .map((n) => n.id);
+
+  // Assign layers using topological-like approach
+  // Layer 0: nodes with no incoming edges (sources)
+  // Each subsequent layer: nodes whose all predecessors are in previous layers
+  const nodeLayer = new Map<string, number>();
+  const assigned = new Set<string>();
+
+  // Start with sources (no incoming edges)
+  const sources = freeNodeIds.filter(
+    (id) => !incoming.has(id) || incoming.get(id)!.size === 0,
+  );
+
+  if (sources.length > 0) {
+    // BFS to assign layers
+    let currentLayer = 0;
+    let currentNodes = sources;
+
+    while (currentNodes.length > 0) {
+      for (const id of currentNodes) {
+        if (!assigned.has(id)) {
+          nodeLayer.set(id, currentLayer);
+          assigned.add(id);
+        }
+      }
+
+      // Find nodes for next layer (nodes that have all predecessors assigned)
+      const nextNodes: string[] = [];
+      for (const id of freeNodeIds) {
+        if (assigned.has(id)) continue;
+
+        const preds = incoming.get(id);
+        if (!preds || preds.size === 0) {
+          nextNodes.push(id);
+        } else {
+          const allPredsAssigned = [...preds].every((p) => assigned.has(p));
+          if (allPredsAssigned) {
+            nextNodes.push(id);
+          }
+        }
+      }
+
+      currentNodes = nextNodes;
+      currentLayer++;
+
+      // Safety break for cycles
+      if (currentLayer > 20) break;
+    }
+
+    // Assign remaining unassigned nodes (cycles or disconnected)
+    for (const id of freeNodeIds) {
+      if (!assigned.has(id)) {
+        nodeLayer.set(id, currentLayer);
+        assigned.add(id);
+      }
+    }
+  } else {
+    // No clear sources, use simple index-based assignment
+    freeNodeIds.forEach((id, idx) => {
+      nodeLayer.set(id, Math.floor(idx / 2));
+    });
+  }
+
+  // Group nodes by layer
+  const layerNodes = new Map<number, string[]>();
+  for (const [id, layer] of nodeLayer) {
+    if (!layerNodes.has(layer)) layerNodes.set(layer, []);
+    layerNodes.get(layer)!.push(id);
+  }
+
+  // Calculate positions based on layers
+  const NODE_WIDTH = 140;
+  const NODE_HEIGHT = 100;
+  const LAYER_GAP_X = 280; // Horizontal gap between layers
+  const NODE_GAP_Y = 160; // Vertical gap between nodes in same layer
+  const START_X = 80;
+  const START_Y = 80;
+
+  const computedPositions = new Map<string, { x: number; y: number }>();
+
+  // Sort layers and position nodes
+  const sortedLayers = [...layerNodes.keys()].sort((a, b) => a - b);
+
+  for (const layerIdx of sortedLayers) {
+    const nodesInLayer = layerNodes.get(layerIdx) ?? [];
+    const layerHeight = nodesInLayer.length * NODE_GAP_Y;
+    const startY =
+      START_Y + (layerHeight > 0 ? -layerHeight / 2 + NODE_GAP_Y / 2 : 0);
+
+    nodesInLayer.forEach((nodeId, idx) => {
+      computedPositions.set(nodeId, {
+        x: START_X + layerIdx * LAYER_GAP_X,
+        y: startY + idx * NODE_GAP_Y + 200, // Offset to keep positive Y
+      });
+    });
+  }
+
+  // 3) Create nodes with computed positions
+  const nodes: Node<WamNodeData>[] = (diagram.nodes ?? []).map((n) => {
     const norm = normById.get(n.id) ?? normalizeAiType(n.type);
 
-    // Label rule: prefer label/name; if DataUnit/unknown, we keep original string in labelIfUnknown
     const label =
       n.label ?? n.name ?? norm.labelIfUnknown ?? String(n.type ?? "");
 
     const isRealm = norm.wamType === "securityRealm";
     const parent = parentByChild.get(n.id);
 
-    const position =
-      parent && !isRealm
-        ? (n.position ?? nextChildPos(parent)) // RELATIVE position inside realm
-        : (n.position ??
-          ({
-            x: 80 + (idx % 3) * 420,
-            y: 80 + Math.floor(idx / 3) * 360,
-          } as const));
+    let position: { x: number; y: number };
+
+    if (n.position) {
+      // Use explicit position if provided
+      position = n.position;
+    } else if (parent && !isRealm) {
+      // Child inside realm
+      position = nextChildPos(parent, n.id);
+    } else if (computedPositions.has(n.id)) {
+      // Use computed hierarchical position
+      position = computedPositions.get(n.id)!;
+    } else if (isRealm) {
+      // Realm nodes - position them at the bottom or separate area
+      const realmIndex = (diagram.nodes ?? [])
+        .filter((x) => normById.get(x.id)?.wamType === "securityRealm")
+        .findIndex((x) => x.id === n.id);
+      position = {
+        x: START_X + realmIndex * 750,
+        y: START_Y + (sortedLayers.length + 1) * NODE_GAP_Y + 100,
+      };
+    } else {
+      // Fallback
+      position = { x: START_X, y: START_Y };
+    }
 
     return {
       id: n.id,
@@ -359,8 +636,9 @@ function mapAiDiagramToCanvas(diagram: AiDiagram): {
         props: { ...defaultPropsFor(norm.wamType), ...(n.props ?? {}) },
       },
 
-      // Make realm large enough to contain children
-      style: isRealm ? { width: 600, height: 380 } : { width: 100, height: 80 },
+      style: isRealm
+        ? getRealmSize(n.id)
+        : { width: NODE_WIDTH, height: NODE_HEIGHT },
 
       connectable: true,
     };
@@ -378,32 +656,48 @@ function mapAiDiagramToCanvas(diagram: AiDiagram): {
   const pos = new Map<string, { x: number; y: number }>();
   nodes.forEach((n) => pos.set(n.id, n.position));
 
-  const edges: Edge[] = (diagram.edges ?? [])
-    .filter((e) => String(e.type).trim().toLowerCase() !== "contains")
-    .map((e) => {
-      const linkType = normalizeAiEdgeType(e.type);
+  // Track edge counts per node to distribute handles
+  const sourceEdgeCount = new Map<string, number>();
+  const targetEdgeCount = new Map<string, number>();
 
-      const fromPos = pos.get(e.from) ?? { x: 0, y: 0 };
-      const toPos = pos.get(e.to) ?? { x: 0, y: 0 };
-      const { sourceHandle, targetHandle } = pickHandlesForEdge(fromPos, toPos);
+  const edges: Edge[] = nonContainEdges.map((e) => {
+    const linkType = normalizeAiEdgeType(e.type);
 
-      return {
-        ...makeEdge(
-          linkType,
-          e.from,
-          e.to,
-          sourceHandle,
-          targetHandle,
-          undefined,
-          e.id,
-        ),
-        data: {
-          linkType,
-          description: e.description ?? "",
-          props: { ...defaultEdgePropsFor(linkType), ...(e.props ?? {}) },
-        },
-      };
-    });
+    const fromPos = pos.get(e.from) ?? { x: 0, y: 0 };
+    const toPos = pos.get(e.to) ?? { x: 0, y: 0 };
+
+    // Get current edge index for this source/target pair
+    const sourceIdx = sourceEdgeCount.get(e.from) ?? 0;
+    const targetIdx = targetEdgeCount.get(e.to) ?? 0;
+
+    // Increment counters for next edge
+    sourceEdgeCount.set(e.from, sourceIdx + 1);
+    targetEdgeCount.set(e.to, targetIdx + 1);
+
+    const { sourceHandle, targetHandle } = pickHandlesForEdge(
+      fromPos,
+      toPos,
+      sourceIdx,
+      targetIdx,
+    );
+
+    return {
+      ...makeEdge(
+        linkType,
+        e.from,
+        e.to,
+        sourceHandle,
+        targetHandle,
+        undefined,
+        e.id,
+      ),
+      data: {
+        linkType,
+        description: e.description ?? "",
+        props: { ...defaultEdgePropsFor(linkType), ...(e.props ?? {}) },
+      },
+    };
+  });
 
   return { nodes, edges };
 }
