@@ -100,8 +100,14 @@ function defaultPropsFor(wamType: WamElementType): Record<string, any> {
         endpoint: "",
         apiStyle: "REST",
         version: "1.0",
+        functionality: "Inference",
         modelProvider: "",
         modelName: "",
+        inputs: "",
+        outputs: "",
+        dataset: "",
+        biasConsiderations: "",
+
         dataSensitivity: "medium",
       };
     case "application":
@@ -112,6 +118,11 @@ function defaultPropsFor(wamType: WamElementType): Record<string, any> {
         ownerTeam: "",
         technology: "",
         aiFeatures: "",
+        functionality: "Inference",
+        inputs: "",
+        outputs: "",
+        modelName: "",
+
         dataSensitivity: "medium",
         humanInTheLoop: false,
       };
@@ -122,11 +133,25 @@ function defaultPropsFor(wamType: WamElementType): Record<string, any> {
     case "dataProvider":
       return { system: "", storageType: "" };
     case "dataset":
-      return { system: "", storageType: "", classification: "internal" };
+      return {
+        system: "",
+        storageType: "",
+        classification: "internal",
+        inputs: "",
+        outputs: "",
+      };
     case "processUnit":
       return { runtime: "", purpose: "" };
     case "aiProcess":
-      return { runtime: "", purpose: "", pipelineType: "inference" };
+      return {
+        runtime: "",
+        purpose: "",
+        pipelineType: "inference",
+        functionality: "Inference",
+        inputs: "",
+        outputs: "",
+        modelName: "",
+      };
     default:
       return {};
   }

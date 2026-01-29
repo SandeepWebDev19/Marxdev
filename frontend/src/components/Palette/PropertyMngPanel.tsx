@@ -55,7 +55,11 @@ function prettyLinkType(t: string): string {
   return types[t] || t;
 }
 
-function downloadText(filename: string, content: string, mime: string = "text/plain"): void {
+function downloadText(
+  filename: string,
+  content: string,
+  mime: string = "text/plain",
+): void {
   const blob = new Blob([content], { type: mime });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -66,7 +70,10 @@ function downloadText(filename: string, content: string, mime: string = "text/pl
 }
 
 function ttlEscape(s: string): string {
-  return String(s).replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n");
+  return String(s)
+    .replace(/\\/g, "\\\\")
+    .replace(/"/g, '\\"')
+    .replace(/\n/g, "\\n");
 }
 
 function buildExportJSON(model: ModelSnapshot): Record<string, any> {
@@ -115,7 +122,8 @@ function buildExportTurtle(model: ModelSnapshot): string {
 
     lines.push(`${id} a wam:${wamType} ;`);
     if (label) lines.push(`  rdfs:label "${ttlEscape(label)}" ;`);
-    if (description) lines.push(`  dct:description "${ttlEscape(description)}" ;`);
+    if (description)
+      lines.push(`  dct:description "${ttlEscape(description)}" ;`);
 
     for (const [k, v] of Object.entries(props)) {
       if (v === undefined || v === null || v === "") continue;
@@ -141,7 +149,8 @@ function buildExportTurtle(model: ModelSnapshot): string {
     lines.push(`${edgeId} a wam:${linkType} ;`);
     lines.push(`  wam:from ${s} ;`);
     lines.push(`  wam:to ${t} ;`);
-    if (description) lines.push(`  dct:description "${ttlEscape(description)}" ;`);
+    if (description)
+      lines.push(`  dct:description "${ttlEscape(description)}" ;`);
 
     for (const [k, v] of Object.entries(props)) {
       if (v === undefined || v === null || v === "") continue;
@@ -194,6 +203,14 @@ function ElementTab({ selected }: { selected: SelectedItem | null }) {
   const [endpoint, setEndpoint] = useState("");
   const [protocol, setProtocol] = useState("HTTPS");
 
+  // New AI & Cost fields
+  const [inputs, setInputs] = useState("");
+  const [outputs, setOutputs] = useState("");
+  const [dataset, setDataset] = useState("");
+  const [modelName, setModelName] = useState("");
+  const [functionality, setFunctionality] = useState("Inference");
+  const [bias, setBias] = useState("");
+
   const props = useMemo(() => selected?.props ?? {}, [selected]);
 
   useEffect(() => {
@@ -201,12 +218,26 @@ function ElementTab({ selected }: { selected: SelectedItem | null }) {
       setName("");
       setDescription("");
       setEndpoint("");
+      setInputs("");
+      setOutputs("");
+      setDataset("");
+      setModelName("");
+      setFunctionality("Inference");
+      setBias("");
       return;
     }
     setName(selected.label ?? "");
     setDescription(selected.description ?? "");
     setEndpoint((props as any).endpoint ?? "");
     setProtocol((props as any).protocol ?? "HTTPS");
+
+    // Load new props
+    setInputs((props as any).inputs ?? "");
+    setOutputs((props as any).outputs ?? "");
+    setDataset((props as any).dataset ?? "");
+    setModelName((props as any).modelName ?? "");
+    setFunctionality((props as any).functionality ?? "Inference");
+    setBias((props as any).biasConsiderations ?? "");
   }, [selected, props]);
 
   const typeText =
@@ -214,7 +245,8 @@ function ElementTab({ selected }: { selected: SelectedItem | null }) {
       ? prettyWamType(selected.wamType ?? "Unknown")
       : prettyLinkType(selected?.linkType ?? "link");
 
-  if (!selected) return <div className="ppEmpty">Select an element on the canvas</div>;
+  if (!selected)
+    return <div className="ppEmpty">Select an element on the canvas</div>;
 
   return (
     <div>
@@ -242,7 +274,7 @@ function ElementTab({ selected }: { selected: SelectedItem | null }) {
       <div className="ppSection">
         <label className="ppLabel">Description</label>
         <textarea
-          placeholder="Explain this element for non-technical stakeholders"
+          placeholder="Describe: What it is, what it does, interactions, and any security/AI relevance..."
           value={description}
           onChange={(e) => {
             setDescription(e.target.value);
@@ -251,11 +283,113 @@ function ElementTab({ selected }: { selected: SelectedItem | null }) {
           className="ppInput"
           style={{ height: "100px" }}
         />
-        <p className="ppHint">Human-readable description used for documentation and communication.</p>
+        <p className="ppHint">
+          Required: Explain role, responsibility, and interactions (ENFIELD
+          Descriptive Language).
+        </p>
       </div>
 
       {selected.kind === "wam" &&
-        (selected.wamType === "service" || selected.wamType === "aiService") && (
+        ["aiService", "aiApplication", "aiProcess", "dataset"].includes(
+          selected.wamType ?? "",
+        ) && (
+          <>
+            <div className="ppSection">
+              <label className="ppLabel">Inputs</label>
+              <input
+                type="text"
+                placeholder="Data types, files, etc."
+                value={inputs}
+                onChange={(e) => {
+                  setInputs(e.target.value);
+                  selected.setProp?.("inputs", e.target.value);
+                }}
+                className="ppInput"
+              />
+            </div>
+            <div className="ppSection">
+              <label className="ppLabel">Outputs</label>
+              <input
+                type="text"
+                placeholder="Results, predictions, etc."
+                value={outputs}
+                onChange={(e) => {
+                  setOutputs(e.target.value);
+                  selected.setProp?.("outputs", e.target.value);
+                }}
+                className="ppInput"
+              />
+            </div>
+
+            {["aiService", "aiApplication", "aiProcess"].includes(
+              selected.wamType ?? "",
+            ) && (
+              <>
+                <div className="ppSection">
+                  <label className="ppLabel">Model & AI Functionality</label>
+                  <select
+                    value={functionality}
+                    onChange={(e) => {
+                      setFunctionality(e.target.value);
+                      selected.setProp?.("functionality", e.target.value);
+                    }}
+                    className="ppSelect"
+                    style={{ marginBottom: "8px" }}
+                  >
+                    <option value="Inference">Inference</option>
+                    <option value="Training">Training</option>
+                    <option value="Fine-tuning">Fine-tuning</option>
+                    <option value="RAG">RAG</option>
+                    <option value="Generation">Generation</option>
+                    <option value="Other">Other</option>
+                  </select>
+                  <input
+                    type="text"
+                    placeholder="Model Name (e.g. GPT-4)"
+                    value={modelName}
+                    onChange={(e) => {
+                      setModelName(e.target.value);
+                      selected.setProp?.("modelName", e.target.value);
+                    }}
+                    className="ppInput"
+                  />
+                </div>
+                <div className="ppSection">
+                  <label className="ppLabel">Dataset / Data Source Used</label>
+                  <input
+                    type="text"
+                    placeholder="Training or inference data source"
+                    value={dataset}
+                    onChange={(e) => {
+                      setDataset(e.target.value);
+                      selected.setProp?.("dataset", e.target.value);
+                    }}
+                    className="ppInput"
+                  />
+                </div>
+                <div className="ppSection">
+                  <label className="ppLabel">
+                    Bias & Impact Considerations
+                  </label>
+                  <textarea
+                    placeholder="Potential fairness issues, risks, etc."
+                    value={bias}
+                    onChange={(e) => {
+                      setBias(e.target.value);
+                      selected.setProp?.("biasConsiderations", e.target.value);
+                    }}
+                    className="ppInput"
+                    style={{ height: "80px" }}
+                  />
+                </div>
+              </>
+            )}
+          </>
+        )}
+
+      {selected.kind === "wam" &&
+        (selected.wamType === "service" ||
+          selected.wamType === "aiService") && (
           <div className="ppSection">
             <label className="ppLabel">Endpoint</label>
             <input
@@ -332,7 +466,11 @@ function DiagramTab({ notify }: { notify: NotifyFn }) {
 
         <div style={{ marginTop: "12px" }}>
           <label className="ppLabel">Layout</label>
-          <select value={layout} onChange={(e) => setLayout(e.target.value)} className="ppSelect">
+          <select
+            value={layout}
+            onChange={(e) => setLayout(e.target.value)}
+            className="ppSelect"
+          >
             <option>Hierarchical</option>
             <option>Flowchart</option>
             <option>Circular</option>
@@ -386,7 +524,7 @@ function DiagramTab({ notify }: { notify: NotifyFn }) {
           onClick={() => {
             notify(
               `Applied: Name=${diagramName || "(empty)"} | Type=${diagramType} | Layout=${layout} | Zoom=${zoomLevel}%`,
-              "success"
+              "success",
             );
           }}
           className="ppBtn primary"
@@ -399,7 +537,13 @@ function DiagramTab({ notify }: { notify: NotifyFn }) {
 }
 
 // Export Tab Component (same behavior, replaces alert with notify)
-function ExportTab({ model, notify }: { model: ModelSnapshot; notify: NotifyFn }) {
+function ExportTab({
+  model,
+  notify,
+}: {
+  model: ModelSnapshot;
+  notify: NotifyFn;
+}) {
   const [exportFormat, setExportFormat] = useState("json");
   const [filename, setFilename] = useState("diagram");
 
@@ -481,7 +625,9 @@ function ExportTab({ model, notify }: { model: ModelSnapshot; notify: NotifyFn }
       }
 
       if (exportFormat === "png") {
-        const viewport = document.querySelector(".react-flow__viewport") as HTMLElement | null;
+        const viewport = document.querySelector(
+          ".react-flow__viewport",
+        ) as HTMLElement | null;
 
         if (!viewport) {
           notify("Diagram viewport not found", "error");
@@ -540,13 +686,21 @@ function ExportTab({ model, notify }: { model: ModelSnapshot; notify: NotifyFn }
         />
       </div>
 
-      <button onClick={handleExport} className="ppBtn primary" style={{ width: "100%" }}>
+      <button
+        onClick={handleExport}
+        className="ppBtn primary"
+        style={{ width: "100%" }}
+      >
         ⬇ Export
       </button>
 
       <div
         className="ppHint"
-        style={{ marginTop: "16px", padding: "12px", background: "rgba(99, 102, 241, 0.1)" }}
+        style={{
+          marginTop: "16px",
+          padding: "12px",
+          background: "rgba(99, 102, 241, 0.1)",
+        }}
       >
         <strong>Formats:</strong>
         <ul style={{ marginTop: "8px", paddingLeft: "16px", fontSize: "12px" }}>
@@ -562,8 +716,13 @@ function ExportTab({ model, notify }: { model: ModelSnapshot; notify: NotifyFn }
 }
 
 // Main Component
-export default function PropertyMngPanel({ selected, model }: PropertyMngPanelProps) {
-  const [activeTab, setActiveTab] = useState<"element" | "diagram" | "export">("element");
+export default function PropertyMngPanel({
+  selected,
+  model,
+}: PropertyMngPanelProps) {
+  const [activeTab, setActiveTab] = useState<"element" | "diagram" | "export">(
+    "element",
+  );
   const [isOpen, setIsOpen] = useState(true);
   const [panelWidth, setPanelWidth] = useState(384);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -614,7 +773,11 @@ export default function PropertyMngPanel({ selected, model }: PropertyMngPanelPr
   }
 
   return (
-    <div ref={panelRef} style={{ width: `${panelWidth}px` }} className="ppContainer">
+    <div
+      ref={panelRef}
+      style={{ width: `${panelWidth}px` }}
+      className="ppContainer"
+    >
       <button onClick={() => setIsOpen(false)} className="ppClose">
         ✕
       </button>
@@ -648,14 +811,17 @@ export default function PropertyMngPanel({ selected, model }: PropertyMngPanelPr
         {activeTab === "export" && <ExportTab model={model} notify={notify} />}
       </div>
 
-      <div onMouseDown={handleMouseDown} className="ppResizeHandle" title="Drag to resize" />
+      <div
+        onMouseDown={handleMouseDown}
+        className="ppResizeHandle"
+        title="Drag to resize"
+      />
 
       {/* Snackbar overlay */}
       <Snackbar value={snackbar} onClose={() => setSnackbar(null)} />
     </div>
   );
 }
-
 
 // import React, { useState, useRef, useEffect, useMemo } from 'react';
 // import { toPng } from "html-to-image";
@@ -1235,7 +1401,7 @@ export default function PropertyMngPanel({ selected, model }: PropertyMngPanelPr
 // //               const maxWidth = 1340;
 // //               const maxHeight = 650;
 // //               let scale = Math.min(maxWidth / canvasImage.width, maxHeight / canvasImage.height);
-              
+
 // //               const scaledWidth = canvasImage.width * scale;
 // //               const scaledHeight = canvasImage.height * scale;
 // //               const x = (exportCanvas.width - scaledWidth) / 2;
@@ -1413,7 +1579,7 @@ export default function PropertyMngPanel({ selected, model }: PropertyMngPanelPr
 
 //     const handleMouseMove = (event: MouseEvent) => {
 //       if (!isDragging.current) return;
-      
+
 //       const diff = startX - event.clientX;
 //       const newWidth = Math.max(280, Math.min(900, startWidth + diff));
 //       setPanelWidth(newWidth);
