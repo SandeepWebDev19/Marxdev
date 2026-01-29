@@ -335,9 +335,7 @@ export default function WamNode({ data, selected }: NodeProps<WamNodeData>) {
             <Shape type={data.wamType} />
           </div>
         </div>
-        <div
-          className={`wamLabel ${data.label === "Security Realm" ? "isRealmLabel" : ""}`}
-        >
+        <div className={`wamLabel ${isRealm ? "isRealmLabel" : ""}`}>
           {data.label}
         </div>
       </div>
