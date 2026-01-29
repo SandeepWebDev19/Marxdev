@@ -19,7 +19,9 @@ import ReactFlow, {
   type Connection,
   type Edge,
   type Node,
+  Panel,
 } from "reactflow";
+import { CanvasToolbar } from "./CanvasToolbar";
 import "reactflow/dist/style.css";
 
 import WamNode, { type WamNodeData } from "../Palette/WamNode";
@@ -747,6 +749,47 @@ function CanvasInner({
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
 
+  // History & Toolbar
+  const [mode, setMode] = useState<"select" | "pan">("select");
+  const [history, setHistory] = useState<{ nodes: Node[]; edges: Edge[] }[]>(
+    [],
+  );
+  const [future, setFuture] = useState<{ nodes: Node[]; edges: Edge[] }[]>([]);
+
+  const takeSnapshot = useCallback(() => {
+    // Limit history to 20 steps
+    setHistory((prev) => [...prev.slice(-19), { nodes, edges }]);
+    setFuture([]);
+  }, [nodes, edges]);
+
+  const onUndo = useCallback(() => {
+    if (history.length === 0) return;
+    const previous = history[history.length - 1];
+    const newHistory = history.slice(0, history.length - 1);
+
+    setFuture((prev) => [{ nodes, edges }, ...prev]);
+    setNodes(previous.nodes);
+    setEdges(previous.edges);
+    setHistory(newHistory);
+  }, [history, nodes, edges, setNodes, setEdges]);
+
+  const onRedo = useCallback(() => {
+    if (future.length === 0) return;
+    const next = future[0];
+    const newFuture = future.slice(1);
+
+    setHistory((prev) => [...prev, { nodes, edges }]);
+    setNodes(next.nodes);
+    setEdges(next.edges);
+    setFuture(newFuture);
+  }, [future, nodes, edges, setNodes, setEdges]);
+
+  const onDelete = useCallback(() => {
+    takeSnapshot();
+    setNodes((nds) => nds.filter((n) => !n.selected));
+    setEdges((eds) => eds.filter((e) => !e.selected));
+  }, [takeSnapshot, setNodes, setEdges]);
+
   useEffect(() => {
     onModelChange?.({ nodes, edges });
   }, [nodes, edges, onModelChange]);
@@ -785,6 +828,7 @@ function CanvasInner({
   const onConnect = useCallback(
     (params: Connection) => {
       if (!params.source || !params.target) return;
+      takeSnapshot();
 
       setEdges((eds) => {
         const parallelCount = eds.filter(
@@ -1073,13 +1117,15 @@ function CanvasInner({
         onPaneClick={onPaneClick}
         onDrop={onDrop}
         onDragOver={onDragOver}
+        onNodeDragStart={() => takeSnapshot()}
         nodesConnectable
         fitView
         fitViewOptions={{ padding: 0.01 }}
         panOnScroll
         zoomOnScroll
         zoomOnPinch
-        selectionOnDrag
+        panOnDrag={mode === "pan"}
+        selectionOnDrag={mode === "select"}
         snapToGrid
         snapGrid={[10, 10]}
         connectionLineType={ConnectionLineType.SmoothStep}
@@ -1088,6 +1134,17 @@ function CanvasInner({
         <Background gap={16} size={1} />
         <MiniMap pannable zoomable />
         <Controls position="bottom-right" />
+        <Panel position="top-center">
+          <CanvasToolbar
+            mode={mode}
+            setMode={setMode}
+            onUndo={onUndo}
+            onRedo={onRedo}
+            onDelete={onDelete}
+            canUndo={history.length > 0}
+            canRedo={future.length > 0}
+          />
+        </Panel>
       </ReactFlow>
     </div>
   );
