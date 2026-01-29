@@ -168,6 +168,59 @@ function buildExportTurtle(model: ModelSnapshot): string {
   return lines.join("\n");
 }
 
+function buildExportJSONLD(model: ModelSnapshot): Record<string, any> {
+  const BASE = "https://tucid/cpm/";
+  const wamNS = `${BASE}wam#`;
+  const exNS = `${BASE}diagram#`;
+
+  const graph: any[] = [];
+
+  for (const n of model.nodes.filter((x) => x?.type === "wam")) {
+    const wamType = n.data?.wamType ?? "Unknown";
+    const nodeObj: any = {
+      "@id": `ex:${n.id}`,
+      "@type": `wam:${wamType}`,
+      "rdfs:label": n.data?.label || undefined,
+      "dct:description": n.data?.description || undefined,
+    };
+
+    const props = n.data?.props ?? {};
+    for (const [k, v] of Object.entries(props)) {
+      if (v === undefined || v === null || v === "") continue;
+      nodeObj[`wam:${k}`] = v;
+    }
+    graph.push(nodeObj);
+  }
+
+  for (const e of model.edges) {
+    const linkType = e.data?.linkType ?? "link";
+    const edgeObj: any = {
+      "@id": `ex:${e.id}`,
+      "@type": `wam:${linkType}`,
+      "wam:from": { "@id": `ex:${e.source}` },
+      "wam:to": { "@id": `ex:${e.target}` },
+      "dct:description": e.data?.description || undefined,
+    };
+
+    const props = e.data?.props ?? {};
+    for (const [k, v] of Object.entries(props)) {
+      if (v === undefined || v === null || v === "") continue;
+      edgeObj[`wam:${k}`] = v;
+    }
+    graph.push(edgeObj);
+  }
+
+  return {
+    "@context": {
+      wam: wamNS,
+      ex: exNS,
+      rdfs: "http://www.w3.org/2000/01/rdf-schema#",
+      dct: "http://purl.org/dc/terms/",
+    },
+    "@graph": graph,
+  };
+}
+
 // Minimal Snackbar UI (no external libs)
 function Snackbar({
   value,
@@ -624,6 +677,17 @@ function ExportTab({
         return;
       }
 
+      if (exportFormat === "json-ld") {
+        const exportData = buildExportJSONLD(model);
+        dataStr = JSON.stringify(exportData, null, 2);
+        downloadFilename = `${filename}.jsonld`;
+        mimeType = "application/ld+json";
+
+        downloadText(downloadFilename, dataStr, mimeType);
+        notify(`File exported as ${downloadFilename}`, "success");
+        return;
+      }
+
       if (exportFormat === "png") {
         const viewport = document.querySelector(
           ".react-flow__viewport",
@@ -671,7 +735,8 @@ function ExportTab({
           <option value="csv">CSV</option>
           <option value="xml">XML</option>
           <option value="turtle">Turtle/N3</option>
-          <option value="png">PNG (Canvas)</option>
+          <option value="json-ld">JSON-LD</option>
+          <option value="png">PNG</option>
         </select>
       </div>
 
