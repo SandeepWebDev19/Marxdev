@@ -166,9 +166,7 @@ export default function WamNode({ data, selected }: NodeProps<WamNodeData>) {
   const isRealm = data.wamType === "securityRealm";
 
   return (
-    <div
-      className={`wamNode ${data.wamType === "securityRealm" ? "isRealm" : ""}`}
-    >
+    <div className={`wamNode ${isRealm ? "isRealm" : ""}`}>
       {/* Draw.io style resize handles (only when selected) */}
       <NodeResizer
         isVisible={!!selected}

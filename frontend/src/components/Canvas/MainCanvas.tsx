@@ -640,6 +640,10 @@ function mapAiDiagramToCanvas(diagram: AiDiagram): {
         ? getRealmSize(n.id)
         : { width: NODE_WIDTH, height: NODE_HEIGHT },
 
+      // Z-index: realms behind, children on top
+      zIndex: isRealm ? -1 : parent ? 10 : 0,
+      className: isRealm ? "wam-realm" : parent ? "wam-child" : undefined,
+
       connectable: true,
     };
   });
@@ -839,6 +843,9 @@ function CanvasInner({
           wamType === "securityRealm"
             ? { width: 500, height: 320 } // Realms are larger
             : { width: 100, height: 80 }, // Default compact size
+        // Security realms should be behind other nodes
+        zIndex: wamType === "securityRealm" ? -1 : 0,
+        className: wamType === "securityRealm" ? "wam-realm" : undefined,
         connectable: true,
       };
 
