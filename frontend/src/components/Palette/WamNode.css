@@ -1,4 +1,4 @@
- /* Make NodeResizer controls always on top and clickable */
+/* Make NodeResizer controls always on top and clickable */
 .react-flow__resize-control {
   z-index: 9999 !important;
   pointer-events: all !important;
@@ -9,13 +9,20 @@
   width: 5px !important;
   height: 5px !important;
 }
- .wamNode {
+.wamNode {
   position: relative;
   background: transparent;
   border: none;
+  margin: 0;
   padding: 0;
   text-align: center;
-  font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+  font-family:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    Segoe UI,
+    Roboto,
+    Arial;
   transform-origin: center;
 }
 
@@ -39,8 +46,21 @@
 }
 
 .wamLabel {
-  margin-top: -5px !important;
-  font-size: 15px;
+  font-size: clamp(8px, 1.2vw, 14px); /* Scales with viewport/container */
+  font-weight: 500; /* Increased from 400 for better readability */
+  line-height: 1.2; /* Better spacing */
+  padding: 0px;
+  max-width: 90%; /* Prevent overflow */
+  white-space: nowrap;
+  overflow: hidden;
+  margin-top: -7px;
+}
+.wamLabel.isRealmLabel {
+  margin-top: -40px;
+}
+
+/* .wamLabel {
+  font-size: 11px;
   font-weight: 400;
   color: #111827;
   line-height: 1;
@@ -48,7 +68,7 @@
   background: rgba(255, 255, 255, 0.9);
   border-radius: 4px;
   padding: 1px 3px;
-}
+} */
 
 .wamShapeBox {
   position: relative;
@@ -58,6 +78,8 @@
   align-items: center;
   justify-content: center;
   padding: 0;
+  flex: 1;
+  min-height: 0;
 }
 
 /* Handles remain invisible but connectable */
@@ -162,14 +184,45 @@
 .wamRelBtn:hover {
   border-color: rgba(17, 24, 39, 0.45);
 }
-.react-flow__node.wam-realm {
-  background: rgba(255, 255, 255, 0.75);
-  border: 2px solid #111827;
-  border-radius: 28px;
-  padding: 18px;
-  z-index: 1;
+
+/* Security Realm - pointer events pass through to children */
+.wamNode.isRealm .wamContent,
+.wamNode.isRealm .wamShapeBox,
+.wamNode.isRealm .wamShape,
+.wamNode.isRealm .wamShape svg,
+.wamNode.isRealm .wamShape svg rect,
+.wamNode.isRealm .wamShape svg path {
+  pointer-events: none;
 }
 
-.react-flow__node.wam-child {
-  z-index: 2;
+/* Keep the realm label clickable for selection */
+.wamNode.isRealm .wamLabel {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+/* Security realm nodes render behind other elements */
+.react-flow__node.wam-realm {
+  z-index: -1 !important;
+}
+
+/* All other nodes render on top */
+.react-flow__node:not(.wam-realm) {
+  z-index: 10 !important;
+}
+
+/* Edges between realm and regular nodes */
+.react-flow__edge {
+  z-index: 5 !important;
+}
+
+/* Make edges easier to click */
+.react-flow__edge-path {
+  pointer-events: stroke !important;
+  cursor: pointer;
+}
+
+.react-flow__edge-text {
+  pointer-events: auto !important;
+  cursor: pointer;
 }
