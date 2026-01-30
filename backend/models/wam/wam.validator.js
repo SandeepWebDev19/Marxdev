@@ -151,17 +151,27 @@ function validateDiagram(diagram) {
     errors.push(`Diagram must contain at least one ${CANON_REALM}.`);
   }
 
-  // Every non-Realm node must be contained via Contains edge Realm -> node
+  // Build containment map: who contains whom
   const containedNodeIds = new Set();
+  const containedRealmIds = new Set(); // Track realms that are inside other realms
   for (const e of canonEdges) {
     if (e?.type !== CANON_CONTAINS || !e.from || !e.to) continue;
     const from = nodeById.get(e.from);
-    if (from?.type === CANON_REALM) containedNodeIds.add(e.to);
+    const to = nodeById.get(e.to);
+    if (from?.type === CANON_REALM) {
+      containedNodeIds.add(e.to);
+      // If the target is also a Realm, mark it as a nested/contained realm
+      if (to?.type === CANON_REALM) {
+        containedRealmIds.add(e.to);
+      }
+    }
   }
 
+  // Every non-Realm node must be contained via Contains edge Realm -> node
+  // Realms that are nested (contained by another realm) don't need to be at top level
   for (const n of nodeById.values()) {
     if (!n?.id || typeof n.id !== "string") continue;
-    if (n.type === CANON_REALM) continue;
+    if (n.type === CANON_REALM) continue; // Realms can be top-level or nested
 
     if (!containedNodeIds.has(n.id)) {
       errors.push(
