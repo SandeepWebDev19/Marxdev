@@ -15,10 +15,10 @@ type UiRole = "user" | "assistant";
 
 type UiAttachment =
   | {
-      kind: "image";
-      dataUrl: string; // data:image/*;base64,...
-      filename?: string;
-    }
+    kind: "image";
+    dataUrl: string; // data:image/*;base64,...
+    filename?: string;
+  }
   | null;
 
 type UiMessage = {
@@ -47,20 +47,24 @@ function isValidAiPayload(x: unknown): x is AiChatResponse {
   return !!x && typeof x === "object" && x !== null && "reply" in (x as any);
 }
 
-export default function ChatWidget({ open, onClose, onApplyDiagram }: ChatWidgetProps) {
+export default function ChatWidget({
+  open,
+  onClose,
+  onApplyDiagram,
+}: ChatWidgetProps) {
   const [messages, setMessages] = useState<UiMessage[]>([
     {
       role: "assistant",
       content:
         "Welcome to ArchiFlow 👋\n\n" +
         "Describe the system or idea you want to design in simple or technical terms. " +
-        "I’ll guide you step by step and turn it into a validated WAM architecture diagram.\n\n" +
-        "What I’ll do:\n" +
+        "I'll guide you step by step and turn it into a validated WAM architecture diagram.\n\n" +
+        "What I'll do:\n" +
         "• Ask clarification questions if something is unclear\n" +
         "• Model applications, services, AI components, data, and security realms\n" +
         "• Generate a WAM-compliant diagram (JSON)\n" +
         "• Validate the architecture and fix rule violations if needed\n\n" +
-        "You can also attach a diagram image (📎). I’ll extract it, validate it, and you can apply it to the canvas.\n\n" +
+        "You can also attach a diagram image (📎). I'll extract it, validate it, and you can apply it to the canvas.\n\n" +
         "Start by describing what you want to build.",
     },
   ]);
@@ -70,7 +74,7 @@ export default function ChatWidget({ open, onClose, onApplyDiagram }: ChatWidget
   const [repairing, setRepairing] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
 
-  // ✅ NEW: Pending image that is previewed before sending
+  // ✅ Pending image that is previewed before sending
   const [pendingImage, setPendingImage] = useState<{ dataUrl: string; filename?: string } | null>(null);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -146,11 +150,18 @@ export default function ChatWidget({ open, onClose, onApplyDiagram }: ChatWidget
         context: { lastDiagram, lastValidation },
       });
 
-      setMessages((prev) => [...prev, { role: "assistant", content: res.reply ?? "OK", payload: res }]);
+      setMessages((prev) => [
+        ...prev,
+        { role: "assistant", content: res.reply ?? "OK", payload: res },
+      ]);
     } catch (e) {
       setMessages((prev) => [
         ...prev,
-        { role: "assistant", content: "Sorry—something went wrong. Please try again.", payload: { error: String(e) } },
+        {
+          role: "assistant",
+          content: "Sorry—something went wrong. Please try again.",
+          payload: { error: String(e) },
+        },
       ]);
     } finally {
       setLoading(false);
@@ -180,7 +191,10 @@ export default function ChatWidget({ open, onClose, onApplyDiagram }: ChatWidget
         context: { lastDiagram, lastValidation },
       });
 
-      setMessages((prev) => [...prev, { role: "assistant", content: res.reply ?? "OK", payload: res }]);
+      setMessages((prev) => [
+        ...prev,
+        { role: "assistant", content: res.reply ?? "OK", payload: res },
+      ]);
     } catch (e) {
       setMessages((prev) => [
         ...prev,
@@ -221,7 +235,7 @@ export default function ChatWidget({ open, onClose, onApplyDiagram }: ChatWidget
     } catch {
       setMessages((prev) => [
         ...prev,
-        { role: "assistant", content: "Sorry—couldn’t read that file. Please try another image." },
+        { role: "assistant", content: "Sorry—couldn't read that file. Please try another image." },
       ]);
     }
   }
@@ -246,7 +260,10 @@ export default function ChatWidget({ open, onClose, onApplyDiagram }: ChatWidget
         errors,
       });
 
-      setMessages((prev) => [...prev, { role: "assistant", content: res.reply ?? "OK", payload: res }]);
+      setMessages((prev) => [
+        ...prev,
+        { role: "assistant", content: res.reply ?? "OK", payload: res },
+      ]);
     } catch (e) {
       setMessages((prev) => [
         ...prev,
@@ -284,11 +301,20 @@ export default function ChatWidget({ open, onClose, onApplyDiagram }: ChatWidget
 
           <div className="chatHeaderRight">
             <label className="chatToggle">
-              <input type="checkbox" checked={showDetails} onChange={(e) => setShowDetails(e.target.checked)} />
+              <input
+                type="checkbox"
+                checked={showDetails}
+                onChange={(e) => setShowDetails(e.target.checked)}
+              />
               Show details
             </label>
 
-            <button className="chatClose" onClick={onClose} aria-label="Close chat" type="button">
+            <button
+              className="chatClose"
+              onClick={onClose}
+              aria-label="Close chat"
+              type="button"
+            >
               ✕
             </button>
           </div>
@@ -321,13 +347,20 @@ export default function ChatWidget({ open, onClose, onApplyDiagram }: ChatWidget
 
           {(loading || repairing) && (
             <div className="chatRow left">
-              <div className="bubble assistant">{repairing ? "Fixing diagram…" : "Processing…"}</div>
+              <div className="bubble assistant">
+                {repairing ? "Fixing diagram…" : "Generating the validated diagram…"}
+              </div>
             </div>
           )}
 
           {canOfferFix && (
             <div className="chatFixRow">
-              <button className="fixBtn" onClick={() => void onFixDiagram()} disabled={repairing || loading} type="button">
+              <button
+                className="fixBtn"
+                onClick={() => void onFixDiagram()}
+                disabled={repairing || loading}
+                type="button"
+              >
                 Fix diagram to satisfy WAM rules
               </button>
             </div>
@@ -339,7 +372,7 @@ export default function ChatWidget({ open, onClose, onApplyDiagram }: ChatWidget
                 type="button"
                 className="fixBtn"
                 onClick={() => onApplyDiagram(lastDiagram)}
-                disabled={(lastDiagram.nodes?.length ?? 0) === 0}
+                disabled={!lastDiagram || (lastDiagram.nodes?.length ?? 0) === 0}
               >
                 Apply diagram to canvas
               </button>
@@ -355,7 +388,9 @@ export default function ChatWidget({ open, onClose, onApplyDiagram }: ChatWidget
                 <div>
                   Status:{" "}
                   <span className="status">
-                    {lastAssistantPayload.validation?.valid ? "VALID ✅" : "INVALID ❌"}
+                    {lastAssistantPayload.validation?.valid
+                      ? "VALID ✅"
+                      : "INVALID ❌"}
                   </span>
                 </div>
 
@@ -376,25 +411,31 @@ export default function ChatWidget({ open, onClose, onApplyDiagram }: ChatWidget
                   <div>
                     <div className="sectionTitleSmall">Nodes</div>
                     <ul className="list">
-                      {(lastAssistantPayload.diagram?.nodes ?? []).map((n, i) => (
-                        <li key={i}>
-                          <b>{n.id}</b> : {n.type}
-                          {n.name ? ` (${n.name})` : ""}
-                        </li>
-                      ))}
-                      {(lastAssistantPayload.diagram?.nodes ?? []).length === 0 && <li>No nodes</li>}
+                      {(lastAssistantPayload.diagram?.nodes ?? []).map(
+                        (n, i) => (
+                          <li key={i}>
+                            <b>{n.id}</b> : {n.type}
+                            {n.name ? ` (${n.name})` : ""}
+                          </li>
+                        ),
+                      )}
+                      {(lastAssistantPayload.diagram?.nodes ?? []).length ===
+                        0 && <li>No nodes</li>}
                     </ul>
                   </div>
 
                   <div>
                     <div className="sectionTitleSmall">Edges</div>
                     <ul className="list">
-                      {(lastAssistantPayload.diagram?.edges ?? []).map((e, i) => (
-                        <li key={i}>
-                          {e.type}: <b>{e.from}</b> → <b>{e.to}</b>
-                        </li>
-                      ))}
-                      {(lastAssistantPayload.diagram?.edges ?? []).length === 0 && <li>No edges</li>}
+                      {(lastAssistantPayload.diagram?.edges ?? []).map(
+                        (e, i) => (
+                          <li key={i}>
+                            {e.type}: <b>{e.from}</b> → <b>{e.to}</b>
+                          </li>
+                        ),
+                      )}
+                      {(lastAssistantPayload.diagram?.edges ?? []).length ===
+                        0 && <li>No edges</li>}
                     </ul>
                   </div>
                 </div>
@@ -402,7 +443,9 @@ export default function ChatWidget({ open, onClose, onApplyDiagram }: ChatWidget
 
               <div className="section">
                 <div className="sectionTitle">Raw JSON</div>
-                <pre className="rawJson">{JSON.stringify(lastAssistantPayload, null, 2)}</pre>
+                <pre className="rawJson">
+                  {JSON.stringify(lastAssistantPayload, null, 2)}
+                </pre>
               </div>
             </div>
           )}
@@ -462,7 +505,12 @@ export default function ChatWidget({ open, onClose, onApplyDiagram }: ChatWidget
             rows={1}
           />
 
-          <button onClick={() => void onSend()} disabled={loading || repairing} className="sendBtn" type="button">
+          <button
+            onClick={() => void onSend()}
+            disabled={loading || repairing}
+            className="sendBtn"
+            type="button"
+          >
             Send
           </button>
         </div>
