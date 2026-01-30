@@ -65,13 +65,7 @@ function sanityCheckDiagram(diagram) {
     if (!from || !to) continue;
 
     if (e.type === "Invocation") {
-      const ok = (isAppLike(from.type) && isServiceLike(to.type)) || (isServiceLike(from.type) && isServiceLike(to.type));
-      if (!ok) {
-        errors.push(
-          `Invocation must be Application/AIApplication -> Service/AIService OR Service/AIService -> Service/AIService (got ${from.type} -> ${to.type}).`
-        );
-      }
-      // extra: if target is legacy-target, it's definitely invalid invocation
+      // Only add helpful hint if target is legacy-target (validator already catches the main rule)
       if (isLegacyTarget(to.type)) {
         errors.push(
           `Invocation cannot target ${to.type}. Use Legacy for data/process access (got ${from.type} -> ${to.type}).`
@@ -144,29 +138,55 @@ function buildHumanExplanation(diagram) {
 
   // containment map
   const realmToChildren = new Map();
+  const nestedRealmIds = new Set(); // Track realms that are inside other realms
   for (const e of contains) {
     if (!realmToChildren.has(e.from)) realmToChildren.set(e.from, []);
     realmToChildren.get(e.from).push(e.to);
+    // Check if this is a realm containing another realm
+    const targetNode = byId.get(e.to);
+    if (targetNode?.type === "Realm") {
+      nestedRealmIds.add(e.to);
+    }
   }
 
   const lines = [];
 
-  // Security boundary (NO realm names; use numbering)
-  lines.push("Security boundary");
+  // Security boundary
+  lines.push("🔒 Security Boundaries");
   if (realms.length === 0) {
-    lines.push("• No security realm detected.");
+    lines.push("   No security realm detected.");
   } else {
     const sortedRealms = [...realms].sort((a, b) => String(a.id).localeCompare(String(b.id)));
     sortedRealms.forEach((r, idx) => {
+      const realmName = r.name && r.name.trim() ? r.name : `Realm ${idx + 1}`;
       const childIds = realmToChildren.get(r.id) || [];
       const childNodes = childIds.map((id) => byId.get(id)).filter(Boolean);
-      lines.push(`• Security realm ${idx + 1} contains: ${summarizeTypes(childNodes)}.`);
+
+      // Separate nested realms from regular elements
+      const nestedRealms = childNodes.filter(n => n.type === "Realm");
+      const regularElements = childNodes.filter(n => n.type !== "Realm");
+
+      let description = "";
+      if (regularElements.length > 0) {
+        description += summarizeTypes(regularElements);
+      }
+      if (nestedRealms.length > 0) {
+        const nestedNames = nestedRealms.map(r => r.name || "nested realm").join(", ");
+        if (description) description += ` + ${nestedNames}`;
+        else description = nestedNames;
+      }
+
+      const isNested = nestedRealmIds.has(r.id);
+      const prefix = isNested ? "   ↳ " : "   ";
+      lines.push(`${prefix}${realmName} contains: ${description || "no components"}.`);
     });
   }
 
   // Relationships (combined)
   lines.push("");
-  lines.push("Relationships");
+  lines.push("🔗 Relationships");
+
+
 
   const relLines = [];
 
@@ -174,34 +194,34 @@ function buildHumanExplanation(diagram) {
     const a = byId.get(e.from);
     const b = byId.get(e.to);
     if (!a || !b) continue;
-    relLines.push(`• ${typeLabel(a.type)} invokes ${typeLabel(b.type)}.`);
+    relLines.push(`   • ${typeLabel(a.type)} invokes ${typeLabel(b.type)}`);
   }
 
   for (const e of legacies) {
     const a = byId.get(e.from);
     const b = byId.get(e.to);
     if (!a || !b) continue;
-    relLines.push(`• ${typeLabel(a.type)} uses ${typeLabel(b.type)} (Legacy).`);
+    relLines.push(`   • ${typeLabel(a.type)} uses ${typeLabel(b.type)} (Legacy)`);
   }
 
   for (const e of trusts) {
     const a = byId.get(e.from);
     const b = byId.get(e.to);
     if (!a || !b) continue;
-    relLines.push(`• ${typeLabel(a.type)} trusts ${typeLabel(b.type)}.`);
+    relLines.push(`   • ${typeLabel(a.type)} trusts ${typeLabel(b.type)}`);
   }
 
-  if (relLines.length === 0) lines.push("• No relationships detected.");
+  if (relLines.length === 0) lines.push("   No relationships detected.");
   else lines.push(...relLines);
 
   // Notes
   const idps = nodes.filter((n) => n.type === "IdentityProvider");
   lines.push("");
-  lines.push("Notes");
+  lines.push("📝 Notes");
   if (idps.length > 0) {
-    lines.push("• Identity provider present. By WAM rules, identity providers must not have Invocation/Legacy/Trust edges.");
+    lines.push("   Identity Provider detected. By WAM rules, Identity Providers must not have Invocation/Legacy/Trust edges (only Contains is allowed).");
   } else {
-    lines.push("• No special constraints detected beyond standard WAM rules.");
+    lines.push("   All elements follow standard WAM rules.");
   }
 
   return lines.join("\n");
@@ -244,30 +264,36 @@ function replyWithExplanation(baseReply, diagram, title = "Summary") {
 
 function buildReplyFromValidation(validation, diagram) {
   if (validation.valid) {
-    return replyWithExplanation("✅ Diagram passed WAM validation.", diagram, "Explanation");
+    return replyWithExplanation(
+      "✅ Great! Your diagram is valid and ready to use.\n\n" +
+      "Click 'Apply diagram to canvas' to see it visualized.",
+      diagram,
+      "Here's what I created"
+    );
   }
 
   const base =
-    "❌ Diagram violates WAM rules.\n\n" +
-    "Issues found:\n" +
-    validation.errors.map((e) => `• ${e}`).join("\n") +
-    "\n\nClick Fix diagram to repair it automatically.";
+    "⚠️ I found a few issues with the diagram:\n\n" +
+    validation.errors.map((e) => `   • ${e}`).join("\n") +
+    "\n\n🔧 No worries! Click 'Fix diagram' and I'll repair it for you.";
 
-  return replyWithExplanation(base, diagram, "Explanation");
+  return replyWithExplanation(base, diagram, "Current diagram");
 }
 
 function buildReplyForImage(validation, diagram) {
   if (validation.valid) {
-    return replyWithExplanation("✅ I read your uploaded diagram and it is WAM-compliant.", diagram, "Explanation");
+    const base =
+      "✅ Perfect! I've extracted your diagram and it's valid.\n\n" +
+      "Everything looks good! Click 'Apply to canvas' to visualize it.";
+    return replyWithExplanation(base, diagram, "Here's what I found");
   }
 
   const base =
-    "❌ I read your uploaded diagram and found WAM rule violations.\n\n" +
-    "Issues found:\n" +
-    validation.errors.map((e) => `• ${e}`).join("\n") +
-    "\n\nClick Fix diagram to repair it automatically.";
+    "📷 I've extracted your diagram, but found a few issues:\n\n" +
+    validation.errors.map((e) => `   • ${e}`).join("\n") +
+    "\n\n🔧 No problem! Click 'Fix diagram' and I'll make it valid.";
 
-  return replyWithExplanation(base, diagram, "Explanation");
+  return replyWithExplanation(base, diagram, "What I extracted");
 }
 
 /* -------------------------
@@ -307,12 +333,28 @@ async function chat(messages, context = {}) {
   const needsClarification = Boolean(parsed?.needs_clarification);
   const questions = clampQuestions(parsed?.questions, 2);
 
-  if (needsClarification) {
+  if (needsClarification && questions.length > 0) {
+    // Build a reply with the questions
+    const questionText = questions.map((q, i) => `${q}`).join("\n\n");
+    const hasMultipleQuestions = questions.length > 1 || /\b[123]\.\s/.test(questionText);
+
+    let replyPrompt;
+    if (hasMultipleQuestions) {
+      replyPrompt = "💬 Please answer each question (one answer per line) and I'll continue!";
+    } else {
+      replyPrompt = "💬 Just type your answer and I'll continue!";
+    }
+
+    const replyBase =
+      "🤔 Quick question:\n\n" +
+      questionText +
+      "\n\n" + replyPrompt;
+
     return {
       reply: replyWithExplanation(
-        "I need a bit more info to finalize the diagram. Please answer the quick questions below.",
+        replyBase,
         diagram,
-        "What I understood so far"
+        "What I've understood so far"
       ),
       meta: { provider: "openai", model, needsClarification: true, mode: "diagram" },
       questions,
@@ -325,9 +367,24 @@ async function chat(messages, context = {}) {
   const validation = validateDiagram(diagram);
   const sanityErrors = sanityCheckDiagram(diagram);
 
-  const mergedValidation = sanityErrors.length
-    ? { valid: false, errors: [...(validation.errors || []), ...sanityErrors] }
-    : validation;
+  // Smart deduplication: prefer sanity check messages (they have better guidance)
+  const edgePattern = /\(got ([^)]+)\)/;
+  const sanityEdges = new Set(sanityErrors.map(e => {
+    const match = e.match(edgePattern);
+    return match ? match[1] : null;
+  }).filter(Boolean));
+
+  const filteredValidatorErrors = (validation.errors || []).filter(e => {
+    const match = e.match(edgePattern);
+    return !(match && sanityEdges.has(match[1]));
+  });
+
+  const allErrors = [...filteredValidatorErrors, ...sanityErrors];
+  const uniqErrors = [...new Set(allErrors)];
+
+  const mergedValidation = uniqErrors.length
+    ? { valid: false, errors: uniqErrors }
+    : { valid: true, errors: [] };
 
   return {
     reply: buildReplyFromValidation(mergedValidation, diagram),
@@ -363,6 +420,12 @@ async function imageToDiagram(imageDataUrl, userPrompt = "", context = {}) {
   let diagram = parsed?.diagram ?? { nodes: [], edges: [] };
   let needsClarification = Boolean(parsed?.needs_clarification);
   let questions = clampQuestions(parsed?.questions, 2);
+
+  // DEBUG: Log what the AI extracted from the image
+  console.log("\n=== IMAGE EXTRACTION DEBUG ===");
+  console.log("Nodes detected:", JSON.stringify(diagram.nodes, null, 2));
+  console.log("Edges detected:", JSON.stringify(diagram.edges, null, 2));
+  console.log("==============================\n");
 
   // Second-pass if edges are missing (edge-focused)
   if (!needsClarification && hasEnoughNodes(diagram) && hasNoInteractionEdges(diagram)) {
@@ -418,13 +481,38 @@ async function imageToDiagram(imageDataUrl, userPrompt = "", context = {}) {
   }
 
   const validation = validateDiagram(diagram);
-  const uniqErrors = [...new Set(validation.errors)];
-validation.errors = uniqErrors;
-
   const sanityErrors = sanityCheckDiagram(diagram);
-  const mergedValidation = sanityErrors.length
-    ? { valid: false, errors: [...(validation.errors || []), ...sanityErrors] }
-    : validation;
+
+  // DEBUG: Log validation results
+  console.log("\n=== VALIDATION DEBUG ===");
+  console.log("Validator errors:", JSON.stringify(validation.errors, null, 2));
+  console.log("Sanity errors:", JSON.stringify(sanityErrors, null, 2));
+  console.log("========================\n");
+
+  // Smart deduplication: if sanity check has a better message for the same edge, use that instead
+  // Extract edge patterns like "(got AIService -> ProcessingUnit)" to identify duplicate errors
+  const edgePattern = /\(got ([^)]+)\)/;
+  const sanityEdges = new Set(sanityErrors.map(e => {
+    const match = e.match(edgePattern);
+    return match ? match[1] : null;
+  }).filter(Boolean));
+
+  // Filter validator errors to exclude those where sanity check has a better message
+  const filteredValidatorErrors = (validation.errors || []).filter(e => {
+    const match = e.match(edgePattern);
+    if (match && sanityEdges.has(match[1])) {
+      return false; // Sanity check has a better message for this edge
+    }
+    return true;
+  });
+
+  // Combine: filtered validator errors + all sanity errors
+  const allErrors = [...filteredValidatorErrors, ...sanityErrors];
+  const uniqErrors = [...new Set(allErrors)];
+
+  const mergedValidation = uniqErrors.length
+    ? { valid: false, errors: uniqErrors }
+    : { valid: true, errors: [] };
 
   return {
     reply: buildReplyForImage(mergedValidation, diagram),
@@ -456,9 +544,25 @@ async function repair(userPrompt, diagram, errors) {
   const repaired = parsed?.diagram ?? { nodes: [], edges: [] };
   const validation = validateDiagram(repaired);
   const sanityErrors = sanityCheckDiagram(repaired);
-  const mergedValidation = sanityErrors.length
-    ? { valid: false, errors: [...(validation.errors || []), ...sanityErrors] }
-    : validation;
+
+  // Smart deduplication: prefer sanity check messages (they have better guidance)
+  const edgePattern = /\(got ([^)]+)\)/;
+  const sanityEdges = new Set(sanityErrors.map(e => {
+    const match = e.match(edgePattern);
+    return match ? match[1] : null;
+  }).filter(Boolean));
+
+  const filteredValidatorErrors = (validation.errors || []).filter(e => {
+    const match = e.match(edgePattern);
+    return !(match && sanityEdges.has(match[1]));
+  });
+
+  const allErrors = [...filteredValidatorErrors, ...sanityErrors];
+  const uniqErrors = [...new Set(allErrors)];
+
+  const mergedValidation = uniqErrors.length
+    ? { valid: false, errors: uniqErrors }
+    : { valid: true, errors: [] };
 
   const base = mergedValidation.valid
     ? "✅ I fixed the diagram to satisfy WAM rules."
