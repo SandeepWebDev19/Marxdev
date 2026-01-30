@@ -8,30 +8,25 @@
 
 /* PAGE */
 .authPage {
-  min-height: 100vh;
+  height: 100vh;
+  max-height: 100vh;
   width: 100%;
   display: flex;
   box-sizing: border-box;
-  overflow-x: hidden;
+  overflow: hidden;
 
-  background: radial-gradient(
-        circle at 15% 15%,
-        rgba(140, 91, 255, 0.18),
-        transparent 45%
-      ),
-    radial-gradient(
-        circle at 85% 20%,
-        rgba(108, 77, 255, 0.14),
-        transparent 45%
-      ),
-    radial-gradient(
-        circle at 70% 85%,
-        rgba(200, 160, 255, 0.2),
-        transparent 50%
-      ),
+  background: radial-gradient(circle at 15% 15%,
+      rgba(140, 91, 255, 0.18),
+      transparent 45%),
+    radial-gradient(circle at 85% 20%,
+      rgba(108, 77, 255, 0.14),
+      transparent 45%),
+    radial-gradient(circle at 70% 85%,
+      rgba(200, 160, 255, 0.2),
+      transparent 50%),
     linear-gradient(180deg, #fbfaff 0%, #f3f0ff 100%);
 
- font-family: "Manrope", system-ui, -apple-system, BlinkMacSystemFont,
+  font-family: "Manrope", system-ui, -apple-system, BlinkMacSystemFont,
     "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
@@ -40,7 +35,8 @@
   width: 100%;
   max-width: none;
   margin: 0;
-  min-height: 100vh;
+  height: 100vh;
+  max-height: 100vh;
 
   display: flex;
   background: #ffffff;
@@ -52,13 +48,13 @@
 
 /* LEFT */
 .authPage .left {
-  flex: 0 0 48%; /* slightly wider left */
+  flex: 0 0 48%;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: flex-start;
 
-  padding: 72px 72px;
+  padding: clamp(24px, 4vh, 72px) clamp(32px, 4vw, 72px);
   box-sizing: border-box;
 }
 
@@ -70,16 +66,16 @@
 .authPage .brand {
   color: var(--violet);
   font-weight: 900;
-  font-size: 44px;
+  font-size: clamp(32px, 4vh, 44px);
   letter-spacing: -0.7px;
-  margin: 0 0 18px 0;
+  margin: 0 0 clamp(12px, 1.5vh, 18px) 0;
 }
 
 /* welcome */
 .authPage .welcome {
-  font-size: 15px;
+  font-size: clamp(14px, 1.4vh, 15px);
   color: #555;
-  margin: 0 0 10px 0;
+  margin: 0 0 clamp(8px, 1vh, 10px) 0;
   opacity: 0;
   transform: translateY(8px);
   animation: fadeUp 0.5s ease-out forwards;
@@ -88,10 +84,10 @@
 
 /* title */
 .authPage .title {
-  font-size: 36px;
+  font-size: clamp(28px, 3.5vh, 36px);
   font-weight: 900;
   letter-spacing: -0.7px;
-  margin: 0 0 26px 0;
+  margin: 0 0 clamp(18px, 2.2vh, 26px) 0;
 
   opacity: 0;
   transform: translateY(8px);
@@ -105,7 +101,7 @@
   max-width: 560px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: clamp(12px, 1.4vh, 16px);
 
   opacity: 0;
   transform: translateY(8px);
@@ -122,10 +118,10 @@
 /* inputs */
 .authPage input {
   width: 100%;
-  padding: 14px 16px;
+  padding: clamp(10px, 1.2vh, 14px) clamp(12px, 1.5vw, 16px);
   border-radius: 12px;
   border: 1.5px solid rgba(0, 0, 0, 0.1);
-  font-size: 15px;
+  font-size: clamp(13px, 1.2vh, 15px);
   box-sizing: border-box;
   background: rgba(255, 255, 255, 0.92);
 
@@ -243,12 +239,10 @@
   left: -40%;
   width: 40%;
   height: 180%;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(255, 255, 255, 0.7),
-    transparent
-  );
+  background: linear-gradient(90deg,
+      transparent,
+      rgba(255, 255, 255, 0.7),
+      transparent);
   transform: rotate(12deg);
   animation: shine 2.8s ease-in-out infinite;
 }
@@ -275,24 +269,20 @@
 
 /* RIGHT */
 .authPage .right {
-  flex: 0 0 52%; /* reduce dominance */
+  flex: 0 0 52%;
   display: flex;
   align-items: center;
-
-  /* center-ish but slightly right */
   justify-content: center;
 
-  padding: 26px 26px;
+  padding: clamp(16px, 2vh, 26px);
   box-sizing: border-box;
   position: relative;
   overflow: hidden;
 
-  background: radial-gradient(
-        circle at top left,
-        rgba(255, 255, 255, 0.55) 0,
-        rgba(255, 255, 255, 0.1) 45%,
-        transparent 70%
-      ),
+  background: radial-gradient(circle at top left,
+      rgba(255, 255, 255, 0.55) 0,
+      rgba(255, 255, 255, 0.1) 45%,
+      transparent 70%),
     linear-gradient(135deg, rgba(236, 226, 255, 0.9), rgba(199, 185, 255, 0.75));
 }
 
@@ -323,39 +313,224 @@
 
 /* illustration sizing + positioning */
 .authPage .hero-wrap {
-  width: 100%;
-  max-width: 560px;     /* smaller than before */
+  width: min(90%, 560px);
+  max-height: min(85vh, 600px);
   position: relative;
   z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 
-  /* pull it slightly left to balance the page */
-  transform: translateX(-18px);
-
+  transform: translateX(clamp(-18px, -1vw, 0px));
   animation: floaty 5.5s ease-in-out infinite;
 }
 
 .authPage .hero {
   width: 100%;
   height: auto;
+  max-height: min(85vh, 600px);
   display: block;
   object-fit: contain;
 
-  border-radius: 36px;
+  border-radius: clamp(24px, 3vh, 36px);
 
-  background: var(--glass);
-  border: 1px solid var(--glass-border);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  /* Removed white background - let illustration blend naturally */
+  background: transparent;
+  border: none;
 
-  box-shadow: var(--shadow);
+  /* Subtle shadow for depth */
+  filter: drop-shadow(0 20px 60px rgba(108, 77, 255, 0.25));
 
   transform: translateZ(0);
-  transition: transform 220ms ease, box-shadow 220ms ease;
+  transition: transform 220ms ease, filter 220ms ease;
 }
 
 .authPage .hero:hover {
   transform: translateY(-6px) scale(1.01);
-  box-shadow: 0 30px 95px rgba(70, 40, 220, 0.22);
+  filter: drop-shadow(0 30px 80px rgba(108, 77, 255, 0.35));
+}
+
+/* LAPTOP / SMALLER SCREENS (1024px - 1366px) */
+@media (max-width: 1366px) and (min-width: 901px) {
+  .authPage .left {
+    padding: 48px 48px;
+  }
+
+  .authPage .brand {
+    font-size: 36px;
+    margin: 0 0 14px 0;
+  }
+
+  .authPage .title {
+    font-size: 30px;
+    margin: 0 0 20px 0;
+  }
+
+  .authPage .form {
+    max-width: 480px;
+    gap: 14px;
+  }
+
+  .authPage input {
+    padding: 12px 14px;
+    font-size: 14px;
+  }
+
+  .authPage .right {
+    padding: 20px 20px;
+  }
+
+  .authPage .hero-wrap {
+    max-width: 340px;
+    /* Reduced from 460px */
+  }
+}
+
+/* SMALL LAPTOPS (max 1024px) */
+@media (max-width: 1024px) and (min-width: 901px) {
+  .authPage .left {
+    padding: 36px 36px;
+  }
+
+  .authPage .brand {
+    font-size: 32px;
+    margin: 0 0 12px 0;
+  }
+
+  .authPage .welcome {
+    font-size: 14px;
+    margin: 0 0 8px 0;
+  }
+
+  .authPage .title {
+    font-size: 26px;
+    margin: 0 0 18px 0;
+  }
+
+  .authPage .form {
+    max-width: 420px;
+    gap: 12px;
+  }
+
+  .authPage input {
+    padding: 11px 13px;
+    font-size: 14px;
+  }
+
+  .authPage .login-btn {
+    padding: 10px 32px;
+    font-size: 13px;
+  }
+
+  .authPage .right {
+    padding: 18px 18px;
+  }
+
+  .authPage .hero-wrap {
+    max-width: 280px;
+    /* Reduced from 400px */
+    transform: translateX(-12px);
+  }
+}
+
+/* SHORT SCREENS (Laptop height) */
+@media (max-height: 900px) and (min-width: 901px) {
+  .authPage .left {
+    padding: 32px 40px;
+  }
+
+  .authPage .brand {
+    font-size: 30px;
+    margin: 0 0 10px 0;
+  }
+
+  .authPage .welcome {
+    font-size: 13px;
+    margin: 0 0 6px 0;
+  }
+
+  .authPage .title {
+    font-size: 24px;
+    margin: 0 0 16px 0;
+  }
+
+  .authPage .form {
+    gap: 10px;
+  }
+
+  .authPage input {
+    padding: 10px 12px;
+    font-size: 14px;
+  }
+
+  .authPage .login-btn {
+    padding: 9px 28px;
+    font-size: 13px;
+  }
+
+  .authPage .right {
+    padding: 16px;
+  }
+
+  .authPage .hero-wrap {
+    max-width: 450px;
+    max-height: 75vh;
+  }
+
+  .authPage .hero {
+    max-height: 75vh;
+    object-fit: contain;
+  }
+}
+
+/* VERY SHORT SCREENS (Small laptop height) */
+@media (max-height: 768px) and (min-width: 901px) {
+  .authPage .left {
+    padding: 24px 32px;
+  }
+
+  .authPage .brand {
+    font-size: 26px;
+    margin: 0 0 8px 0;
+  }
+
+  .authPage .welcome {
+    font-size: 12px;
+    margin: 0 0 4px 0;
+  }
+
+  .authPage .title {
+    font-size: 20px;
+    margin: 0 0 12px 0;
+  }
+
+  .authPage .form {
+    gap: 8px;
+  }
+
+  .authPage input {
+    padding: 9px 11px;
+    font-size: 13px;
+  }
+
+  .authPage .login-btn {
+    padding: 8px 24px;
+    font-size: 12px;
+  }
+
+  .authPage .right {
+    padding: 12px;
+  }
+
+  .authPage .hero-wrap {
+    max-width: 380px;
+    max-height: 65vh;
+  }
+
+  .authPage .hero {
+    max-height: 65vh;
+    object-fit: contain;
+  }
 }
 
 /* MOBILE */
@@ -396,9 +571,11 @@
   0% {
     transform: translateY(0px) translateX(-18px);
   }
+
   50% {
     transform: translateY(-10px) translateX(-18px);
   }
+
   100% {
     transform: translateY(0px) translateX(-18px);
   }
@@ -409,6 +586,7 @@
     opacity: 0;
     transform: translateY(14px);
   }
+
   100% {
     opacity: 1;
     transform: translateY(0);
@@ -427,9 +605,11 @@
     transform: translateX(-120%) rotate(12deg);
     opacity: 0;
   }
+
   30% {
     opacity: 0.25;
   }
+
   100% {
     transform: translateX(120%) rotate(12deg);
     opacity: 0;
