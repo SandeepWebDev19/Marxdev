@@ -10,6 +10,8 @@ import {
   type WamEdge,
   type WamNode,
 } from "./chatApi";
+import StructuredMessage from "./StructuredMessage";
+import archiflowIcon from "../../assets/archiflow-icon.png";
 
 type UiRole = "user" | "assistant";
 
@@ -72,6 +74,7 @@ export default function ChatWidget({
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [repairing, setRepairing] = useState(false);
+  const [explaining, setExplaining] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
 
   // ✅ Pending image that is previewed before sending
@@ -278,18 +281,51 @@ export default function ChatWidget({
     }
   }
 
-  const canOfferFix =
-    !!lastAssistantPayload &&
-    lastAssistantPayload.meta?.needsClarification !== true &&
-    lastAssistantPayload.validation?.valid === false;
+  async function onExplainDiagram() {
+    console.log("🔍 Explain button clicked!");
+    console.log("lastAssistantPayload:", lastAssistantPayload);
 
-  const canApplyToCanvas =
-    !!onApplyDiagram &&
-    !!lastAssistantPayload &&
-    lastAssistantPayload.meta?.needsClarification !== true &&
-    lastAssistantPayload.validation?.valid === true &&
-    Array.isArray(lastAssistantPayload.diagram?.nodes) &&
-    Array.isArray(lastAssistantPayload.diagram?.edges);
+    if (!lastAssistantPayload) {
+      console.log("❌ No lastAssistantPayload - returning early");
+      return;
+    }
+
+    const diagram = lastAssistantPayload.diagram ?? { nodes: [], edges: [] };
+
+    console.log("📤 Sending explain request with diagram:", diagram);
+
+    setExplaining(true);
+
+    try {
+      const apiMessages: ChatMessage[] = [
+        { role: "user", content: "Explain this diagram to me" }
+      ];
+
+      const res = await sendChatMessage({
+        messages: apiMessages,
+        context: { lastDiagram: diagram, lastValidation: lastAssistantPayload.validation },
+      });
+
+      console.log("✅ Got response:", res);
+
+      setMessages((prev) => [
+        ...prev,
+        { role: "assistant", content: res.reply ?? "OK", payload: res },
+      ]);
+    } catch (e) {
+      console.error("❌ Error explaining:", e);
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: "assistant",
+          content: "Sorry—couldn't explain the diagram. Please try again.",
+          payload: { error: String(e) },
+        },
+      ]);
+    } finally {
+      setExplaining(false);
+    }
+  }
 
   if (!open) return null;
 
@@ -297,7 +333,10 @@ export default function ChatWidget({
     <div className="chatOverlay" onClick={onClose}>
       <div className="chatPanel" onClick={(e) => e.stopPropagation()}>
         <div className="chatHeader">
-          <div className="chatTitle">Assistant</div>
+          <div className="chatTitle">
+            <img src={archiflowIcon} alt="ArchiFlow" className="chatTitleIcon" />
+            ArchiFlow Assistant
+          </div>
 
           <div className="chatHeaderRight">
             <label className="chatToggle">
@@ -321,61 +360,71 @@ export default function ChatWidget({
         </div>
 
         <div className="chatMessages">
-          {messages.map((m, idx) => (
-            <div key={idx} className={`chatRow ${m.role === "user" ? "right" : "left"}`}>
-              <div className={`bubble ${m.role}`}>
-                {m.attachment?.kind === "image" && (
-                  <div className="chatImageWrap">
-                    <img
-                      className="chatImage"
-                      src={m.attachment.dataUrl}
-                      alt={m.attachment.filename ?? "Uploaded diagram"}
-                      onClick={() => window.open(m.attachment!.dataUrl, "_blank")}
-                      title="Click to open"
+          {messages.map((m, idx) => {
+            const isAssistantWithPayload = m.role === "assistant" && isValidAiPayload(m.payload);
+
+            return (
+              <div key={idx} className={`chatRow ${m.role === "user" ? "right" : "left"}`}>
+                <div className={`bubble ${m.role}`}>
+                  {m.attachment?.kind === "image" && (
+                    <div className="chatImageWrap">
+                      <img
+                        className="chatImage"
+                        src={m.attachment.dataUrl}
+                        alt={m.attachment.filename ?? "Uploaded diagram"}
+                        onClick={() => window.open(m.attachment!.dataUrl, "_blank")}
+                        title="Click to open"
+                      />
+                      {m.attachment.filename && <div className="chatImageCaption">{m.attachment.filename}</div>}
+                    </div>
+                  )}
+
+                  {/* Show structured view for assistant messages with diagram data */}
+                  {/* BUT: if mode is 'explain', always show as plain text */}
+                  {isAssistantWithPayload && (m.payload as AiChatResponse)?.meta?.mode !== 'explain' ? (
+                    <StructuredMessage
+                      payload={m.payload as AiChatResponse}
+                      onFixDiagram={
+                        lastAssistantPayload?.validation?.valid === false
+                          ? () => void onFixDiagram()
+                          : undefined
+                      }
+                      onApplyDiagram={
+                        lastAssistantPayload?.validation?.valid === true &&
+                          (lastAssistantPayload?.diagram?.nodes?.length ?? 0) > 0
+                          ? () => onApplyDiagram(lastDiagram)
+                          : undefined
+                      }
+                      onExplain={() => void onExplainDiagram()}
+                      isFixing={repairing}
                     />
-                    {m.attachment.filename && <div className="chatImageCaption">{m.attachment.filename}</div>}
-                  </div>
-                )}
-
-                {m.content && <div className="chatText">{m.content}</div>}
-                {!m.content && m.attachment?.kind === "image" && (
-                  <div className="chatText chatTextMuted">Uploaded diagram image</div>
-                )}
+                  ) : (
+                    <>
+                      {m.content && (
+                        <div
+                          className="chatText"
+                          dangerouslySetInnerHTML={{
+                            __html: m.content
+                              .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>') // Convert **text** to <strong>
+                              .replace(/\n/g, '<br/>') // Convert newlines to <br/>
+                          }}
+                        />
+                      )}
+                      {!m.content && m.attachment?.kind === "image" && (
+                        <div className="chatText chatTextMuted">Uploaded diagram image</div>
+                      )}
+                    </>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
 
-          {(loading || repairing) && (
+          {(loading || repairing || explaining) && (
             <div className="chatRow left">
               <div className="bubble assistant">
-                {repairing ? "Fixing diagram…" : "Generating the validated diagram…"}
+                {repairing ? "Fixing diagram…" : explaining ? "Generating explanation…" : "Thinking…"}
               </div>
-            </div>
-          )}
-
-          {canOfferFix && (
-            <div className="chatFixRow">
-              <button
-                className="fixBtn"
-                onClick={() => void onFixDiagram()}
-                disabled={repairing || loading}
-                type="button"
-              >
-                Fix diagram to satisfy WAM rules
-              </button>
-            </div>
-          )}
-
-          {canApplyToCanvas && (
-            <div className="chatFixRow">
-              <button
-                type="button"
-                className="fixBtn"
-                onClick={() => onApplyDiagram(lastDiagram)}
-                disabled={!lastDiagram || (lastDiagram.nodes?.length ?? 0) === 0}
-              >
-                Apply diagram to canvas
-              </button>
             </div>
           )}
 
