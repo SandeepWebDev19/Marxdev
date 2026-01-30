@@ -83,6 +83,40 @@ function sanityCheckDiagram(diagram) {
   return errors;
 }
 
+/**
+ * Auto-fix obvious Legacy direction errors
+ * Legacy must be: App/Service -> Data/Process
+ * If we see: Data/Process -> App/Service, flip it
+ */
+function autoFixLegacyDirections(diagram) {
+  const nodes = Array.isArray(diagram?.nodes) ? diagram.nodes : [];
+  const edges = Array.isArray(diagram?.edges) ? diagram.edges : [];
+
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+
+  const isAppOrService = (t) =>
+    t === "Application" || t === "AIApplication" || t === "Service" || t === "AIService";
+  const isDataOrProcess = (t) =>
+    t === "DataProvider" || t === "Dataset" || t === "ProcessingUnit" || t === "AIProcess";
+
+  const fixedEdges = edges.map((e) => {
+    if (e.type !== "Legacy") return e;
+
+    const from = byId.get(e.from);
+    const to = byId.get(e.to);
+    if (!from || !to) return e;
+
+    // If Legacy goes from Data/Process TO App/Service, flip it
+    if (isDataOrProcess(from.type) && isAppOrService(to.type)) {
+      return { ...e, from: e.to, to: e.from };
+    }
+
+    return e;
+  });
+
+  return { ...diagram, edges: fixedEdges };
+}
+
 /* -------------------------
    Human-friendly explanation (NO markdown)
    - NO node names (only types)
@@ -272,12 +306,25 @@ function buildReplyFromValidation(validation, diagram) {
     );
   }
 
+  const humanizedErrors = (validation.errors || []).map(humanizeError);
   const base =
     "⚠️ I found a few issues with the diagram:\n\n" +
-    validation.errors.map((e) => `   • ${e}`).join("\n") +
+    humanizedErrors.map((e) => `   • ${e}`).join("\n") +
     "\n\n🔧 No worries! Click 'Fix diagram' and I'll repair it for you.";
 
   return replyWithExplanation(base, diagram, "Current diagram");
+}
+
+/**
+ * Convert technical error messages to user-friendly ones
+ * Remove technical details in parentheses like "(got Invocation: Service -> IdentityProvider)"
+ */
+function humanizeError(error) {
+  // Remove everything in parentheses at the end
+  const cleaned = error.replace(/\s*\(got [^)]+\)\s*\.?$/, "");
+
+  // If the cleaned message ends with a period, keep it; otherwise add one
+  return cleaned.endsWith(".") ? cleaned : cleaned + ".";
 }
 
 function buildReplyForImage(validation, diagram) {
@@ -288,9 +335,10 @@ function buildReplyForImage(validation, diagram) {
     return replyWithExplanation(base, diagram, "Here's what I found");
   }
 
+  const humanizedErrors = (validation.errors || []).map(humanizeError);
   const base =
     "📷 I've extracted your diagram, but found a few issues:\n\n" +
-    validation.errors.map((e) => `   • ${e}`).join("\n") +
+    humanizedErrors.map((e) => `   • ${e}`).join("\n") +
     "\n\n🔧 No problem! Click 'Fix diagram' and I'll make it valid.";
 
   return replyWithExplanation(base, diagram, "What I extracted");
@@ -309,8 +357,20 @@ async function chat(messages, context = {}) {
   const looksLikeExplain =
     typeof lastUser === "string" && /\b(explain|why|what|how|clarify|describe)\b/i.test(lastUser);
 
+  // If asking for explanation WITH a previous diagram, explain it
   if (hasLastDiagram && looksLikeExplain) {
     return explain(lastUser, context.lastDiagram, context.lastValidation);
+  }
+
+  // If asking for explanation WITHOUT a diagram (standalone), return helpful message
+  if (!hasLastDiagram && looksLikeExplain && !/\b(create|build|make|generate|draw)\b/i.test(lastUser)) {
+    return {
+      reply: "💡 I'd be happy to explain a diagram! Please either:\n\n1. Upload a diagram image, or\n2. Ask me to create a diagram first (e.g., 'Create a diagram with an app and database')\n\nThen I can explain it to you!",
+      meta: { provider: "openai", mode: "explanation-only", explanationOnly: true },
+      questions: [],
+      diagram: { nodes: [], edges: [] },
+      validation: { valid: true, errors: [] },
+    };
   }
 
   const { text, model } = await openaiProvider.generateDiagram(messages);
@@ -589,14 +649,23 @@ async function explain(question, lastDiagram, lastValidation) {
   const safeValidation =
     lastValidation && typeof lastValidation === "object" ? lastValidation : { valid: true, errors: [] };
 
+  console.log("\n=== EXPLAIN CALLED ===");
+  console.log("Question:", q);
+  console.log("Diagram nodes:", safeDiagram.nodes?.length || 0);
+  console.log("======================\n");
+
   const { text, model } = await openaiProvider.explainDiagram(q, safeDiagram);
+
+  console.log("\n=== EXPLAIN RESPONSE ===");
+  console.log("Text length:", text?.length || 0);
+  console.log("First 100 chars:", text?.substring(0, 100));
+  console.log("========================\n");
 
   return {
     reply: text || replyWithExplanation("Here’s the diagram explanation:", safeDiagram, "Explanation"),
     meta: { provider: "openai", model, mode: "explain", needsClarification: false },
     questions: [],
-    diagram: safeDiagram,
-    validation: safeValidation,
+    // Don't include diagram/validation to render as plain text
   };
 }
 

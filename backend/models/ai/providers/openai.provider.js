@@ -171,6 +171,17 @@ SPECIAL ATTENTION - DATA/PROCESS NODE PAIRS:
 - They are often horizontal lines between side-by-side nodes
 - Example: [Dataset] ——— [AI Process] ← This IS an edge! Output it!
 
+ULTRA-CRITICAL - DATASET/DATAPROVIDER TO APPLICATION EDGES:
+*** Dataset/DataProvider can connect to AIApplication/Application ***
+- Look for lines with BRACKETS or CORNERS: Dataset ⌐ ¬ AIApplication
+- Look for plain horizontal lines: Dataset ——— AIApplication  
+- Look for lines with right-angle bends connecting them
+- If Dataset and AIApplication are in the same realm with ANY visual connector → OUTPUT that edge!
+- Example visual patterns that ARE edges:
+  [Dataset] ⌐¬ [AIApplication]  ← Legacy edge
+  [Dataset] —— [AIApplication]  ← Legacy edge
+  [DataProvider] ⌐¬ [Application] ← Legacy edge
+
 EDGE DETECTION VERIFICATION (count before outputting):
 - Count total non-Realm nodes: _____
 - Count total lines/arrows visible (excluding Contains): _____
@@ -178,10 +189,12 @@ EDGE DETECTION VERIFICATION (count before outputting):
 - These last two numbers should match!
 
 COMMON MISTAKES TO AVOID:
-- DO NOT assume "Dataset and AIProcess don't connect"
+- DO NOT assume "Dataset and AIApplication don't connect" - THEY CAN!
 - DO NOT skip edges within the same realm
 - DO NOT skip short or thin lines
 - DO NOT skip horizontal lines between side-by-side nodes
+- DO NOT skip bracket/corner connectors (⌐ ¬ shapes)
+- DO NOT skip lines just because they have bends or corners
 
 
 MULTI-REALM DETECTION (CRITICAL - SCAN ENTIRE IMAGE):
@@ -242,11 +255,27 @@ GAPPED + NON-GAPPED CONNECTORS (IMPORTANT):
 CONNECTOR TYPE RULES (DIAGRAM SEMANTICS):
 1) If the connector has an ARROWHEAD → output Invocation.
    - Direction is from tail/source toward arrowhead/target.
+   - IMPORTANT: An arrowhead is a FILLED or OUTLINED triangle/arrow shape (→ or ▶)
+   
 2) If the connector is a plain LINE with NO ARROWHEADS → output Legacy.
-   - For direction, use context: App/Service is usually source, Data nodes are usually target.
+   - This includes: straight lines, lines with bends, bracket shapes (⌐ ¬), corner connectors
+   - For direction, use context: App/Service is usually source, Data/Process nodes are usually target.
+
+CRITICAL - BRACKET/CORNER CONNECTORS ARE LEGACY:
+*** Lines with right-angle bends or bracket shapes (⌐ ¬) are Legacy, NOT Invocation ***
+- If you see: [Application] ⌐¬ [ProcessUnit] → This is Legacy (not Invocation)
+- If you see: [Dataset] ⌐¬ [AIApplication] → This is Legacy (not Invocation)
+- Bracket connectors have NO arrowheads, so they are plain lines = Legacy
+
+DIRECTION FOR BRACKET/CORNER CONNECTORS:
+- If the bracket line has an ARROWHEAD at one end → that end is the TARGET ("to")
+- Example: ProcessUnit ⌐¬→ Application (arrow at Application) = Legacy: ProcessUnit -> Application
+- Example: Application ←⌐¬ ProcessUnit (arrow at Application) = Legacy: ProcessUnit -> Application
+- If NO arrowhead → use visual flow (usually left-to-right or top-to-bottom)
 
 ARROWHEAD POLICY:
 - Do NOT guess arrowheads. If you cannot clearly see an arrowhead, treat as Legacy.
+- Bracket/corner shapes (⌐ ¬) are NOT arrowheads - they are just bent lines.
 - Let the validator catch any WAM violations - do not auto-correct.
 
 
