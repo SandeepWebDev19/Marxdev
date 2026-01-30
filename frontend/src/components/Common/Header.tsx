@@ -1,5 +1,6 @@
 import React from "react";
 import "./Header.css";
+import archiflowIcon from "../../assets/archiflow-icon.png";
 
 type HeaderProps = {
   onChatClick: () => void;
@@ -10,6 +11,7 @@ const Header: React.FC<HeaderProps> = ({ onChatClick, onValidationClick }) => {
   return (
     <header className="header">
       <div className="header-left">
+        <img src={archiflowIcon} alt="ArchiFlow" className="header-logo" />
         <span className="logo-text">ArchiFlow</span>
       </div>
 
