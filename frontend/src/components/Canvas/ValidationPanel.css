@@ -1,0 +1,151 @@
+.valOverlay {
+  position: absolute;
+  top: 64px; /* header height */
+  right: 0;
+  bottom: 0;
+  width: 420px;
+  background: rgba(255, 255, 255, 0.96);
+  border-left: 1px solid #e5e7eb;
+  box-shadow: -12px 0 24px rgba(0, 0, 0, 0.06);
+  z-index: 50;
+  display: flex;
+}
+
+.valPanel {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.valHeader {
+  padding: 16px 16px 12px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.valTitle {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.valSubtitle {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.valClose {
+  border: 1px solid #e5e7eb;
+  background: white;
+  border-radius: 10px;
+  width: 36px;
+  height: 36px;
+  cursor: pointer;
+}
+
+.valBody {
+  padding: 14px 16px;
+  overflow: auto;
+  flex: 1;
+}
+
+.valEmpty,
+.valLoading {
+  color: #6b7280;
+  font-size: 14px;
+}
+
+.valSuccess {
+  display: flex;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #d1fae5;
+  background: #ecfdf5;
+  border-radius: 14px;
+}
+
+.valSuccessIcon {
+  font-size: 18px;
+}
+
+.valSuccessTitle {
+  font-weight: 700;
+}
+
+.valSuccessText {
+  font-size: 13px;
+  color: #065f46;
+  margin-top: 2px;
+}
+
+.valList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.valCard {
+  border: 1px solid #e5e7eb;
+  background: white;
+  border-radius: 14px;
+  padding: 12px;
+}
+
+.valCardTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.valBadge {
+  font-size: 12px;
+  font-weight: 700;
+  color: white;
+  background: #ef4444;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.valIndex {
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.valMsg {
+  font-size: 13px;
+  line-height: 1.35;
+  color: #111827;
+}
+
+.valFixTitle {
+  margin-top: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #4f46e5;
+}
+
+.valFix {
+  margin-top: 4px;
+  font-size: 13px;
+  color: #374151;
+}
+
+.valFooter {
+  border-top: 1px solid #e5e7eb;
+  padding: 12px 16px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.valFooterBtn {
+  background: #4f46e5;
+  color: white;
+  border: none;
+  border-radius: 12px;
+  padding: 10px 14px;
+  cursor: pointer;
+}
