@@ -1,4 +1,3 @@
-import React from "react";
 import { MousePointer2, Hand, Undo2, Redo2, Trash2 } from "lucide-react";
 import "./CanvasToolbar.css";
 

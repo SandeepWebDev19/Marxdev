@@ -109,7 +109,6 @@ function defaultPropsFor(wamType: WamElementType): Record<string, any> {
         outputs: "",
         dataset: "",
         biasConsiderations: "",
-
         dataSensitivity: "medium",
       };
     case "application":
@@ -124,7 +123,6 @@ function defaultPropsFor(wamType: WamElementType): Record<string, any> {
         inputs: "",
         outputs: "",
         modelName: "",
-
         dataSensitivity: "medium",
         humanInTheLoop: false,
       };
@@ -179,7 +177,7 @@ function makeEdge(
   target: string,
   sourceHandle?: string | null,
   targetHandle?: string | null,
-  _offset?: number, // keep param so call sites don’t change
+  _offset?: number, // keep param so call sites don't change
   idOverride?: string,
 ): Edge {
   const isTrust = linkType === "trust";
@@ -656,7 +654,7 @@ function mapAiDiagramToCanvas(diagram: AiDiagram): {
       position,
 
       parentNode: parent && !isRealm ? parent : undefined,
-      extent: parent && !isRealm ? "parent" : undefined,
+      extent: parent && !isRealm ? ("parent" as const) : undefined,
 
       data: {
         label,
@@ -736,6 +734,56 @@ function mapAiDiagramToCanvas(diagram: AiDiagram): {
   return { nodes, edges };
 }
 
+/** Find realm under an absolute position (absolute = flow coords) */
+function getRealmAtPosition(
+  absPos: { x: number; y: number },
+  nodes: Node[],
+): { id: string; x: number; y: number; w: number; h: number } | null {
+  const realms = nodes
+    .filter(
+      (n) => n?.type === "wam" && (n as any)?.data?.wamType === "securityRealm",
+    )
+    .map((r) => {
+      const w = ((r.style as any)?.width ?? 720) as number;
+      const h = ((r.style as any)?.height ?? 420) as number;
+      return { id: r.id, x: r.position.x, y: r.position.y, w, h };
+    });
+
+  // top-most first
+  for (let i = realms.length - 1; i >= 0; i--) {
+    const r = realms[i];
+    const inside =
+      absPos.x >= r.x &&
+      absPos.x <= r.x + r.w &&
+      absPos.y >= r.y &&
+      absPos.y <= r.y + r.h;
+    if (inside) return r;
+  }
+  return null;
+}
+
+/** Convert a node's relative position into absolute flow coords */
+function absPosOf(node: Node, all: Node[]): { x: number; y: number } {
+  if (!node.parentNode) return { x: node.position.x, y: node.position.y };
+  const parent = all.find((n) => n.id === node.parentNode);
+  if (!parent) return { x: node.position.x, y: node.position.y };
+  return {
+    x: parent.position.x + node.position.x,
+    y: parent.position.y + node.position.y,
+  };
+}
+
+function sortParentsBeforeChildren(list: Node[]): Node[] {
+  const next = [...list];
+  next.sort((a, b) => {
+    const aIsChild = !!(a as any).parentNode;
+    const bIsChild = !!(b as any).parentNode;
+    if (aIsChild === bIsChild) return 0;
+    return aIsChild ? 1 : -1;
+  });
+  return next;
+}
+
 function CanvasInner({
   activeLinkTool = "legacy",
   onActivateLinkTool,
@@ -786,7 +834,38 @@ function CanvasInner({
 
   const onDelete = useCallback(() => {
     takeSnapshot();
-    setNodes((nds) => nds.filter((n) => !n.selected));
+    setNodes((nds) => {
+      // Find IDs of selected nodes (nodes being deleted)
+      const deletingIds = new Set(
+        nds.filter((n) => n.selected).map((n) => n.id),
+      );
+
+      // Process nodes: detach children whose parent is being deleted
+      const processed = nds.map((n) => {
+        // If this node has a parent that is being deleted, detach it
+        if (n.parentNode && deletingIds.has(n.parentNode)) {
+          // Find the parent to compute absolute position
+          const parent = nds.find((p) => p.id === n.parentNode);
+          const absPos = parent
+            ? {
+                x: parent.position.x + n.position.x,
+                y: parent.position.y + n.position.y,
+              }
+            : n.position;
+
+          return {
+            ...n,
+            parentNode: undefined,
+            extent: undefined,
+            position: absPos,
+          };
+        }
+        return n;
+      });
+
+      // Now filter out the selected nodes
+      return processed.filter((n) => !n.selected);
+    });
     setEdges((eds) => eds.filter((e) => !e.selected));
   }, [takeSnapshot, setNodes, setEdges]);
 
@@ -794,7 +873,7 @@ function CanvasInner({
     onModelChange?.({ nodes, edges });
   }, [nodes, edges, onModelChange]);
 
-  const nodeTypes = useMemo(() => ({ wam: WamNode }), []);
+  const nodeTypesInner = useMemo(() => ({ wam: WamNode }), []);
 
   useEffect(() => {
     if (!externalDiagram) return;
@@ -852,7 +931,7 @@ function CanvasInner({
         );
       });
     },
-    [activeLinkTool, setEdges],
+    [activeLinkTool, setEdges, takeSnapshot],
   );
 
   const onDragOver = useCallback((event: React.DragEvent) => {
@@ -893,37 +972,97 @@ function CanvasInner({
         return;
       }
 
-      const position = screenToFlowPosition({
+      const positionAbs = screenToFlowPosition({
         x: event.clientX - bounds.left,
         y: event.clientY - bounds.top,
       });
 
       const label = event.dataTransfer.getData("wam/label") || wamType;
 
-      const newNode: Node<WamNodeData> = {
-        id: `node_${crypto.randomUUID()}`,
-        type: "wam",
-        position,
-        data: {
-          label,
-          wamType,
-          rotation: 0,
-          description: "",
-          props: defaultPropsFor(wamType),
-        },
-        style:
-          wamType === "securityRealm"
-            ? { width: 500, height: 320 } // Realms are larger
-            : { width: 100, height: 80 }, // Default compact size
-        // Security realms should be behind other nodes
-        zIndex: wamType === "securityRealm" ? -1 : 0,
-        className: wamType === "securityRealm" ? "wam-realm" : undefined,
-        connectable: true,
-      };
+      setNodes((nds) => {
+        const isRealm = wamType === "securityRealm";
+        const realmStyle = isRealm
+          ? { width: 500, height: 320 }
+          : { width: 100, height: 80 };
 
-      setNodes((nds) => nds.concat(newNode));
+        const hitRealm = !isRealm ? getRealmAtPosition(positionAbs, nds) : null;
+        const relPos = hitRealm
+          ? { x: positionAbs.x - hitRealm.x, y: positionAbs.y - hitRealm.y }
+          : positionAbs;
+
+        const newNode: Node<WamNodeData> = {
+          id: `node_${crypto.randomUUID()}`,
+          type: "wam",
+          position: relPos,
+          parentNode: hitRealm ? hitRealm.id : undefined,
+          extent: hitRealm ? ("parent" as const) : undefined,
+          style: realmStyle,
+          zIndex: isRealm ? -1 : 0,
+          className: isRealm ? "wam-realm" : undefined,
+          data: {
+            label,
+            wamType,
+            rotation: 0,
+            description: "",
+            props: defaultPropsFor(wamType),
+          },
+          connectable: true,
+        };
+
+        return sortParentsBeforeChildren(nds.concat(newNode));
+      });
     },
     [onActivateLinkTool, screenToFlowPosition, setNodes, setEdges],
+  );
+
+  /**
+   * FIX containment state when user DRAGS a node into/out of a realm.
+   * This is what stops the "must be contained" error after you move elements.
+   */
+  const onNodeDragStop = useCallback(
+    (_evt: any, node: Node) => {
+      const nAny = node as any;
+      if (nAny?.data?.wamType === "securityRealm") return;
+
+      setNodes((nds) => {
+        const current = nds.find((x) => x.id === node.id);
+        if (!current) return nds;
+
+        const abs = absPosOf(current, nds);
+        const hit = getRealmAtPosition(abs, nds);
+
+        // dropped inside realm => set parent + make position relative
+        if (hit) {
+          const rel = { x: abs.x - hit.x, y: abs.y - hit.y };
+
+          const updated = nds.map((x) => {
+            if (x.id !== node.id) return x;
+            return {
+              ...x,
+              parentNode: hit.id,
+              extent: "parent" as const,
+              position: rel,
+            };
+          });
+
+          return sortParentsBeforeChildren(updated as Node[]);
+        }
+
+        // dropped outside => remove parent + make absolute
+        const updated = nds.map((x) => {
+          if (x.id !== node.id) return x;
+          return {
+            ...x,
+            parentNode: undefined,
+            extent: undefined,
+            position: abs,
+          };
+        });
+
+        return sortParentsBeforeChildren(updated as Node[]);
+      });
+    },
+    [setNodes],
   );
 
   const startRelationFromNode = useCallback(
@@ -1108,11 +1247,12 @@ function CanvasInner({
       <ReactFlow
         nodes={nodesWithUi}
         edges={edges}
-        nodeTypes={nodeTypes}
+        nodeTypes={nodeTypesInner}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}
         onNodeClick={onNodeClick}
+        onNodeDragStop={onNodeDragStop}
         onEdgeClick={onEdgeClick}
         onPaneClick={onPaneClick}
         onDrop={onDrop}

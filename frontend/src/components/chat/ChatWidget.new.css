@@ -1,0 +1,194 @@
+/* Collapsible Section Styles */
+.collapsibleSection {
+    margin: 12px 0;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: #fff;
+    overflow: hidden;
+}
+
+.collapsibleHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.15s ease;
+}
+
+.collapsibleHeader:hover {
+    background: rgba(0, 0, 0, 0.02);
+}
+
+.collapsibleHeaderLeft {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+}
+
+.collapsibleIcon {
+    font-size: 16px;
+    line-height: 1;
+}
+
+.collapsibleTitle {
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--text);
+}
+
+.collapsibleBadge {
+    background: rgba(239, 68, 68, 0.1);
+    color: #dc2626;
+    padding: 2px 8px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.collapsibleBadge.success {
+    background: rgba(34, 197, 94, 0.1);
+    color: #16a34a;
+}
+
+.collapsibleChevron {
+    font-size: 14px;
+    transition: transform 0.2s ease;
+    color: var(--muted);
+}
+
+.collapsibleChevron.open {
+    transform: rotate(180deg);
+}
+
+.collapsibleContent {
+    padding: 0 14px 14px 14px;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.ruleItem {
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.ruleItem:last-child {
+    border-bottom: none;
+}
+
+.ruleLabel {
+    font-weight: 600;
+    color: var(--muted);
+    font-size: 12px;
+    margin-bottom: 4px;
+}
+
+.ruleText {
+    color: var(--text);
+}
+
+/* Diagram Summary Card */
+.diagramSummary {
+    margin: 12px 0;
+    padding: 12px;
+    background: #f8f9fa;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+.summaryRow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 6px 0;
+    font-size: 13px;
+}
+
+.summaryIcon {
+    font-size: 14px;
+}
+
+.summaryText {
+    color: var(--text);
+}
+
+/* Action Buttons */
+.actionButtons {
+    display: flex;
+    gap: 10px;
+    margin: 12px 0;
+}
+
+.actionBtn {
+    flex: 1;
+    padding: 12px 16px;
+    border-radius: 12px;
+    border: none;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.actionBtn.primary {
+    background: var(--brand);
+    color: white;
+    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+}
+
+.actionBtn.primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(79, 70, 229, 0.3);
+}
+
+.actionBtn.secondary {
+    background: white;
+    color: var(--text);
+    border: 1px solid var(--border);
+}
+
+.actionBtn.secondary:hover {
+    background: rgba(0, 0, 0, 0.02);
+}
+
+.actionBtn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none !important;
+}
+
+/* Warning Banner */
+.warningBanner {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px;
+    background: #fef3c7;
+    border: 1px solid #fbbf24;
+    border-radius: 12px;
+    margin: 12px 0;
+}
+
+.warningIcon {
+    font-size: 18px;
+    color: #f59e0b;
+    flex-shrink: 0;
+}
+
+.warningContent {
+    flex: 1;
+}
+
+.warningTitle {
+    font-weight: 700;
+    font-size: 14px;
+    color: #92400e;
+    margin-bottom: 4px;
+}
+
+.warningText {
+    font-size: 13px;
+    color: #78350f;
+}

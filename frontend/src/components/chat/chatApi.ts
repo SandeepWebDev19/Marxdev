@@ -1,5 +1,4 @@
 // frontend/src/components/chat/chatApi.ts
-// API functions for chat interactions
 
 export type WamNode = { id: string; type: string; name?: string };
 export type WamEdge = { type: string; from: string; to: string };
@@ -58,6 +57,28 @@ export async function repairDiagram(payload: {
   if (!res.ok) {
     const text = await res.text();
     throw new Error(`Repair API failed (${res.status}): ${text}`);
+  }
+
+  return res.json();
+}
+
+export async function sendImageToDiagram(payload: {
+  imageDataUrl: string;
+  userPrompt?: string;
+  context?: {
+    lastDiagram?: { nodes: WamNode[]; edges: WamEdge[] };
+    lastValidation?: { valid: boolean; errors: string[] };
+  };
+}): Promise<AiChatResponse> {
+  const res = await fetch(`${API_BASE}/api/ai/image`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`Image API failed (${res.status}): ${text}`);
   }
 
   return res.json();
