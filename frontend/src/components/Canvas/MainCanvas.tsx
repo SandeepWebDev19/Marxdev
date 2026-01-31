@@ -834,7 +834,38 @@ function CanvasInner({
 
   const onDelete = useCallback(() => {
     takeSnapshot();
-    setNodes((nds) => nds.filter((n) => !n.selected));
+    setNodes((nds) => {
+      // Find IDs of selected nodes (nodes being deleted)
+      const deletingIds = new Set(
+        nds.filter((n) => n.selected).map((n) => n.id),
+      );
+
+      // Process nodes: detach children whose parent is being deleted
+      const processed = nds.map((n) => {
+        // If this node has a parent that is being deleted, detach it
+        if (n.parentNode && deletingIds.has(n.parentNode)) {
+          // Find the parent to compute absolute position
+          const parent = nds.find((p) => p.id === n.parentNode);
+          const absPos = parent
+            ? {
+                x: parent.position.x + n.position.x,
+                y: parent.position.y + n.position.y,
+              }
+            : n.position;
+
+          return {
+            ...n,
+            parentNode: undefined,
+            extent: undefined,
+            position: absPos,
+          };
+        }
+        return n;
+      });
+
+      // Now filter out the selected nodes
+      return processed.filter((n) => !n.selected);
+    });
     setEdges((eds) => eds.filter((e) => !e.selected));
   }, [takeSnapshot, setNodes, setEdges]);
 
