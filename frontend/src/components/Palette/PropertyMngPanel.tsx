@@ -535,19 +535,19 @@ function ElementTab({ selected }: { selected: SelectedItem | null }) {
   );
 }
 
+// Diagram Tab Component - UPDATED: Save button now exports JSON
 function DiagramTab({ notify, model }: { notify: NotifyFn; model: ModelSnapshot }) {
   const [diagramName, setDiagramName] = useState("");
   const [diagramType, setDiagramType] = useState("Architecture Diagram");
   const [layout, setLayout] = useState("Hierarchical");
 
-  const handleSaveImage = () => {
+  const handleSaveJSON = () => {
     try {
+      const exportData = buildExportJSON(model);
       const timestamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, -5);
       const filename = `diagram-${timestamp}.json`;
       
-      const exportData = buildExportJSON(model);
       const dataStr = JSON.stringify(exportData, null, 2);
-      
       downloadText(filename, dataStr, "application/json");
       notify(`Diagram saved as ${filename}`, "success");
     } catch (error) {
@@ -618,7 +618,6 @@ function DiagramTab({ notify, model }: { notify: NotifyFn; model: ModelSnapshot 
           onClick={() => {
             notify(
               `Applied: Name=${diagramName || "(empty)"} | Type=${diagramType} | Layout=${layout}`,
-              `Applied: Name=${diagramName || "(empty)"} | Type=${diagramType} | Layout=${layout}`,
               "success",
             );
           }}
@@ -629,13 +628,12 @@ function DiagramTab({ notify, model }: { notify: NotifyFn; model: ModelSnapshot 
       </div>
 
       <button
-        onClick={handleSaveImage}
+        onClick={handleSaveJSON}
         className="ppBtn primary ppSaveImageBtn"
         style={{ width: "100%", marginTop: "12px" }}
       >
         💾 Save JSON
       </button>
-      
     </div>
   );
 }
@@ -832,7 +830,6 @@ function ExportTab({
 }
 
 // Main Component - UPDATED: Removed close button, panel is now static and always visible
-// Main Component - UPDATED: Removed close button, panel is now static and always visible
 export default function PropertyMngPanel({
   selected,
   model,
@@ -885,7 +882,6 @@ export default function PropertyMngPanel({
         </div>
 
         {activeTab === "element" && <ElementTab selected={selected} />}
-        {activeTab === "diagram" && <DiagramTab notify={notify} model={model} />}
         {activeTab === "diagram" && <DiagramTab notify={notify} model={model} />}
         {activeTab === "export" && <ExportTab model={model} notify={notify} />}
       </div>
