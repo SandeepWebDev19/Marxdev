@@ -82,22 +82,78 @@ function buildExportJSON(model: ModelSnapshot): Record<string, any> {
     exportedAt: new Date().toISOString(),
     nodes: model.nodes
       .filter((n) => n?.type === "wam")
-      .map((n) => ({
-        id: n.id,
-        type: n.data?.wamType ?? "unknown",
-        label: n.data?.label ?? "",
-        description: n.data?.description ?? "",
-        props: n.data?.props ?? {},
-        position: n.position,
-      })),
-    edges: model.edges.map((e) => ({
-      id: e.id,
-      type: e.data?.linkType ?? "link",
-      from: e.source,
-      to: e.target,
-      description: e.data?.description ?? "",
-      props: e.data?.props ?? {},
-    })),
+      .map((n) => {
+        const nodeData = n.data ?? {};
+        const props = nodeData.props ?? {};
+        
+        // Build comprehensive node info
+        const nodeInfo: any = {
+          id: n.id,
+          type: nodeData.wamType ?? "unknown",
+          label: nodeData.label ?? "",
+          description: nodeData.description ?? "",
+          position: n.position,
+          properties: {
+            // Common properties
+            ...props,
+          },
+        };
+
+        // Add AI/Dataset specific properties if present
+        if (["aiService", "aiApplication", "aiProcess", "dataset"].includes(nodeData.wamType ?? "")) {
+          nodeInfo.properties = {
+            ...nodeInfo.properties,
+            inputs: props.inputs ?? "",
+            outputs: props.outputs ?? "",
+            dataset: props.dataset ?? "",
+            modelName: props.modelName ?? "",
+            functionality: props.functionality ?? "",
+            biasConsiderations: props.biasConsiderations ?? "",
+          };
+        }
+
+        // Add service/endpoint properties if present
+        if (["service", "aiService"].includes(nodeData.wamType ?? "")) {
+          nodeInfo.properties = {
+            ...nodeInfo.properties,
+            endpoint: props.endpoint ?? "",
+            protocol: props.protocol ?? "HTTPS",
+          };
+        }
+
+        return nodeInfo;
+      }),
+    edges: model.edges.map((e) => {
+      const edgeData = e.data ?? {};
+      const props = edgeData.props ?? {};
+      
+      // Find source and target node labels for reference
+      const sourceNode = model.nodes.find((n) => n.id === e.source);
+      const targetNode = model.nodes.find((n) => n.id === e.target);
+
+      const edgeInfo: any = {
+        id: e.id,
+        type: edgeData.linkType ?? "link",
+        from: e.source,
+        fromLabel: sourceNode?.data?.label ?? "",
+        to: e.target,
+        toLabel: targetNode?.data?.label ?? "",
+        description: edgeData.description ?? "",
+        properties: {
+          ...props,
+        },
+      };
+
+      // Add invocation-specific properties
+      if (edgeData.linkType === "invocation") {
+        edgeInfo.properties = {
+          ...edgeInfo.properties,
+          protocol: props.protocol ?? "HTTPS",
+        };
+      }
+
+      return edgeInfo;
+    }),
   };
 }
 
@@ -562,6 +618,7 @@ function DiagramTab({ notify, model }: { notify: NotifyFn; model: ModelSnapshot 
           onClick={() => {
             notify(
               `Applied: Name=${diagramName || "(empty)"} | Type=${diagramType} | Layout=${layout}`,
+              `Applied: Name=${diagramName || "(empty)"} | Type=${diagramType} | Layout=${layout}`,
               "success",
             );
           }}
@@ -740,7 +797,7 @@ function ExportTab({
           type="text"
           placeholder="Enter filename"
           value={filename}
-          onChange={(e) => setFilename(e.target.value || "diagram")}
+          onChange={(e) => setFilename(e.target.value)}
           className="ppInput"
         />
       </div>
@@ -774,6 +831,7 @@ function ExportTab({
   );
 }
 
+// Main Component - UPDATED: Removed close button, panel is now static and always visible
 // Main Component - UPDATED: Removed close button, panel is now static and always visible
 export default function PropertyMngPanel({
   selected,
@@ -827,6 +885,7 @@ export default function PropertyMngPanel({
         </div>
 
         {activeTab === "element" && <ElementTab selected={selected} />}
+        {activeTab === "diagram" && <DiagramTab notify={notify} model={model} />}
         {activeTab === "diagram" && <DiagramTab notify={notify} model={model} />}
         {activeTab === "export" && <ExportTab model={model} notify={notify} />}
       </div>
