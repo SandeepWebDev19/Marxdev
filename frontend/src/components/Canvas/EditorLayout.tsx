@@ -1,14 +1,147 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import WamPalette from "../Palette/WamPalette";
-import MainCanvas, { type LinkTool, type SelectedItem } from "./MainCanvas";
+import MainCanvas, { type LinkTool, type SelectedItem, type AiDiagram } from "./MainCanvas";
 import PropertiesPanel from "../Palette/PropertyMngPanel";
+import ValidationPanel, { type ValidationResult } from "./ValidationPanel";
 import "./EditorLayout.css";
 
-export default function EditorLayout() {
-  const [activeLinkTool, setActiveLinkTool] = useState<LinkTool>("legacy");
+type EditorLayoutProps = {
+  externalDiagram: AiDiagram | null;
+  validateNonce: number; // increments ONLY when header button clicked
+};
 
+type ReactFlowModel = { nodes: any[]; edges: any[] };
+
+function toBackendNodeType(wamType: string): string {
+  switch (wamType) {
+    case "securityRealm":
+      return "Realm";
+    case "application":
+      return "Application";
+    case "service":
+      return "Service";
+    case "identityProvider":
+      return "IdentityProvider";
+    case "dataProvider":
+      return "DataProvider";
+    case "processUnit":
+      return "ProcessingUnit";
+    case "aiApplication":
+      return "AIApplication";
+    case "aiService":
+      return "AIService";
+    case "aiProcess":
+      return "AIProcess";
+    case "dataset":
+      return "Dataset";
+    default:
+      return "Application";
+  }
+}
+
+function toBackendEdgeType(linkType: string): string {
+  switch (linkType) {
+    case "invocation":
+      return "Invocation";
+    case "trust":
+      return "Trust";
+    case "legacy":
+    default:
+      return "Legacy";
+  }
+}
+
+function toWamPayload(model: ReactFlowModel) {
+  const nodes = (model.nodes ?? [])
+    .filter((n) => n?.type === "wam")
+    .map((n) => {
+      const data = n.data ?? {};
+      return {
+        id: String(n.id),
+        type: toBackendNodeType(String(data.wamType ?? "")),
+        name: String(data.label ?? n.id),
+      };
+    });
+
+  const nodeById = new Map(nodes.map((n: any) => [n.id, n]));
+
+  const edges = (model.edges ?? []).map((e: any) => {
+    const linkType = e?.data?.linkType ?? "legacy";
+    return {
+      type: toBackendEdgeType(String(linkType)),
+      from: String(e.source),
+      to: String(e.target),
+    };
+  });
+
+  // ✅ Contains from Realm -> child using parentNode
+  for (const n of model.nodes ?? []) {
+    if (n?.type !== "wam") continue;
+    if (!n.parentNode) continue;
+
+    const parentBackend = nodeById.get(String(n.parentNode));
+    const childBackend = nodeById.get(String(n.id));
+    if (!parentBackend || !childBackend) continue;
+
+    if (parentBackend.type === "Realm") {
+      edges.push({ type: "Contains", from: parentBackend.id, to: childBackend.id });
+    }
+  }
+
+  return { nodes, edges };
+}
+
+export default function EditorLayout({ externalDiagram, validateNonce }: EditorLayoutProps) {
+  const [activeLinkTool, setActiveLinkTool] = useState<LinkTool>("legacy");
   const [selected, setSelected] = useState<SelectedItem>(null);
-  const [model, setModel] = useState<{ nodes: any[]; edges: any[] }>({ nodes: [], edges: [] });
+  const [model, setModel] = useState<ReactFlowModel>({ nodes: [], edges: [] });
+
+  // keep latest model without triggering validation
+  const modelRef = useRef(model);
+  useEffect(() => {
+    modelRef.current = model;
+  }, [model]);
+
+  const [valOpen, setValOpen] = useState(false);
+  const [valLoading, setValLoading] = useState(false);
+  const [valResult, setValResult] = useState<ValidationResult | null>(null);
+
+  // ✅ run validation ONLY when validateNonce changes (header click)
+  useEffect(() => {
+    if (!validateNonce) return;
+
+    let cancelled = false;
+
+    async function run() {
+      setValOpen(true);
+      setValLoading(true);
+      setValResult(null);
+
+      const payload = toWamPayload(modelRef.current);
+
+      try {
+        const res = await fetch("/api/wam/validate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+
+        const data = (await res.json()) as ValidationResult;
+        if (!cancelled) setValResult(data);
+      } catch {
+        if (!cancelled) {
+          setValResult({ valid: false, errors: ["Validation request failed. Check backend + proxy."] });
+        }
+      } finally {
+        if (!cancelled) setValLoading(false);
+      }
+    }
+
+    run();
+    return () => {
+      cancelled = true;
+    };
+  }, [validateNonce]);
 
   return (
     <div className="editorShell">
@@ -22,12 +155,20 @@ export default function EditorLayout() {
           onActivateLinkTool={setActiveLinkTool}
           onSelectionChange={setSelected}
           onModelChange={setModel}
+          externalDiagram={externalDiagram}
         />
       </main>
 
       <aside className="rightPanel">
         <PropertiesPanel selected={selected} model={model} />
       </aside>
+
+      <ValidationPanel
+        open={valOpen}
+        onClose={() => setValOpen(false)}
+        result={valResult}
+        loading={valLoading}
+      />
     </div>
   );
 }

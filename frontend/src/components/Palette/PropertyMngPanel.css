@@ -561,6 +561,64 @@
 .ppContent::-webkit-scrollbar-thumb:hover {
   background: rgba(17, 24, 39, 0.4);
 }
+.ppSnackbar {
+  position: fixed;
+  left: 50%;
+  top: 18px;
+  bottom: auto;
+  transform: translateX(-50%);
+  z-index: 9999;
+
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  max-width: min(560px, calc(100vw - 24px));
+  padding: 10px 12px;
+
+  border-radius: 10px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
+
+  background: #111827;
+  color: #ffffff;
+
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.ppSnackbar.success {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(16, 185, 129, 0.55);
+  color: #065f46;
+}
+
+.ppSnackbar.error {
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.55);
+  color: #7f1d1d;
+}
+.ppSnackbarMsg {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ppSnackbarClose {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.ppSnackbarClose:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
 
 /* Animation */
 @keyframes slideIn {

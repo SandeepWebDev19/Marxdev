@@ -2,7 +2,8 @@ import React, { useState } from "react";
 import axios from "axios";
 import "./Login.css";
 import illustration from "../../assets/login-illustration.png";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
@@ -17,6 +18,11 @@ const Login: React.FC = () => {
   const [loading, setLoading] = useState(false);
 
   const navigate = useNavigate();
+  const location = useLocation();
+  const { login } = useAuth();
+
+  // Get the page user was trying to access before being redirected to login
+  const from = (location.state as any)?.from?.pathname || "/";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -33,9 +39,10 @@ const Login: React.FC = () => {
       });
 
       if (res.data.success) {
-        localStorage.setItem("auth-token", res.data.authtoken);
+        // Use auth context to login and fetch user data
+        await login(res.data.authtoken);
         setSuccess("Logged in successfully 🎉");
-        setTimeout(() => navigate("/maincanvas"));
+        setTimeout(() => navigate(from, { replace: true }), 300);
       } else {
         setError("Invalid credentials");
       }

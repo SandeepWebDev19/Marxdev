@@ -2,7 +2,8 @@ import React, { useState } from "react";
 import axios from "axios";
 import "./Signup.css";
 import illustration from "../../assets/Signup_img.png";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
@@ -20,6 +21,9 @@ const Signup: React.FC = () => {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
+
+  const navigate = useNavigate();
+  const { login } = useAuth();
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -50,16 +54,10 @@ const Signup: React.FC = () => {
       });
 
       if (res.data.success) {
-        localStorage.setItem("auth-token", res.data.authtoken);
-        setSuccess("Account created successfully");
-        setTimeout(() => setSuccess(""), 3000);
-
-        setName("");
-        setEmail("");
-        setLocation("");
-        setPassword("");
-        setConfirmPassword("");
-        setAgree(false);
+        // Use auth context to login and fetch user data
+        await login(res.data.authtoken);
+        setSuccess("Account created successfully! Redirecting...");
+        setTimeout(() => navigate("/", { replace: true }), 500);
       } else {
         setError(res.data.error || "Signup failed.");
       }
@@ -95,7 +93,11 @@ const Signup: React.FC = () => {
             <p className="signup-subtitle">Let&apos;s get you registered!</p>
             <h1 className="signup-title">Sign up</h1>
 
-            <form className="signup-form" onSubmit={handleSubmit} autoComplete="off">
+            <form
+              className="signup-form"
+              onSubmit={handleSubmit}
+              autoComplete="off"
+            >
               <label className="signup-label">
                 Full Name
                 <input
