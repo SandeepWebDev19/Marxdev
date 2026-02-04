@@ -1384,7 +1384,7 @@ function DiagramTab({
         disabled={isSaving || !diagramName.trim()}
         title={!diagramName.trim() ? "Please enter a diagram name" : "Save diagram to database"}
       >
-        {isSaving ? "💾 Saving..." : "💾 Save"}
+        {isSaving ? "💾 Saving.." : "💾 Save"}
       </button>
 
       {model && model.nodes && (
