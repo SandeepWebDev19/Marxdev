@@ -2,6 +2,7 @@ const express = require("express");
 const cors = require("cors");
 const aiRoutes = require("./models/ai/ai.routes.js");
 const wamRoutes = require("./models/wam/wam.routes.js");
+const diagramRoutes = require("./routes/diagrams");
 
 
 require("dotenv").config();
@@ -25,3 +26,4 @@ app.listen(PORT, () => {
 app.use("/api/auth", require("./routes/auth"));
 app.use("/api/ai", aiRoutes);
 app.use("/api/wam", wamRoutes);
+app.use("/api", diagramRoutes); 
