@@ -6,7 +6,7 @@
 const { parseDiagram } = require("../common/diagramParser");
 
 // Example WAM JSON-LD diagram
-/**
+/** 
  * WAM JSON-LD test models — based on actual editor diagrams.
  * Drop this into backend/common/ and import in your test file.
  *
