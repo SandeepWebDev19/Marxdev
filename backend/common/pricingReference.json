@@ -1,0 +1,197 @@
+{
+  "version": "1.0.0",
+  "currency": "USD",
+  "billingPeriod": "monthly",
+  "lastUpdated": "2026-02-12",
+  "components": {
+    "service": {
+      "description": "Web service or API endpoint",
+      "tiers": {
+        "low": {
+          "cost": 5,
+          "label": "Serverless / Lambda",
+          "description": "Low traffic, serverless function (e.g. AWS Lambda, Azure Functions)"
+        },
+        "medium": {
+          "cost": 75,
+          "label": "Container / Small VM",
+          "description": "Moderate traffic, containerized or small VM (e.g. ECS Fargate, App Service B1)"
+        },
+        "high": {
+          "cost": 400,
+          "label": "Dedicated Server",
+          "description": "High traffic, dedicated compute with auto-scaling (e.g. EC2 c5.xlarge, Azure D4s)"
+        }
+      },
+      "defaultTier": "medium",
+      "modifiers": {
+        "apiStyle": {
+          "REST": 1.0,
+          "SOAP": 1.2,
+          "gRPC": 0.9,
+          "GraphQL": 1.1
+        }
+      }
+    },
+    "application": {
+      "description": "Web frontend or portal application",
+      "tiers": {
+        "low": {
+          "cost": 3,
+          "label": "Static Hosting",
+          "description": "Static site hosting (e.g. S3 + CloudFront, GitHub Pages)"
+        },
+        "medium": {
+          "cost": 20,
+          "label": "Managed App Hosting",
+          "description": "Managed platform hosting (e.g. Vercel, Netlify, Azure Static Web Apps)"
+        },
+        "high": {
+          "cost": 150,
+          "label": "Dedicated Web Server",
+          "description": "Dedicated web server with CDN (e.g. EC2 + CloudFront, Azure App Service Premium)"
+        }
+      },
+      "defaultTier": "medium",
+      "modifiers": {}
+    },
+    "dataProvider": {
+      "description": "Database or data store",
+      "tiers": {
+        "low": {
+          "cost": 15,
+          "label": "Small Managed DB",
+          "description": "Small managed database (e.g. RDS db.t3.micro, MongoDB Atlas free tier)"
+        },
+        "medium": {
+          "cost": 100,
+          "label": "Production Managed DB",
+          "description": "Production managed database (e.g. RDS db.t3.medium, Azure SQL Basic)"
+        },
+        "high": {
+          "cost": 500,
+          "label": "Multi-AZ Database Cluster",
+          "description": "Large multi-AZ database cluster (e.g. RDS Multi-AZ, Aurora, Cosmos DB)"
+        }
+      },
+      "defaultTier": "medium",
+      "modifiers": {
+        "databaseType": {
+          "SQL": 1.0,
+          "NoSQL": 0.9,
+          "Graph": 1.2,
+          "TimeSeries": 1.1
+        }
+      }
+    },
+    "identityProvider": {
+      "description": "Identity and authentication service",
+      "tiers": {
+        "low": {
+          "cost": 0,
+          "label": "Managed Auth Free Tier",
+          "description": "Managed auth service free tier (e.g. Auth0 Free, AWS Cognito small scale)"
+        },
+        "medium": {
+          "cost": 35,
+          "label": "Managed Auth Essentials",
+          "description": "Managed auth with more users (e.g. Auth0 Essentials, Azure AD B2C)"
+        },
+        "high": {
+          "cost": 200,
+          "label": "Enterprise IdP",
+          "description": "Self-hosted or enterprise IdP (e.g. Keycloak, Okta Enterprise)"
+        }
+      },
+      "defaultTier": "medium",
+      "modifiers": {}
+    },
+    "processUnit": {
+      "description": "Background compute like batch jobs, workers, message processors",
+      "tiers": {
+        "low": {
+          "cost": 2,
+          "label": "Scheduled Lambda",
+          "description": "Scheduled serverless function (e.g. CloudWatch Events + Lambda)"
+        },
+        "medium": {
+          "cost": 30,
+          "label": "Worker Container",
+          "description": "Small always-on worker container (e.g. ECS Task, Azure Container Instance)"
+        },
+        "high": {
+          "cost": 200,
+          "label": "Dedicated Compute Node",
+          "description": "Dedicated compute node for heavy processing (e.g. EC2, Azure VM)"
+        }
+      },
+      "defaultTier": "medium",
+      "modifiers": {}
+    },
+    "securityRealm": {
+      "description": "Security realm (organizational boundary). Note: Realms are organizational boundaries; cost comes from infrastructure overhead and what components reside inside them.",
+      "tiers": {
+        "low": {
+          "cost": 0,
+          "label": "Logical Boundary",
+          "description": "Logical separation only, no additional infrastructure"
+        },
+        "medium": {
+          "cost": 10,
+          "label": "VPC / Network Config",
+          "description": "VPC/network configuration, DNS management"
+        },
+        "high": {
+          "cost": 50,
+          "label": "Dedicated VPC",
+          "description": "Dedicated VPC with network peering, private endpoints"
+        }
+      },
+      "defaultTier": "low",
+      "modifiers": {}
+    }
+  },
+  "connections": {
+    "invocation": {
+      "description": "API call or service invocation",
+      "baseCost": 0,
+      "protocolCosts": {
+        "HTTP": 0,
+        "HTTPS": 0,
+        "gRPC": 0,
+        "WebSocket": 0
+      }
+    },
+    "trust": {
+      "description": "Federation agreement between realms",
+      "baseCost": 5,
+      "note": "Certificate management, federation metadata hosting",
+      "crossProviderCost": 15
+    },
+    "legacyConnection": {
+      "description": "Integration with legacy system",
+      "baseCost": 10,
+      "note": "Adapter/middleware overhead for legacy integration"
+    }
+  },
+  "modifiers": {
+    "encryption": {
+      "description": "TLS certificate management for encrypted connections",
+      "cost": 5,
+      "applicationType": "once",
+      "note": "One-time cost per diagram if any connection has wam:encrypted=true"
+    },
+    "publicFacing": {
+      "description": "Load balancer + basic WAF/DDoS protection for public-facing components",
+      "cost": 25,
+      "applicationType": "once",
+      "note": "One-time cost per diagram if any component has wam:publicFacing=true"
+    },
+    "crossRealm": {
+      "description": "API gateway or service mesh for cross-boundary traffic",
+      "cost": 20,
+      "applicationType": "perPair",
+      "note": "Cost per cross-realm pair for invocations crossing security realm boundaries"
+    }
+  }
+}
