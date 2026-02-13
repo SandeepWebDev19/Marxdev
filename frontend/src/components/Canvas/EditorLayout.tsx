@@ -1,13 +1,16 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import WamPalette from "../Palette/WamPalette";
 import MainCanvas, { type LinkTool, type SelectedItem, type AiDiagram } from "./MainCanvas";
 import PropertiesPanel from "../Palette/PropertyMngPanel";
 import ValidationPanel, { type ValidationResult } from "./ValidationPanel";
+import { CostEstimateModal } from "../CostEstimate";
+import { buildExportJSONLD } from "../../utils/exportJSONLD";
 import "./EditorLayout.css";
 
 type EditorLayoutProps = {
   externalDiagram: AiDiagram | null;
   validateNonce: number; // increments ONLY when header button clicked
+  costEstimateNonce: number; // increments when cost estimate button clicked
 };
 
 type ReactFlowModel = { nodes: any[]; edges: any[] };
@@ -91,7 +94,7 @@ function toWamPayload(model: ReactFlowModel) {
   return { nodes, edges };
 }
 
-export default function EditorLayout({ externalDiagram, validateNonce }: EditorLayoutProps) {
+export default function EditorLayout({ externalDiagram, validateNonce, costEstimateNonce }: EditorLayoutProps) {
   const [activeLinkTool, setActiveLinkTool] = useState<LinkTool>("legacy");
   const [selected, setSelected] = useState<SelectedItem>(null);
   const [model, setModel] = useState<ReactFlowModel>({ nodes: [], edges: [] });
@@ -105,6 +108,21 @@ export default function EditorLayout({ externalDiagram, validateNonce }: EditorL
   const [valOpen, setValOpen] = useState(false);
   const [valLoading, setValLoading] = useState(false);
   const [valResult, setValResult] = useState<ValidationResult | null>(null);
+
+  // Cost estimate modal state
+  const [costEstimateOpen, setCostEstimateOpen] = useState(false);
+
+  // Open cost estimate modal when nonce changes
+  useEffect(() => {
+    if (costEstimateNonce > 0) {
+      setCostEstimateOpen(true);
+    }
+  }, [costEstimateNonce]);
+
+  // Function to get current diagram as JSON-LD
+  const getDiagramJSONLD = useCallback(() => {
+    return buildExportJSONLD(modelRef.current);
+  }, []);
 
   // ✅ run validation ONLY when validateNonce changes (header click)
   useEffect(() => {
@@ -168,6 +186,12 @@ export default function EditorLayout({ externalDiagram, validateNonce }: EditorL
         onClose={() => setValOpen(false)}
         result={valResult}
         loading={valLoading}
+      />
+
+      <CostEstimateModal
+        isOpen={costEstimateOpen}
+        onClose={() => setCostEstimateOpen(false)}
+        getDiagramJSONLD={getDiagramJSONLD}
       />
     </div>
   );

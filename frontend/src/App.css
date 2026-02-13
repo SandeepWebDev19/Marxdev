@@ -1,5 +1,8 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap");
 
+/* Tailwind CSS - only utilities and components, no base/preflight to avoid conflicts */
+@tailwind components;
+@tailwind utilities;
 
 html, body, #root {
   height: 100%;

@@ -7,6 +7,7 @@ import archiflowIcon from "../../assets/archiflow-icon.png";
 type HeaderProps = {
   onChatClick: () => void;
   onValidationClick: () => void;
+  onCostEstimateClick: () => void;
 };
 
 function getInitials(name: string): string {
@@ -17,7 +18,7 @@ function getInitials(name: string): string {
   return name.slice(0, 2).toUpperCase();
 }
 
-const Header: React.FC<HeaderProps> = ({ onChatClick, onValidationClick }) => {
+const Header: React.FC<HeaderProps> = ({ onChatClick, onValidationClick, onCostEstimateClick }) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -52,6 +53,10 @@ const Header: React.FC<HeaderProps> = ({ onChatClick, onValidationClick }) => {
       </div>
 
       <div className="header-right">
+        <button className="header-btn" onClick={onCostEstimateClick}>
+          Cost Estimate
+        </button>
+
         {/* ✅ validation triggers popup */}
         <button className="header-btn" onClick={onValidationClick}>
           Validation

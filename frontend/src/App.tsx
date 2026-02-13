@@ -5,6 +5,7 @@ import {
   useLocation,
 } from "react-router-dom";
 import { useState } from "react";
+import "./App.css";
 
 import EditorLayout from "./components/Canvas/EditorLayout";
 import Header from "./components/Common/Header";
@@ -23,6 +24,8 @@ function AppContent() {
 
   // 🔥 key: Header click triggers validation run inside EditorLayout
   const [validateNonce, setValidateNonce] = useState(0);
+  // Cost estimate trigger
+  const [costEstimateNonce, setCostEstimateNonce] = useState(0);
 
   // Hide header on auth pages
   const authPages = [
@@ -40,6 +43,7 @@ function AppContent() {
         <Header
           onChatClick={() => setChatOpen(true)}
           onValidationClick={() => setValidateNonce((n) => n + 1)}
+          onCostEstimateClick={() => setCostEstimateNonce((n) => n + 1)}
         />
       )}
 
@@ -52,6 +56,7 @@ function AppContent() {
               <EditorLayout
                 externalDiagram={aiDiagram}
                 validateNonce={validateNonce}
+                costEstimateNonce={costEstimateNonce}
               />
             </ProtectedRoute>
           }
@@ -63,6 +68,7 @@ function AppContent() {
               <EditorLayout
                 externalDiagram={aiDiagram}
                 validateNonce={validateNonce}
+                costEstimateNonce={costEstimateNonce}
               />
             </ProtectedRoute>
           }
