@@ -11,7 +11,7 @@ import Header from "./components/Common/Header";
 import Signup from "./components/User/Signup";
 import ForgotPassword from "./components/User/ForgotPassword";
 import Login from "./components/User/Login";
-import ChatWidget from "./components/Chat/ChatWidget";
+import ChatWidget from "./components/chat/ChatWidget";
 import type { AiDiagram } from "./components/Canvas/MainCanvas";
 import { AuthProvider } from "./context/AuthContext";
 import ProtectedRoute from "./components/Common/ProtectedRoute";
