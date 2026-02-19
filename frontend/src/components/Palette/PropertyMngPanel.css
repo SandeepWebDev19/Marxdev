@@ -182,7 +182,6 @@
 .ppContainer {
   background: linear-gradient(135deg, #ffffff 0%, #f9fafb 100%);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
-  border-left: 2px solid rgba(99, 102, 241, 0.3);
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -785,6 +784,31 @@
 
 /* Focus State */
 :focus-visible {
-  outline: 2px solid rgba(99, 102, 241, 0.6);
+  outline: 2px solid rgba(42, 45, 212, 0.6);
   outline-offset: 2px;
+}
+
+
+.ppBtn.ppSaveImageBtn {
+  background: linear-gradient(135deg, #6b21a8 0%, #8b5cf6 100%);
+  color: white;
+  border-color: transparent;
+  box-shadow: 0 4px 14px rgba(43, 3, 75, 0.3);
+}
+
+.ppBtn.ppSaveImageBtn:hover {
+  background: linear-gradient(135deg, #7811c7 0%, #7c3aed 100%);
+  box-shadow: 0 6px 20px rgba(131, 3, 236, 0.4);
+  transform: translateY(-2px);
+}
+
+.ppBtn.ppSaveImageBtn:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 8px rgba(71, 4, 126, 0.3);
+}
+
+.ppBtn.ppSaveImageBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
 }

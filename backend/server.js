@@ -3,7 +3,7 @@ const cors = require("cors");
 const aiRoutes = require("./models/ai/ai.routes.js");
 const wamRoutes = require("./models/wam/wam.routes.js");
 const costEstimateRoutes = require("./routes/costEstimate");
-
+const diagramRoutes = require("./routes/diagrams");
 
 require("dotenv").config();
 require("./common/database")();
@@ -27,3 +27,4 @@ app.use("/api/auth", require("./routes/auth"));
 app.use("/api/ai", aiRoutes);
 app.use("/api/wam", wamRoutes);
 app.use("/api/cost", costEstimateRoutes);
+app.use("/api", diagramRoutes);
