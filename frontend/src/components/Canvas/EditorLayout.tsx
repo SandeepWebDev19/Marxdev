@@ -124,6 +124,12 @@ export default function EditorLayout({
   // Cost estimate modal state
   const [costEstimateOpen, setCostEstimateOpen] = useState(false);
 
+  // Right panel collapse state
+  const [rightPanelOpen, setRightPanelOpen] = useState(true);
+
+  // Left panel collapse state
+  const [leftPanelOpen, setLeftPanelOpen] = useState(true);
+
   // Open cost estimate modal when nonce changes
   useEffect(() => {
     if (costEstimateNonce > 0) {
@@ -212,9 +218,33 @@ export default function EditorLayout({
   }, []);
 
   return (
-    <div className="editorShell">
-      <aside className="leftPanel">
-        <WamPalette />
+    <div
+      className={`editorShell ${!rightPanelOpen ? "rightCollapsed" : ""} ${!leftPanelOpen ? "leftCollapsed" : ""}`}
+    >
+      <aside className={`leftPanel ${!leftPanelOpen ? "collapsed" : ""}`}>
+        <button
+          className="lpToggle"
+          onClick={() => setLeftPanelOpen((prev) => !prev)}
+          title={leftPanelOpen ? "Collapse palette" : "Expand palette"}
+        >
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            {leftPanelOpen ? (
+              <polyline points="15 18 9 12 15 6" />
+            ) : (
+              <polyline points="9 18 15 12 9 6" />
+            )}
+          </svg>
+        </button>
+        {leftPanelOpen && <WamPalette />}
       </aside>
 
       <main className="centerCanvas">
@@ -227,12 +257,36 @@ export default function EditorLayout({
         />
       </main>
 
-      <aside className="rightPanel">
-        <PropertiesPanel
-          selected={selected}
-          model={model}
-          onValidateBeforeSave={validateBeforeSave}
-        />
+      <aside className={`rightPanel ${!rightPanelOpen ? "collapsed" : ""}`}>
+        <button
+          className="rpToggle"
+          onClick={() => setRightPanelOpen((prev) => !prev)}
+          title={rightPanelOpen ? "Collapse panel" : "Expand panel"}
+        >
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            {rightPanelOpen ? (
+              <polyline points="9 18 15 12 9 6" />
+            ) : (
+              <polyline points="15 18 9 12 15 6" />
+            )}
+          </svg>
+        </button>
+        {rightPanelOpen && (
+          <PropertiesPanel
+            selected={selected}
+            model={model}
+            onValidateBeforeSave={validateBeforeSave}
+          />
+        )}
       </aside>
 
       <ValidationPanel
