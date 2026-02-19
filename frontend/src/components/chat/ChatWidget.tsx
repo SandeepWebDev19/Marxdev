@@ -587,13 +587,7 @@ export default function ChatWidget({
               }}
             />
           </label>
-     {/* Here is the MicButton component will be inserted */}
-     <MicButton
-    onResult={(spokenText) => {
-      setInput(spokenText); // here we put recognized speech in textarea
-      // void onSend(); // auto-send after speaking
-    }}
-  />
+     
           <textarea
             ref={textareaRef}
             value={input}
@@ -610,7 +604,13 @@ export default function ChatWidget({
             rows={1}
           />
         
-
+{/* Here is the MicButton component will be inserted */}
+     <MicButton
+    onResult={(spokenText) => {
+      setInput(spokenText); // here we put recognized speech in textarea
+      void onSend(); // auto-send after speaking
+    }}
+  />
 
           <button
             onClick={() => void onSend()}
