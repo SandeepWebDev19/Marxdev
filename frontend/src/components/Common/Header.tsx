@@ -18,7 +18,11 @@ function getInitials(name: string): string {
   return name.slice(0, 2).toUpperCase();
 }
 
-const Header: React.FC<HeaderProps> = ({ onChatClick, onValidationClick, onCostEstimateClick }) => {
+const Header: React.FC<HeaderProps> = ({
+  onChatClick,
+  onValidationClick,
+  onCostEstimateClick,
+}) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -57,7 +61,6 @@ const Header: React.FC<HeaderProps> = ({ onChatClick, onValidationClick, onCostE
           Cost Estimate
         </button>
 
-        {/* ✅ validation triggers popup */}
         <button className="header-btn" onClick={onValidationClick}>
           Validation
         </button>
@@ -92,8 +95,16 @@ const Header: React.FC<HeaderProps> = ({ onChatClick, onValidationClick, onCostE
                 </div>
               </div>
               <div className="profile-dropdown-divider" />
+              <button
+                className="profile-dropdown-item"
+                onClick={() => {
+                  setDropdownOpen(false);
+                  navigate("/my-diagrams");
+                }}
+              >
+                My Diagrams
+              </button>
               <button className="profile-dropdown-item" onClick={handleLogout}>
-                <span className="profile-dropdown-icon">🚪</span>
                 Log out
               </button>
             </div>

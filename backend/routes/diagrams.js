@@ -1,87 +1,99 @@
-// backend/routes/diagrams.js - Add this to your backend
+// backend/routes/diagrams.js
 
-const express = require('express');
+const express = require("express");
 const router = express.Router();
-const Diagram = require('../models/Diagram'); // Your Diagram model
+const Diagram = require("../models/Diagram");
+const User = require("../models/User");
+const fetchuser = require("../middleware/fetchuser");
 
-// POST: Save diagram to database
-router.post('/save-diagram', async (req, res) => {
+// POST: Save diagram to database (authenticated)
+// Expects body: { name, description, type, tags, diagramData: { nodes, edges } }
+// diagramData follows the AiDiagram shape used by the frontend canvas
+router.post("/save-diagram", fetchuser, async (req, res) => {
   try {
-    const { name, description, nodes, edges, type, layout, tags } = req.body;
+    const { name, description, type, tags, diagramData } = req.body;
 
-    // Validate required fields
-    if (!name) {
-      return res.status(400).json({ error: 'Diagram name is required' });
+    if (!name || !name.trim()) {
+      return res.status(400).json({ error: "Diagram name is required" });
     }
 
-    if (!nodes || nodes.length === 0) {
-      return res.status(400).json({ error: 'Diagram must have at least one element' });
+    if (!diagramData || !diagramData.nodes || diagramData.nodes.length === 0) {
+      return res
+        .status(400)
+        .json({ error: "Diagram must have at least one element" });
     }
 
-    // Create diagram object
+    // Create diagram with AiDiagram JSON stored directly
     const newDiagram = new Diagram({
-      name,
-      description: description || '',
-      type: type || 'Architecture Diagram',
-      layout: layout || 'Hierarchical',
+      name: name.trim(),
+      description: description || "",
+      type: type || "Architecture Diagram",
       tags: tags || [],
-      diagramData: {
-        version: 1,
-        exportedAt: new Date().toISOString(),
-        nodes: nodes,
-        edges: edges || []
-      },
+      diagramData,
       createdAt: new Date(),
-      updatedAt: new Date()
+      updatedAt: new Date(),
     });
 
-    // Save to database
     const savedDiagram = await newDiagram.save();
 
-    // Return success
+    // Push diagram ref into the user's myDiagrams array
+    await User.findByIdAndUpdate(req.user.id, {
+      $push: { myDiagrams: savedDiagram._id },
+    });
+
     res.status(201).json({
       success: true,
-      message: `Diagram "${name}" saved successfully!`,
-      diagram: savedDiagram
+      message: `Diagram "${name.trim()}" saved successfully!`,
+      diagram: savedDiagram,
     });
-
   } catch (error) {
-    console.error('Error saving diagram:', error);
-    res.status(500).json({ 
-      error: 'Failed to save diagram',
-      details: error.message 
+    console.error("Error saving diagram:", error);
+    res.status(500).json({
+      error: "Failed to save diagram",
+      details: error.message,
     });
   }
 });
 
-// GET: Retrieve all diagrams
-router.get('/diagrams', async (req, res) => {
+// GET: Retrieve authenticated user's diagrams (latest 8 by default)
+router.get("/my-diagrams", fetchuser, async (req, res) => {
   try {
-    const diagrams = await Diagram.find().sort({ createdAt: -1 });
+    const limit = parseInt(req.query.limit) || 8;
+
+    // Populate the user's myDiagrams, sorted newest first, limited
+    const user = await User.findById(req.user.id).populate({
+      path: "myDiagrams",
+      options: { sort: { createdAt: -1 }, limit },
+    });
+
+    if (!user) {
+      return res.status(404).json({ error: "User not found" });
+    }
+
     res.status(200).json({
       success: true,
-      diagrams: diagrams
+      diagrams: user.myDiagrams || [],
     });
   } catch (error) {
-    res.status(500).json({ error: 'Failed to fetch diagrams' });
+    console.error("Error fetching user diagrams:", error);
+    res.status(500).json({ error: "Failed to fetch diagrams" });
   }
 });
 
-// GET: Retrieve single diagram by ID
-router.get('/diagrams/:id', async (req, res) => {
+// GET: Retrieve single diagram by ID (full data for loading to canvas)
+router.get("/diagrams/:id", async (req, res) => {
   try {
     const diagram = await Diagram.findById(req.params.id);
     if (!diagram) {
-      return res.status(404).json({ error: 'Diagram not found' });
+      return res.status(404).json({ error: "Diagram not found" });
     }
     res.status(200).json({
       success: true,
-      diagram: diagram
+      diagram: diagram,
     });
   } catch (error) {
-    res.status(500).json({ error: 'Failed to fetch diagram' });
+    res.status(500).json({ error: "Failed to fetch diagram" });
   }
 });
 
 module.exports = router;
-

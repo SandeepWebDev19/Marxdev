@@ -423,76 +423,94 @@ function ElementTab({ selected }: { selected: SelectedItem | null }) {
 }
 
 // Diagram Tab Component - SAVE TO DATABASE
-function DiagramTab({ 
-  notify, 
-  model, 
-}: { 
-  notify: NotifyFn; 
+function DiagramTab({
+  notify,
+  model,
+}: {
+  notify: NotifyFn;
   model: ModelSnapshot;
 }) {
   const [diagramName, setDiagramName] = useState("");
   const [diagramDescription, setDiagramDescription] = useState("");
   const [diagramType, setDiagramType] = useState("Architecture Diagram");
-  const [layout, setLayout] = useState("Hierarchical");
   const [isSaving, setIsSaving] = useState(false);
   const [tags, setTags] = useState("");
 
+  /** Build AiDiagram-shape JSON from the current canvas model */
+  function buildAiDiagramJSON(m: ModelSnapshot) {
+    const nodes = (m.nodes ?? [])
+      .filter((n: any) => n?.type === "wam")
+      .map((n: any) => ({
+        id: n.id,
+        type: n.data?.wamType ?? "application",
+        label: n.data?.label ?? "",
+        name: n.data?.label ?? "",
+        description: n.data?.description ?? "",
+        props: n.data?.props ?? {},
+        position: n.position ?? { x: 0, y: 0 },
+      }));
+
+    const edges = (m.edges ?? []).map((e: any) => ({
+      id: e.id,
+      type: e.data?.linkType ?? "legacy",
+      from: e.source,
+      to: e.target,
+      description: e.data?.description ?? "",
+      props: e.data?.props ?? {},
+    }));
+
+    return { nodes, edges };
+  }
+
   const handleSaveToDatabase = async () => {
-    // Validation
     if (!diagramName || !diagramName.trim()) {
-      notify("❌ Please enter a diagram name", "error");
+      notify("Please enter a diagram name", "error");
       return;
     }
 
     if (!model || !model.nodes || model.nodes.length === 0) {
-      notify("❌ Please add elements to the canvas first", "error");
+      notify("Please add elements to the canvas first", "error");
       return;
     }
 
     setIsSaving(true);
     try {
-      console.log("Saving diagram to database...");
-      console.log("Canvas model:", model);
-
-      // Parse tags
+      const diagramData = buildAiDiagramJSON(model);
       const tagArray = tags
         .split(",")
         .map((tag: string) => tag.trim())
         .filter((tag: string) => tag.length > 0);
 
-      // Create payload
       const payload = {
         name: diagramName.trim(),
         description: diagramDescription.trim(),
         type: diagramType,
-        layout: layout,
-        nodes: model.nodes,      // All canvas nodes
-        edges: model.edges || [], // All canvas edges
         tags: tagArray,
+        diagramData,
       };
 
-      console.log("📤 Sending to API:", payload);
-
-      // Send to backend
-      const response = await fetch('/api/save-diagram', {
-        method: 'POST',
+      const API_BASE = import.meta.env.VITE_API_BASE_URL;
+      const token = localStorage.getItem("auth-token");
+      const response = await fetch(`${API_BASE}/api/save-diagram`, {
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
+          "auth-token": token || "",
         },
         body: JSON.stringify(payload),
       });
 
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.error || 'Failed to save diagram');
+        throw new Error(error.error || "Failed to save diagram");
       }
 
       const result = await response.json();
       console.log("Diagram saved:", result);
 
       notify(
-        `Diagram "${diagramName.trim()}" with ${model.nodes.length} elements saved!`,
-        "success"
+        `✅ "${diagramName.trim()}" saved with ${diagramData.nodes.length} elements!`,
+        "success",
       );
 
       // Reset form
@@ -500,11 +518,10 @@ function DiagramTab({
       setDiagramDescription("");
       setTags("");
       setDiagramType("Architecture Diagram");
-      setLayout("Hierarchical");
-
     } catch (error) {
       console.error("Save error:", error);
-      const errorMessage = error instanceof Error ? error.message : "Unknown error";
+      const errorMessage =
+        error instanceof Error ? error.message : "Unknown error";
       notify(`${errorMessage}`, "error");
     } finally {
       setIsSaving(false);
@@ -514,7 +531,7 @@ function DiagramTab({
   return (
     <div>
       <div className="ppSection">
-        <h3 className="ppLabel">Diagram Properties</h3>
+        <h3 className="ppLabel">Save Diagram</h3>
 
         <div style={{ marginTop: "12px" }}>
           <label className="ppLabel">Diagram Name *</label>
@@ -562,20 +579,6 @@ function DiagramTab({
             <option>Sequence Diagram</option>
           </select>
         </div>
-
-        <div style={{ marginTop: "12px" }}>
-          <label className="ppLabel">Layout</label>
-          <select
-            value={layout}
-            onChange={(e) => setLayout(e.target.value)}
-            className="ppSelect"
-          >
-            <option>Hierarchical</option>
-            <option>Flowchart</option>
-            <option>Circular</option>
-            <option>Grid</option>
-          </select>
-        </div>
       </div>
 
       <button
@@ -583,14 +586,19 @@ function DiagramTab({
         className="ppBtn primary ppSaveImageBtn"
         style={{ width: "100%", marginTop: "12px" }}
         disabled={isSaving || !diagramName.trim()}
-        title={!diagramName.trim() ? "Please enter a diagram name" : "Save diagram to database"}
+        title={
+          !diagramName.trim()
+            ? "Please enter a diagram name"
+            : "Save diagram to database"
+        }
       >
-        {isSaving ? "Saving.." : "Save"}
+        {isSaving ? "Saving.." : "Save to My Diagrams"}
       </button>
 
       {model && model.nodes && (
         <div className="ppHint" style={{ marginTop: "12px" }}>
-          Canvas: {model.nodes.length} element(s), {model.edges?.length || 0} connection(s)
+          Canvas: {model.nodes.length} element(s), {model.edges?.length || 0}{" "}
+          connection(s)
         </div>
       )}
     </div>
@@ -849,7 +857,9 @@ export default function PropertyMngPanel({
         </div>
 
         {activeTab === "element" && <ElementTab selected={selected} />}
-        {activeTab === "diagram" && <DiagramTab notify={notify} model={model} />}
+        {activeTab === "diagram" && (
+          <DiagramTab notify={notify} model={model} />
+        )}
         {activeTab === "export" && <ExportTab model={model} notify={notify} />}
       </div>
 
