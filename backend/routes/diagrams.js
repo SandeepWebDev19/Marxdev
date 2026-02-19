@@ -95,5 +95,27 @@ router.get("/diagrams/:id", async (req, res) => {
     res.status(500).json({ error: "Failed to fetch diagram" });
   }
 });
+// DELETE: Remove a diagram by ID (authenticated)
+router.delete("/diagrams/:id", fetchuser, async (req, res) => {
+  try {
+    const diagram = await Diagram.findById(req.params.id);
+    if (!diagram) {
+      return res.status(404).json({ error: "Diagram not found" });
+    }
+
+    // Remove from Diagram collection
+    await Diagram.findByIdAndDelete(req.params.id);
+
+    // Pull from user's myDiagrams array
+    await User.findByIdAndUpdate(req.user.id, {
+      $pull: { myDiagrams: diagram._id },
+    });
+
+    res.status(200).json({ success: true, message: "Diagram deleted" });
+  } catch (error) {
+    console.error("Error deleting diagram:", error);
+    res.status(500).json({ error: "Failed to delete diagram" });
+  }
+});
 
 module.exports = router;

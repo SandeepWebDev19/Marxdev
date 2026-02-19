@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import WamPalette from "../Palette/WamPalette";
-import MainCanvas, { type LinkTool, type SelectedItem, type AiDiagram } from "./MainCanvas";
+import MainCanvas, {
+  type LinkTool,
+  type SelectedItem,
+  type AiDiagram,
+} from "./MainCanvas";
 import PropertiesPanel from "../Palette/PropertyMngPanel";
 import ValidationPanel, { type ValidationResult } from "./ValidationPanel";
 import { CostEstimateModal } from "../CostEstimate";
@@ -87,14 +91,22 @@ function toWamPayload(model: ReactFlowModel) {
     if (!parentBackend || !childBackend) continue;
 
     if (parentBackend.type === "Realm") {
-      edges.push({ type: "Contains", from: parentBackend.id, to: childBackend.id });
+      edges.push({
+        type: "Contains",
+        from: parentBackend.id,
+        to: childBackend.id,
+      });
     }
   }
 
   return { nodes, edges };
 }
 
-export default function EditorLayout({ externalDiagram, validateNonce, costEstimateNonce }: EditorLayoutProps) {
+export default function EditorLayout({
+  externalDiagram,
+  validateNonce,
+  costEstimateNonce,
+}: EditorLayoutProps) {
   const [activeLinkTool, setActiveLinkTool] = useState<LinkTool>("legacy");
   const [selected, setSelected] = useState<SelectedItem>(null);
   const [model, setModel] = useState<ReactFlowModel>({ nodes: [], edges: [] });
@@ -124,7 +136,7 @@ export default function EditorLayout({ externalDiagram, validateNonce, costEstim
     return buildExportJSONLD(modelRef.current);
   }, []);
 
-  // ✅ run validation ONLY when validateNonce changes (header click)
+  // run validation ONLY when validateNonce changes (header click)
   useEffect(() => {
     if (!validateNonce) return;
 
@@ -148,7 +160,10 @@ export default function EditorLayout({ externalDiagram, validateNonce, costEstim
         if (!cancelled) setValResult(data);
       } catch {
         if (!cancelled) {
-          setValResult({ valid: false, errors: ["Validation request failed. Check backend + proxy."] });
+          setValResult({
+            valid: false,
+            errors: ["Validation request failed. Check backend + proxy."],
+          });
         }
       } finally {
         if (!cancelled) setValLoading(false);
@@ -160,6 +175,41 @@ export default function EditorLayout({ externalDiagram, validateNonce, costEstim
       cancelled = true;
     };
   }, [validateNonce]);
+
+  // Validate-before-save: runs validation and returns the result
+  // If invalid, opens the ValidationPanel with errors
+  const validateBeforeSave = useCallback(async (): Promise<{
+    valid: boolean;
+    errors: string[];
+  }> => {
+    const payload = toWamPayload(modelRef.current);
+
+    try {
+      const res = await fetch("/api/wam/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      const data = (await res.json()) as ValidationResult;
+
+      if (!data.valid) {
+        // Open validation panel with errors
+        setValResult(data);
+        setValOpen(true);
+      }
+
+      return data;
+    } catch {
+      const fallback = {
+        valid: false,
+        errors: ["Validation request failed. Check backend + proxy."],
+      };
+      setValResult(fallback);
+      setValOpen(true);
+      return fallback;
+    }
+  }, []);
 
   return (
     <div className="editorShell">
@@ -178,7 +228,11 @@ export default function EditorLayout({ externalDiagram, validateNonce, costEstim
       </main>
 
       <aside className="rightPanel">
-        <PropertiesPanel selected={selected} model={model} />
+        <PropertiesPanel
+          selected={selected}
+          model={model}
+          onValidateBeforeSave={validateBeforeSave}
+        />
       </aside>
 
       <ValidationPanel
@@ -196,7 +250,3 @@ export default function EditorLayout({ externalDiagram, validateNonce, costEstim
     </div>
   );
 }
-
-
-
-

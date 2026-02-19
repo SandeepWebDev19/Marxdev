@@ -188,11 +188,16 @@
   color: #b0b5c3;
 }
 
+/* ── Card actions ─────────────────── */
+.mdCardActions {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+
 /* ── Load button ──────────────────── */
 .mdLoadBtn {
-  display: block;
-  width: 100%;
-  margin-top: 14px;
+  flex: 1;
   padding: 9px 0;
   font-size: 13px;
   font-weight: 600;
@@ -212,6 +217,31 @@
 }
 
 .mdLoadBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ── Delete button ────────────────── */
+.mdDeleteBtn {
+  padding: 9px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  border: 1.5px solid rgba(220, 38, 38, 0.25);
+  border-radius: 8px;
+  background: #fff;
+  color: #dc2626;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.mdDeleteBtn:hover:not(:disabled) {
+  background: #fef2f2;
+  border-color: rgba(220, 38, 38, 0.5);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(220, 38, 38, 0.15);
+}
+
+.mdDeleteBtn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -262,6 +292,121 @@
   100% {
     background-position: -200% 0;
   }
+}
+
+/* ── Confirm Delete Modal ─────────── */
+.mdConfirmOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: mdFadeIn 0.15s ease;
+}
+
+@keyframes mdFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.mdConfirmDialog {
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 32px;
+  width: 400px;
+  max-width: 90vw;
+  text-align: center;
+  box-shadow:
+    0 20px 60px rgba(0, 0, 0, 0.2),
+    0 0 0 1px rgba(139, 156, 255, 0.1);
+  animation: mdSlideUp 0.2s ease;
+}
+
+@keyframes mdSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.mdConfirmIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #fef2f2;
+  margin-bottom: 16px;
+}
+
+.mdConfirmTitle {
+  font-size: 18px;
+  font-weight: 700;
+  color: #1f2937;
+  margin: 0 0 8px;
+}
+
+.mdConfirmText {
+  font-size: 14px;
+  color: #6b7280;
+  line-height: 1.5;
+  margin: 0 0 24px;
+}
+
+.mdConfirmActions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+
+.mdConfirmCancelBtn {
+  flex: 1;
+  padding: 11px 0;
+  font-size: 14px;
+  font-weight: 600;
+  border: 1.5px solid rgba(139, 156, 255, 0.2);
+  border-radius: 10px;
+  background: #ffffff;
+  color: #4b5563;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.mdConfirmCancelBtn:hover {
+  background: #f9fafb;
+  border-color: rgba(139, 156, 255, 0.4);
+}
+
+.mdConfirmDeleteBtn {
+  flex: 1;
+  padding: 11px 0;
+  font-size: 14px;
+  font-weight: 600;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #dc2626 0%, #ef4444 100%);
+  color: #fff;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.mdConfirmDeleteBtn:hover {
+  background: linear-gradient(135deg, #b91c1c 0%, #dc2626 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(220, 38, 38, 0.35);
 }
 
 /* ── Responsive ───────────────────── */

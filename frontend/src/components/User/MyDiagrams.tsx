@@ -40,6 +40,11 @@ export default function MyDiagrams({ onLoadDiagram }: MyDiagramsProps) {
   const [diagrams, setDiagrams] = useState<DiagramSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingId, setLoadingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -82,6 +87,31 @@ export default function MyDiagrams({ onLoadDiagram }: MyDiagramsProps) {
       console.error("Load error:", err);
     } finally {
       setLoadingId(null);
+    }
+  };
+
+  const handleDelete = (diagramId: string, diagramName: string) => {
+    setConfirmDelete({ id: diagramId, name: diagramName });
+  };
+
+  const confirmAndDelete = async () => {
+    if (!confirmDelete) return;
+
+    setDeletingId(confirmDelete.id);
+    setConfirmDelete(null);
+    try {
+      const token = localStorage.getItem("auth-token");
+      const res = await fetch(`${API_BASE}/api/diagrams/${confirmDelete.id}`, {
+        method: "DELETE",
+        headers: { "auth-token": token || "" },
+      });
+      if (!res.ok) throw new Error("Failed to delete diagram");
+
+      setDiagrams((prev) => prev.filter((d) => d._id !== confirmDelete.id));
+    } catch (err) {
+      console.error("Delete error:", err);
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -159,14 +189,24 @@ export default function MyDiagrams({ onLoadDiagram }: MyDiagramsProps) {
                       <span className="mdTime">{timeAgo(d.createdAt)}</span>
                     </div>
 
-                    <button
-                      className="mdLoadBtn"
-                      onClick={() => handleLoad(d._id)}
-                      disabled={!!loadingId}
-                      title="Load this diagram onto the canvas"
-                    >
-                      {isLoadingThis ? "Loading..." : "Load to Canvas"}
-                    </button>
+                    <div className="mdCardActions">
+                      <button
+                        className="mdLoadBtn"
+                        onClick={() => handleLoad(d._id)}
+                        disabled={!!loadingId || !!deletingId}
+                        title="Load this diagram onto the canvas"
+                      >
+                        {isLoadingThis ? "Loading..." : "Load to Canvas"}
+                      </button>
+                      <button
+                        className="mdDeleteBtn"
+                        onClick={() => handleDelete(d._id, d.name)}
+                        disabled={!!loadingId || !!deletingId}
+                        title="Delete this diagram"
+                      >
+                        {deletingId === d._id ? "Deleting..." : "Delete"}
+                      </button>
+                    </div>
                   </div>
                 );
               })}
@@ -174,6 +214,50 @@ export default function MyDiagrams({ onLoadDiagram }: MyDiagramsProps) {
           )}
         </div>
       </div>
+      {/* Delete Confirmation Modal */}
+      {confirmDelete && (
+        <div
+          className="mdConfirmOverlay"
+          onClick={() => setConfirmDelete(null)}
+        >
+          <div className="mdConfirmDialog" onClick={(e) => e.stopPropagation()}>
+            <div className="mdConfirmIcon">
+              <svg
+                width="28"
+                height="28"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#dc2626"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <polyline points="3 6 5 6 21 6" />
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                <line x1="10" y1="11" x2="10" y2="17" />
+                <line x1="14" y1="11" x2="14" y2="17" />
+              </svg>
+            </div>
+            <h3 className="mdConfirmTitle">Delete Diagram</h3>
+            <p className="mdConfirmText">
+              Are you sure you want to delete{" "}
+              <strong>"{confirmDelete.name}"</strong>? This action cannot be
+              undone.
+            </p>
+            <div className="mdConfirmActions">
+              <button
+                className="mdConfirmCancelBtn"
+                onClick={() => setConfirmDelete(null)}
+              >
+                Cancel
+              </button>
+              <button className="mdConfirmDeleteBtn" onClick={confirmAndDelete}>
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

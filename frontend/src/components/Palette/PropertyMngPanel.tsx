@@ -24,6 +24,7 @@ type ModelSnapshot = {
 interface PropertyMngPanelProps {
   selected: SelectedItem | null;
   model: ModelSnapshot;
+  onValidateBeforeSave?: () => Promise<{ valid: boolean; errors: string[] }>;
 }
 
 type SnackbarState = { message: string; type: "success" | "error" } | null;
@@ -426,9 +427,11 @@ function ElementTab({ selected }: { selected: SelectedItem | null }) {
 function DiagramTab({
   notify,
   model,
+  onValidateBeforeSave,
 }: {
   notify: NotifyFn;
   model: ModelSnapshot;
+  onValidateBeforeSave?: () => Promise<{ valid: boolean; errors: string[] }>;
 }) {
   const [diagramName, setDiagramName] = useState("");
   const [diagramDescription, setDiagramDescription] = useState("");
@@ -475,6 +478,20 @@ function DiagramTab({
 
     setIsSaving(true);
     try {
+      // Run validation first
+      if (onValidateBeforeSave) {
+        notify("Validating diagram...", "success");
+        const result = await onValidateBeforeSave();
+        if (!result.valid) {
+          notify(
+            `Validation failed with ${result.errors.length} issue(s). Fix errors before saving.`,
+            "error",
+          );
+          setIsSaving(false);
+          return;
+        }
+      }
+
       const diagramData = buildAiDiagramJSON(model);
       const tagArray = tags
         .split(",")
@@ -813,6 +830,7 @@ function ExportTab({
 export default function PropertyMngPanel({
   selected,
   model,
+  onValidateBeforeSave,
 }: PropertyMngPanelProps) {
   const [activeTab, setActiveTab] = useState<"element" | "diagram" | "export">(
     "element",
@@ -858,7 +876,11 @@ export default function PropertyMngPanel({
 
         {activeTab === "element" && <ElementTab selected={selected} />}
         {activeTab === "diagram" && (
-          <DiagramTab notify={notify} model={model} />
+          <DiagramTab
+            notify={notify}
+            model={model}
+            onValidateBeforeSave={onValidateBeforeSave}
+          />
         )}
         {activeTab === "export" && <ExportTab model={model} notify={notify} />}
       </div>
