@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import "./ChatWidget.css";
-
+import MicButton from "../VoicePrompt/MicButton";
 
 import {
   repairDiagram,
@@ -587,7 +587,13 @@ export default function ChatWidget({
               }}
             />
           </label>
-     {/* Here is the button component */}
+     {/* Here is the MicButton component will be inserted */}
+     <MicButton
+    onResult={(spokenText) => {
+      setInput(spokenText); // here we put recognized speech in textarea
+      // void onSend(); // auto-send after speaking
+    }}
+  />
           <textarea
             ref={textareaRef}
             value={input}
