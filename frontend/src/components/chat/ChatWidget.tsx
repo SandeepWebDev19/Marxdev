@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import "./ChatWidget.css";
 
+
 import {
   repairDiagram,
   sendChatMessage,
@@ -586,7 +587,7 @@ export default function ChatWidget({
               }}
             />
           </label>
-
+     {/* Here is the button component */}
           <textarea
             ref={textareaRef}
             value={input}
@@ -602,6 +603,8 @@ export default function ChatWidget({
             className="chatTextarea"
             rows={1}
           />
+        
+
 
           <button
             onClick={() => void onSend()}
