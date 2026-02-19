@@ -171,6 +171,7 @@ router.post("/request-password-reset", async (req, res) => {
 
   try {
     const user = await User.findOne({ email });
+    // console.log(user)
     if (!user) {
       return res.status(404).json({ success, error: "User not found" });
     }
@@ -198,6 +199,7 @@ router.post("/request-password-reset", async (req, res) => {
 const transporter = nodemailer.createTransport({
   service: "gmail",
   auth: {
+    //This here is the marxdev email id 
     user: process.env.EMAIL_USER,
     pass: process.env.EMAIL_PASS,
   },
@@ -205,6 +207,7 @@ const transporter = nodemailer.createTransport({
 
 async function sendOtpEmail(email, otp) {
   await transporter.sendMail({
+    //sending email to the users email
     from: `"MyApp" <${process.env.EMAIL_USER}>`,
     to: email,
     subject: "Password Reset OTP",
