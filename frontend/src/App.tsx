@@ -5,7 +5,7 @@ import {
   useLocation,
   useNavigate,
 } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import "./App.css";
 
 import EditorLayout from "./components/Canvas/EditorLayout";
@@ -42,6 +42,17 @@ function AppContent() {
     message: "",
     feature: "",
   });
+
+  // Reset nonces when navigating away from canvas so they don't
+  // re-trigger modals when EditorLayout remounts
+  const isCanvasRoute =
+    location.pathname === "/" || location.pathname === "/maincanvas";
+  useEffect(() => {
+    if (!isCanvasRoute) {
+      setValidateNonce(0);
+      setCostEstimateNonce(0);
+    }
+  }, [isCanvasRoute]);
 
   // Hide header on auth pages
   const authPages = [

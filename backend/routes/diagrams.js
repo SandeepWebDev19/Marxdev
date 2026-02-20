@@ -11,7 +11,7 @@ const fetchuser = require("../middleware/fetchuser");
 // diagramData follows the AiDiagram shape used by the frontend canvas
 router.post("/save-diagram", fetchuser, async (req, res) => {
   try {
-    const { name, description, type, tags, diagramData } = req.body;
+    const { name, description, type, tags, diagramData, thumbnail } = req.body;
 
     if (!name || !name.trim()) {
       return res.status(400).json({ error: "Diagram name is required" });
@@ -23,6 +23,17 @@ router.post("/save-diagram", fetchuser, async (req, res) => {
         .json({ error: "Diagram must have at least one element" });
     }
 
+    // Check for duplicate name for this user
+    const existing = await Diagram.findOne({
+      user: req.user.id,
+      name: name.trim(),
+    });
+    if (existing) {
+      return res
+        .status(409)
+        .json({ error: "A diagram with this name already exists" });
+    }
+
     // Create diagram with AiDiagram JSON stored directly
     const newDiagram = new Diagram({
       name: name.trim(),
@@ -30,6 +41,8 @@ router.post("/save-diagram", fetchuser, async (req, res) => {
       type: type || "Architecture Diagram",
       tags: tags || [],
       diagramData,
+      thumbnail: thumbnail || "",
+      user: req.user.id,
       createdAt: new Date(),
       updatedAt: new Date(),
     });
@@ -95,6 +108,55 @@ router.get("/diagrams/:id", async (req, res) => {
     res.status(500).json({ error: "Failed to fetch diagram" });
   }
 });
+// PUT: Update an existing diagram (authenticated)
+router.put("/diagrams/:id", fetchuser, async (req, res) => {
+  try {
+    const diagram = await Diagram.findById(req.params.id);
+    if (!diagram) {
+      return res.status(404).json({ error: "Diagram not found" });
+    }
+
+    if (diagram.user.toString() !== req.user.id) {
+      return res.status(403).json({ error: "Not authorized to update this diagram" });
+    }
+
+    const { name, description, type, tags, diagramData, thumbnail } = req.body;
+
+    // If name is changing, check for conflicts
+    if (name && name.trim() !== diagram.name) {
+      const conflict = await Diagram.findOne({
+        user: req.user.id,
+        name: name.trim(),
+        _id: { $ne: diagram._id },
+      });
+      if (conflict) {
+        return res
+          .status(409)
+          .json({ error: "A diagram with this name already exists" });
+      }
+    }
+
+    if (name) diagram.name = name.trim();
+    if (description !== undefined) diagram.description = description;
+    if (type) diagram.type = type;
+    if (tags) diagram.tags = tags;
+    if (diagramData) diagram.diagramData = diagramData;
+    if (thumbnail) diagram.thumbnail = thumbnail;
+    diagram.updatedAt = new Date();
+
+    const updated = await diagram.save();
+
+    res.status(200).json({
+      success: true,
+      message: `Diagram "${updated.name}" updated successfully!`,
+      diagram: updated,
+    });
+  } catch (error) {
+    console.error("Error updating diagram:", error);
+    res.status(500).json({ error: "Failed to update diagram", details: error.message });
+  }
+});
+
 // DELETE: Remove a diagram by ID (authenticated)
 router.delete("/diagrams/:id", fetchuser, async (req, res) => {
   try {

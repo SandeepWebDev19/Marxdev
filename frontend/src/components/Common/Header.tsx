@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import "./Header.css";
 import archiflowIcon from "../../assets/archiflow-icon.png";
@@ -27,6 +27,8 @@ const Header: React.FC<HeaderProps> = ({
 }) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const isCanvas = location.pathname === "/" || location.pathname === "/maincanvas";
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -63,13 +65,17 @@ const Header: React.FC<HeaderProps> = ({
       </div>
 
       <div className="header-right">
-        <button className="header-btn" onClick={onCostEstimateClick}>
-          Cost Estimate
-        </button>
+        {isCanvas && (
+          <button className="header-btn" onClick={onCostEstimateClick}>
+            Cost Estimate
+          </button>
+        )}
 
-        <button className="header-btn" onClick={onValidationClick}>
-          Validation
-        </button>
+        {isCanvas && (
+          <button className="header-btn" onClick={onValidationClick}>
+            Validation
+          </button>
+        )}
 
         <button className="header-btn">FAQ</button>
 

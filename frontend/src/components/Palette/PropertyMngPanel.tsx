@@ -439,6 +439,7 @@ function DiagramTab({
   const [diagramType, setDiagramType] = useState("Architecture Diagram");
   const [isSaving, setIsSaving] = useState(false);
   const [tags, setTags] = useState("");
+  const [savedDiagramId, setSavedDiagramId] = useState<string | null>(null);
 
   /** Build AiDiagram-shape JSON from the current canvas model */
   function buildAiDiagramJSON(m: ModelSnapshot) {
@@ -499,24 +500,55 @@ function DiagramTab({
         .map((tag: string) => tag.trim())
         .filter((tag: string) => tag.length > 0);
 
+      // Generate thumbnail from canvas viewport
+      let thumbnail = "";
+      try {
+        const viewport = document.querySelector(
+          ".react-flow__viewport",
+        ) as HTMLElement | null;
+        if (viewport) {
+          thumbnail = await toPng(viewport, {
+            pixelRatio: 0.5,
+            backgroundColor: "#ffffff",
+            quality: 0.7,
+          });
+        }
+      } catch (err) {
+        console.warn("Thumbnail generation failed:", err);
+      }
+
       const payload = {
         name: diagramName.trim(),
         description: diagramDescription.trim(),
         type: diagramType,
         tags: tagArray,
         diagramData,
+        thumbnail,
       };
 
       const API_BASE = import.meta.env.VITE_API_BASE_URL;
       const token = localStorage.getItem("auth-token");
-      const response = await fetch(`${API_BASE}/api/save-diagram`, {
-        method: "POST",
+
+      const isUpdate = !!savedDiagramId;
+      const url = isUpdate
+        ? `${API_BASE}/api/diagrams/${savedDiagramId}`
+        : `${API_BASE}/api/save-diagram`;
+      const method = isUpdate ? "PUT" : "POST";
+
+      const response = await fetch(url, {
+        method,
         headers: {
           "Content-Type": "application/json",
           "auth-token": token || "",
         },
         body: JSON.stringify(payload),
       });
+
+      if (response.status === 409) {
+        notify("A diagram with this name already exists", "error");
+        setIsSaving(false);
+        return;
+      }
 
       if (!response.ok) {
         const error = await response.json();
@@ -526,16 +558,14 @@ function DiagramTab({
       const result = await response.json();
       console.log("Diagram saved:", result);
 
+      if (!isUpdate && result.diagram?._id) {
+        setSavedDiagramId(result.diagram._id);
+      }
+
       notify(
-        `✅ "${diagramName.trim()}" saved with ${diagramData.nodes.length} elements!`,
+        `✅ "${diagramName.trim()}" ${isUpdate ? "updated" : "saved"} with ${diagramData.nodes.length} elements!`,
         "success",
       );
-
-      // Reset form
-      setDiagramName("");
-      setDiagramDescription("");
-      setTags("");
-      setDiagramType("Architecture Diagram");
     } catch (error) {
       console.error("Save error:", error);
       const errorMessage =
@@ -608,7 +638,11 @@ function DiagramTab({
             : "Save diagram to database"
         }
       >
-        {isSaving ? "Saving.." : "Save to My Diagrams"}
+        {isSaving
+          ? "Saving.."
+          : savedDiagramId
+            ? "Update Diagram"
+            : "Save to My Diagrams"}
       </button>
 
       {model && model.nodes && (
