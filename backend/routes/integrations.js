@@ -1,6 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const axios = require("axios");
+const FormData = require("form-data");
 const auth = require("../middleware/fetchuser");
 const User = require("../models/User");
 
@@ -14,9 +15,9 @@ const CONFLUENCE_REDIRECT_URI =
   "http://localhost:5000/api/integrations/confluence/callback";
 
 const CONFLUENCE_SCOPES = [
-  "read:confluence-content.all",
-  "write:confluence-content",
-  "read:confluence-space.summary",
+  "read:space:confluence",
+  "read:page:confluence",
+  "write:page:confluence",
   "offline_access",
 ].join(" ");
 
@@ -293,156 +294,62 @@ router.post("/confluence/pages", auth, async (req, res) => {
       return res.status(401).json({ error: "Confluence not connected" });
     }
 
-    const { spaceId, title, description, nodeData, diagramData } = req.body;
+    const { spaceId, title, description, imageData, diagramData } = req.body;
 
-    // Build body content in Atlassian Document Format (ADF)
-    const bodyContent = [];
+    // Helper to safely escape HTML
+    const escapeHtml = (unsafe) => {
+      return (unsafe || "")
+        .toString()
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    };
+
+    // Build body content in storage format (HTML)
+    let storageHtml = "";
 
     if (description) {
-      bodyContent.push({
-        type: "paragraph",
-        content: [{ type: "text", text: description }],
-      });
+      storageHtml += `<p>${escapeHtml(description)}</p>`;
     }
+
     if (diagramData) {
-      bodyContent.push({
-        type: "heading",
-        attrs: { level: 2 },
-        content: [{ type: "text", text: "Diagram Components" }],
-      });
-
-      const rows = [
-        {
-          type: "tableRow",
-          content: [
-            {
-              type: "tableHeader",
-              content: [
-                {
-                  type: "paragraph",
-                  content: [{ type: "text", text: "Name" }],
-                },
-              ],
-            },
-            {
-              type: "tableHeader",
-              content: [
-                {
-                  type: "paragraph",
-                  content: [{ type: "text", text: "Type" }],
-                },
-              ],
-            },
-            {
-              type: "tableHeader",
-              content: [
-                {
-                  type: "paragraph",
-                  content: [{ type: "text", text: "Description" }],
-                },
-              ],
-            },
-          ],
-        },
-      ];
-
+      storageHtml += `<h2>Diagram Components</h2>`;
+      // table
+      storageHtml += `<table><tbody><tr><th>Name</th><th>Type</th><th>Description</th></tr>`;
       (diagramData.nodes || []).forEach((n) => {
-        rows.push({
-          type: "tableRow",
-          content: [
-            {
-              type: "tableCell",
-              content: [
-                {
-                  type: "paragraph",
-                  content: [{ type: "text", text: n.label || "Untitled" }],
-                },
-              ],
-            },
-            {
-              type: "tableCell",
-              content: [
-                {
-                  type: "paragraph",
-                  content: [{ type: "text", text: n.type || "Unknown" }],
-                },
-              ],
-            },
-            {
-              type: "tableCell",
-              content: [
-                {
-                  type: "paragraph",
-                  content: [{ type: "text", text: n.description || "-" }],
-                },
-              ],
-            },
-          ],
-        });
+        storageHtml += `<tr><td>${escapeHtml(n.label || "Untitled")}</td><td>${escapeHtml(n.type || "Unknown")}</td><td>${escapeHtml(n.description || "-")}</td></tr>`;
       });
-
-      bodyContent.push({
-        type: "table",
-        attrs: { isNumberColumnEnabled: false, layout: "default" },
-        content: rows,
-      });
+      storageHtml += `</tbody></table>`;
 
       if (diagramData.edges && diagramData.edges.length > 0) {
-        bodyContent.push({
-          type: "heading",
-          attrs: { level: 2 },
-          content: [{ type: "text", text: "Connections" }],
-        });
-
-        const edgeList = diagramData.edges.map((e) => {
+        storageHtml += `<h2>Connections</h2><ul>`;
+        diagramData.edges.forEach((e) => {
           const fromNode = diagramData.nodes.find((n) => n.id === e.from);
           const toNode = diagramData.nodes.find((n) => n.id === e.to);
           const fromName = fromNode ? fromNode.label : "Unknown";
           const toName = toNode ? toNode.label : "Unknown";
-
-          return {
-            type: "listItem",
-            content: [
-              {
-                type: "paragraph",
-                content: [
-                  { type: "text", text: fromName, marks: [{ type: "strong" }] },
-                  { type: "text", text: ` connects to ` },
-                  { type: "text", text: toName, marks: [{ type: "strong" }] },
-                  ...(e.label ? [{ type: "text", text: ` (${e.label})` }] : []),
-                ],
-              },
-            ],
-          };
+          storageHtml += `<li><strong>${escapeHtml(fromName)}</strong> connects to <strong>${escapeHtml(toName)}</strong>${e.label ? ` (${escapeHtml(e.label)})` : ""}</li>`;
         });
-
-        bodyContent.push({
-          type: "bulletList",
-          content: edgeList,
-        });
+        storageHtml += `</ul>`;
       }
     }
 
-    if (bodyContent.length === 0) {
-      bodyContent.push({
-        type: "paragraph",
-        content: [{ type: "text", text: "Created from ArchiFlow diagram." }],
-      });
+    if (storageHtml === "") {
+      storageHtml = `<p>Created from ArchiFlow diagram.</p>`;
     }
 
-    const response = await axios.post(
+    // 1. Create the initial page without the image
+    const createResponse = await axios.post(
       `https://api.atlassian.com/ex/confluence/${conf.cloudId}/wiki/api/v2/pages`,
       {
         spaceId,
         status: "current",
         title,
         body: {
-          representation: "atlas_doc_format",
-          value: JSON.stringify({
-            version: 1,
-            type: "doc",
-            content: bodyContent,
-          }),
+          representation: "storage",
+          value: storageHtml,
         },
       },
       {
@@ -454,7 +361,69 @@ router.post("/confluence/pages", auth, async (req, res) => {
       },
     );
 
-    const page = response.data;
+    const page = createResponse.data;
+
+    // 2. Upload image attachment and update page body if imageData is provided
+    if (imageData) {
+      try {
+        // Strip data:image/png;base64, prefix
+        const base64Data = imageData.replace(/^data:image\/\w+;base64,/, "");
+        const imageBuffer = Buffer.from(base64Data, "base64");
+
+        const form = new FormData();
+        form.append("file", imageBuffer, {
+          filename: "diagram.png",
+          contentType: "image/png",
+        });
+
+        // Upload attachment using v1 API (simpler for attachments)
+        await axios.post(
+          `https://api.atlassian.com/ex/confluence/${conf.cloudId}/wiki/rest/api/content/${page.id}/child/attachment`,
+          form,
+          {
+            headers: {
+              ...form.getHeaders(),
+              Authorization: `Bearer ${conf.accessToken}`,
+              "X-Atlassian-Token": "nocheck",
+            },
+          },
+        );
+
+        // 3. Update the page to insert the image at the top of the body
+        const attachmentHtml = `<p><ac:image ac:align="center"><ri:attachment ri:filename="diagram.png" /></ac:image></p>`;
+        const updatedHtml = attachmentHtml + storageHtml;
+
+        await axios.put(
+          `https://api.atlassian.com/ex/confluence/${conf.cloudId}/wiki/api/v2/pages/${page.id}`,
+          {
+            id: page.id,
+            status: "current",
+            title,
+            version: {
+              number: page.version.number + 1,
+              message: "Added diagram image",
+            },
+            body: {
+              representation: "storage",
+              value: updatedHtml,
+            },
+          },
+          {
+            headers: {
+              Authorization: `Bearer ${conf.accessToken}`,
+              Accept: "application/json",
+              "Content-Type": "application/json",
+            },
+          },
+        );
+      } catch (attachError) {
+        console.error(
+          "Failed to attach image to Confluence page:",
+          attachError.response?.data || attachError.message,
+        );
+        // Continue and return success even if attachment fails, since page was created
+      }
+    }
 
     res.json({
       success: true,

@@ -5,6 +5,7 @@ import React, {
   useState,
   useEffect,
 } from "react";
+import { toPng } from "html-to-image";
 import ReactFlow, {
   Background,
   Controls,
@@ -916,6 +917,7 @@ function CanvasInner({
   const [confluenceDiagramData, setConfluenceDiagramData] = useState<{
     nodes: Node[];
     edges: Edge[];
+    imageData?: string;
   } | null>(null);
 
   const connectionLineStyle = useMemo(
@@ -1251,8 +1253,24 @@ function CanvasInner({
     [],
   );
 
-  const openConfluenceDiagramModal = useCallback(() => {
-    setConfluenceDiagramData({ nodes, edges });
+  const openConfluenceDiagramModal = useCallback(async () => {
+    // Hide controls briefly so they don't appear in the image
+    const flowEl = wrapperRef.current?.querySelector(
+      ".react-flow__viewport",
+    ) as HTMLElement;
+    let dataUrl = "";
+    if (flowEl) {
+      try {
+        dataUrl = await toPng(flowEl, {
+          backgroundColor: "#ffffff",
+          quality: 0.9,
+          pixelRatio: 2,
+        });
+      } catch (err) {
+        console.warn("Failed to capture diagram image:", err);
+      }
+    }
+    setConfluenceDiagramData({ nodes, edges, imageData: dataUrl });
     setConfluenceModalOpen(true);
   }, [nodes, edges]);
 

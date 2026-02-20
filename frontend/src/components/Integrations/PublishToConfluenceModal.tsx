@@ -16,6 +16,7 @@ interface PublishToConfluenceModalProps {
   diagramData?: {
     nodes: any[];
     edges: any[];
+    imageData?: string;
   } | null;
 }
 
@@ -46,9 +47,7 @@ export default function PublishToConfluenceModal({
     if (open && diagramData && !hasInitialized.current) {
       hasInitialized.current = true;
       setPageTitle(`Architecture Diagram — ${new Date().toLocaleDateString()}`);
-      setPageDescription(
-        "Full architecture diagram summary published from ArchiFlow.",
-      );
+      setPageDescription("");
       setResult(null);
     }
     if (!open) {
@@ -100,6 +99,7 @@ export default function PublishToConfluenceModal({
           spaceId: selectedSpace,
           title: pageTitle,
           description: pageDescription,
+          imageData: diagramData?.imageData,
           diagramData: diagramData
             ? {
                 nodes: diagramData.nodes.map((n) => ({
@@ -161,7 +161,7 @@ export default function PublishToConfluenceModal({
                 width="20"
                 height="20"
               >
-                <path d="M1.977 13.153c-.166.278-.32.564-.48.834-.592 1.014-1.234 2.086-.82 2.86l3.033 5.288a1.07 1.07 0 0 0 .936.555c.387 0 .746-.208.936-.555 0 0 3.26-5.718 6.914-5.718 3.328 0 6.205 5.412 6.205 5.412.19.347.55.555.937.555a1.07 1.07 0 0 0 .936-.555l3.043-5.288c.414-.774-.228-1.846-.82-2.86-.16-.27-.314-.556-.48-.834-2.874-4.809-7.089-7.693-11.883-7.693-4.775 0-8.576 2.613-11.457 7.999zM22.033 10.847c.166-.278.32-.564.48-.834.592-1.014 1.234-2.086.82-2.86L20.3 1.866A1.07 1.07 0 0 0 19.364 1.31a1.07 1.07 0 0 0-.936.555s-3.26 5.718-6.914 5.718C8.186 7.583 5.31 2.171 5.31 2.171A1.07 1.07 0 0 0 4.372 1.616a1.07 1.07 0 0 0-.936.555L.393 7.46c-.414.774.228 1.846.82 2.86.16.27.314.556.48.834 2.874 4.809 7.089 7.693 11.883 7.693 4.775 0 8.576-2.613 11.457-7.999z" />
+                <path d="M11.996 23.951c-4.48-2.618-9.362-7.238-11.884-11.603a1.077 1.077 0 0 1 .521-1.488 1.082 1.082 0 0 1 .414-.083c3.085 0 8.01 4.542 10.95 7.155a1.037 1.037 0 0 0 1.34 0c2.94-2.613 7.846-7.155 10.95-7.155.141 0 .28.028.414.083a1.08 1.08 0 0 1 .697 1.134c-.116.326-.356.592-.66.745-.044.02-3.35 1.706-6.426 5.86-1.554 2.1-3.645 4.305-6.316 5.352zm0-23.902C16.476 2.667 21.36 7.287 23.88 11.652a1.076 1.076 0 0 1-.52 1.487 1.081 1.081 0 0 1-.415.083c-3.084 0-8.01-4.542-10.949-7.155a1.038 1.038 0 0 0-1.34 0C7.717 8.68 2.81 13.222-.29 13.222a1.088 1.088 0 0 1-.413-.083 1.08 1.08 0 0 1-.698-1.134 1.085 1.085 0 0 1 .661-.745c.045-.02 3.35-1.706 6.426-5.86C7.24 3.298 9.332 1.093 12.003.048h-.008z" />
               </svg>
             </div>
             <h2>Publish to Confluence</h2>
