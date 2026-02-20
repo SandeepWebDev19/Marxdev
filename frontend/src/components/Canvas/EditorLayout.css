@@ -50,7 +50,7 @@
   justify-content: center;
   border: none;
   border-radius: 8px 0 0 8px;
-  background: linear-gradient(135deg, #7c3aed 0%, #8b5cf6 100%);
+  background: linear-gradient(135deg, #a78bfa 0%, #c4b5fd 100%);
   color: #ffffff;
   cursor: pointer;
   box-shadow: -2px 2px 8px rgba(107, 33, 168, 0.25);
@@ -58,7 +58,7 @@
 }
 
 .lpToggle:hover {
-  background: linear-gradient(135deg, #6b21a8 0%, #7c3aed 100%);
+  background: linear-gradient(135deg, #8b5cf6 0%, #a78bfa 100%);
   box-shadow: -3px 2px 12px rgba(107, 33, 168, 0.35);
   transform: scale(1.05);
 }
@@ -107,7 +107,7 @@
   justify-content: center;
   border: none;
   border-radius: 0 8px 8px 0;
-  background: linear-gradient(135deg, #7c3aed 0%, #8b5cf6 100%);
+  background: linear-gradient(135deg, #a78bfa 0%, #c4b5fd 100%);
   color: #ffffff;
   cursor: pointer;
   box-shadow: 2px 2px 8px rgba(107, 33, 168, 0.25);
@@ -115,7 +115,7 @@
 }
 
 .rpToggle:hover {
-  background: linear-gradient(135deg, #6b21a8 0%, #7c3aed 100%);
+  background: linear-gradient(135deg, #8b5cf6 0%, #a78bfa 100%);
   box-shadow: 3px 2px 12px rgba(107, 33, 168, 0.35);
   transform: scale(1.05);
 }
