@@ -549,8 +549,6 @@ function DiagramTab({
   return (
     <div>
       <div className="ppSection">
-        <h3 className="ppLabel">Save Diagram</h3>
-
         <div style={{ marginTop: "12px" }}>
           <label className="ppLabel">Diagram Name *</label>
           <input
@@ -884,7 +882,7 @@ export default function PropertyMngPanel({
             className={`ppTab ${activeTab === "diagram" ? "active" : ""}`}
             onClick={() => setActiveTab("diagram")}
           >
-            Diagram
+            Save
           </button>
           <button
             className={`ppTab ${activeTab === "export" ? "active" : ""}`}
