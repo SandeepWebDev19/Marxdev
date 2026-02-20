@@ -10,6 +10,7 @@ type DiagramSummary = {
   description?: string;
   type?: string;
   tags?: string[];
+  thumbnail?: string;
   diagramData?: {
     nodes?: any[];
     edges?: any[];
@@ -165,47 +166,69 @@ export default function MyDiagrams({ onLoadDiagram }: MyDiagramsProps) {
                 const isLoadingThis = loadingId === d._id;
                 return (
                   <div key={d._id} className="mdCard">
-                    <h3 className="mdCardName" title={d.name}>
-                      {d.name}
-                    </h3>
-                    {d.description && (
-                      <p className="mdCardDesc">{d.description}</p>
-                    )}
-
-                    <div className="mdCardMeta">
-                      {d.type && <span className="mdBadge">{d.type}</span>}
-                      {d.tags?.slice(0, 3).map((tag) => (
-                        <span key={tag} className="mdTag">
-                          {tag}
-                        </span>
-                      ))}
+                    <div
+                      className={`mdCardThumbnail${isLoadingThis ? " mdCardLoading" : ""}`}
+                      onClick={() => handleLoad(d._id)}
+                      title="Open diagram"
+                    >
+                      {d.thumbnail ? (
+                        <img
+                          className="mdThumbImg"
+                          src={d.thumbnail}
+                          alt={d.name}
+                          draggable={false}
+                        />
+                      ) : (
+                        <>
+                          <svg className="mdThumbIcon" viewBox="0 0 64 64" fill="none">
+                            <rect x="4" y="6" width="22" height="14" rx="3" stroke="#8b5cf6" strokeWidth="2" />
+                            <rect x="38" y="6" width="22" height="14" rx="3" stroke="#a78bfa" strokeWidth="2" />
+                            <rect x="4" y="44" width="22" height="14" rx="3" stroke="#a78bfa" strokeWidth="2" />
+                            <rect x="38" y="44" width="22" height="14" rx="3" stroke="#8b5cf6" strokeWidth="2" />
+                            <line x1="26" y1="13" x2="38" y2="13" stroke="#c4b5fd" strokeWidth="1.5" />
+                            <line x1="15" y1="20" x2="15" y2="44" stroke="#c4b5fd" strokeWidth="1.5" />
+                            <line x1="49" y1="20" x2="49" y2="44" stroke="#c4b5fd" strokeWidth="1.5" />
+                            <line x1="26" y1="51" x2="38" y2="51" stroke="#c4b5fd" strokeWidth="1.5" />
+                          </svg>
+                          <div className="mdThumbStats">
+                            {nodeCount} nodes &middot; {edgeCount} edges
+                          </div>
+                        </>
+                      )}
+                      {isLoadingThis && <div className="mdCardSpinner" />}
                     </div>
 
-                    <div className="mdCardFooter">
-                      <div className="mdStats">
-                        <span className="mdStat">{nodeCount} nodes</span>
-                        <span className="mdStat">{edgeCount} edges</span>
+                    <div className="mdCardInfo">
+                      <div className="mdCardNameRow">
+                        <h3 className="mdCardName" title={d.name}>
+                          {d.name}
+                        </h3>
+                        <button
+                          className="mdDeleteIconBtn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDelete(d._id, d.name);
+                          }}
+                          disabled={!!loadingId || !!deletingId}
+                          title="Delete diagram"
+                        >
+                          <svg
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <polyline points="3 6 5 6 21 6" />
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                          </svg>
+                        </button>
                       </div>
+                      {d.type && <span className="mdBadge">{d.type}</span>}
                       <span className="mdTime">{timeAgo(d.createdAt)}</span>
-                    </div>
-
-                    <div className="mdCardActions">
-                      <button
-                        className="mdLoadBtn"
-                        onClick={() => handleLoad(d._id)}
-                        disabled={!!loadingId || !!deletingId}
-                        title="Load this diagram onto the canvas"
-                      >
-                        {isLoadingThis ? "Loading..." : "Load to Canvas"}
-                      </button>
-                      <button
-                        className="mdDeleteBtn"
-                        onClick={() => handleDelete(d._id, d.name)}
-                        disabled={!!loadingId || !!deletingId}
-                        title="Delete this diagram"
-                      >
-                        {deletingId === d._id ? "Deleting..." : "Delete"}
-                      </button>
                     </div>
                   </div>
                 );

@@ -500,12 +500,30 @@ function DiagramTab({
         .map((tag: string) => tag.trim())
         .filter((tag: string) => tag.length > 0);
 
+      // Generate thumbnail from canvas viewport
+      let thumbnail = "";
+      try {
+        const viewport = document.querySelector(
+          ".react-flow__viewport",
+        ) as HTMLElement | null;
+        if (viewport) {
+          thumbnail = await toPng(viewport, {
+            pixelRatio: 0.5,
+            backgroundColor: "#ffffff",
+            quality: 0.7,
+          });
+        }
+      } catch (err) {
+        console.warn("Thumbnail generation failed:", err);
+      }
+
       const payload = {
         name: diagramName.trim(),
         description: diagramDescription.trim(),
         type: diagramType,
         tags: tagArray,
         diagramData,
+        thumbnail,
       };
 
       const API_BASE = import.meta.env.VITE_API_BASE_URL;

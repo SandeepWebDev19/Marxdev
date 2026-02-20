@@ -6,6 +6,7 @@ const DiagramSchema = new mongoose.Schema({
   type: { type: String, default: "Architecture Diagram" },
   tags: [String],
   diagramData: { type: mongoose.Schema.Types.Mixed, required: true },
+  thumbnail: { type: String, default: "" },
   user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now },

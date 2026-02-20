@@ -11,7 +11,7 @@ const fetchuser = require("../middleware/fetchuser");
 // diagramData follows the AiDiagram shape used by the frontend canvas
 router.post("/save-diagram", fetchuser, async (req, res) => {
   try {
-    const { name, description, type, tags, diagramData } = req.body;
+    const { name, description, type, tags, diagramData, thumbnail } = req.body;
 
     if (!name || !name.trim()) {
       return res.status(400).json({ error: "Diagram name is required" });
@@ -41,6 +41,7 @@ router.post("/save-diagram", fetchuser, async (req, res) => {
       type: type || "Architecture Diagram",
       tags: tags || [],
       diagramData,
+      thumbnail: thumbnail || "",
       user: req.user.id,
       createdAt: new Date(),
       updatedAt: new Date(),
@@ -119,7 +120,7 @@ router.put("/diagrams/:id", fetchuser, async (req, res) => {
       return res.status(403).json({ error: "Not authorized to update this diagram" });
     }
 
-    const { name, description, type, tags, diagramData } = req.body;
+    const { name, description, type, tags, diagramData, thumbnail } = req.body;
 
     // If name is changing, check for conflicts
     if (name && name.trim() !== diagram.name) {
@@ -140,6 +141,7 @@ router.put("/diagrams/:id", fetchuser, async (req, res) => {
     if (type) diagram.type = type;
     if (tags) diagram.tags = tags;
     if (diagramData) diagram.diagramData = diagramData;
+    if (thumbnail) diagram.thumbnail = thumbnail;
     diagram.updatedAt = new Date();
 
     const updated = await diagram.save();
