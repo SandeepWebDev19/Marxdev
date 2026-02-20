@@ -1031,14 +1031,25 @@ function CanvasInner({
 
       setNodes((nds) => {
         const isRealm = wamType === "securityRealm";
-        const realmStyle = isRealm
-          ? { width: 500, height: 320 }
-          : { width: 100, height: 80 };
+        const width = isRealm ? 500 : 100;
+        const height = isRealm ? 320 : 80;
 
+        // Offset so the node is centered exactly on the cursor
+        const offsetPosition = {
+          x: positionAbs.x - width / 2,
+          y: positionAbs.y - height / 2,
+        };
+
+        const realmStyle = { width, height };
+
+        // Determine if drop is inside a realm using original cursor position
         const hitRealm = !isRealm ? getRealmAtPosition(positionAbs, nds) : null;
         const relPos = hitRealm
-          ? { x: positionAbs.x - hitRealm.x, y: positionAbs.y - hitRealm.y }
-          : positionAbs;
+          ? {
+              x: offsetPosition.x - hitRealm.x,
+              y: offsetPosition.y - hitRealm.y,
+            }
+          : offsetPosition;
 
         const newNode: Node<WamNodeData> = {
           id: `node_${crypto.randomUUID()}`,
