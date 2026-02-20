@@ -993,8 +993,8 @@ function CanvasInner({
       }
 
       const positionAbs = screenToFlowPosition({
-        x: event.clientX - bounds.left,
-        y: event.clientY - bounds.top,
+        x: event.clientX,
+        y: event.clientY,
       });
 
       const label = event.dataTransfer.getData("wam/label") || wamType;
@@ -1289,7 +1289,7 @@ function CanvasInner({
     <div ref={wrapperRef} className="rfWrapper">
       {pendingLink && (
         <div className="pendingBadge">
-          {pendingLink.linkType.toUpperCase()} selected — click 2 elements
+          {pendingLink.linkType.toUpperCase()} selected — click other element
         </div>
       )}
 
