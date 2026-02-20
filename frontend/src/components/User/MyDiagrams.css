@@ -294,64 +294,7 @@
   }
 }
 
-/* ── Confirm Delete Modal ─────────── */
-.mdConfirmOverlay {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  animation: mdFadeIn 0.15s ease;
-}
-
-@keyframes mdFadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-.mdConfirmDialog {
-  background: #ffffff;
-  border-radius: 16px;
-  padding: 32px;
-  width: 400px;
-  max-width: 90vw;
-  text-align: center;
-  box-shadow:
-    0 20px 60px rgba(0, 0, 0, 0.2),
-    0 0 0 1px rgba(139, 156, 255, 0.1);
-  animation: mdSlideUp 0.2s ease;
-}
-
-@keyframes mdSlideUp {
-  from {
-    opacity: 0;
-    transform: translateY(12px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-.mdConfirmIcon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: #fef2f2;
-  margin-bottom: 16px;
-}
-
+/* ── Confirm Delete Modal ─────────── (Styles moved to App.css) */
 .mdConfirmTitle {
   font-size: 18px;
   font-weight: 700;

@@ -48,6 +48,18 @@ const UserSchema = new mongoose.Schema({
       connectedAt: { type: Date, default: null },
     },
   },
+  aiUsage: {
+    promptsUsedToday: { type: Number, default: 0 },
+    lastPromptDate: { type: Date, default: null },
+  },
+  subscription: {
+    plan: {
+      type: String,
+      enum: ["free", "standard", "premium"],
+      default: "free",
+    },
+    upgradedAt: { type: Date, default: null },
+  },
 });
 
 module.exports = mongoose.model("user", UserSchema);

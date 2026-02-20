@@ -92,6 +92,13 @@ const Header: React.FC<HeaderProps> = ({
                 <div className="profile-dropdown-info">
                   <span className="profile-dropdown-name">
                     {user?.name || "User"}
+                    {user?.subscription?.plan && (
+                      <span
+                        className={`plan-badge-small ${user.subscription.plan}`}
+                      >
+                        {user.subscription.plan}
+                      </span>
+                    )}
                   </span>
                   <span className="profile-dropdown-email">
                     {user?.email || ""}
@@ -99,6 +106,15 @@ const Header: React.FC<HeaderProps> = ({
                 </div>
               </div>
               <div className="profile-dropdown-divider" />
+              <button
+                className="profile-dropdown-item"
+                onClick={() => {
+                  setDropdownOpen(false);
+                  navigate("/pricing");
+                }}
+              >
+                Pricing & Plans
+              </button>
               <button
                 className="profile-dropdown-item"
                 onClick={() => {

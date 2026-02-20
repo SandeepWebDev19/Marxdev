@@ -29,3 +29,4 @@ app.use("/api/wam", wamRoutes);
 app.use("/api/cost", costEstimateRoutes);
 app.use("/api", diagramRoutes);
 app.use("/api/integrations", require("./routes/integrations"));
+app.use("/api/subscription", require("./routes/subscription"));

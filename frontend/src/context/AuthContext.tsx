@@ -15,6 +15,10 @@ export type User = {
   name: string;
   email: string;
   location?: string;
+  subscription?: {
+    plan: "free" | "standard" | "premium";
+    upgradedAt?: string;
+  };
 };
 
 type AuthContextType = {

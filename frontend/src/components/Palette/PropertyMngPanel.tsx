@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useMemo } from "react";
 import { toPng } from "html-to-image";
 import "./PropertyMngPanel.css";
 import { buildExportJSONLD } from "../../utils/exportJSONLD";
+import { useAuth } from "../../context/AuthContext";
 
 type SelectedItem = {
   kind: "wam" | "link";
@@ -630,10 +631,21 @@ function ExportTab({
   model: ModelSnapshot;
   notify: NotifyFn;
 }) {
+  const { user } = useAuth();
   const [exportFormat, setExportFormat] = useState("json");
   const [filename, setFilename] = useState("diagram");
 
+  const isFreePlan = user?.subscription?.plan === "free";
+  const restrictedFormats = ["csv", "xml", "turtle", "json-ld"];
+
   const handleExport = () => {
+    if (isFreePlan && restrictedFormats.includes(exportFormat)) {
+      notify(
+        "This format is only available in Standard and Premium plans.",
+        "error",
+      );
+      return;
+    }
     try {
       let dataStr = "";
       let downloadFilename = "";
@@ -765,10 +777,18 @@ function ExportTab({
           className="ppSelect"
         >
           <option value="json">JSON</option>
-          <option value="csv">CSV</option>
-          <option value="xml">XML</option>
-          <option value="turtle">Turtle/N3</option>
-          <option value="json-ld">JSON-LD</option>
+          <option value="csv" disabled={isFreePlan}>
+            CSV {isFreePlan ? "🔒" : ""}
+          </option>
+          <option value="xml" disabled={isFreePlan}>
+            XML {isFreePlan ? "🔒" : ""}
+          </option>
+          <option value="turtle" disabled={isFreePlan}>
+            Turtle/N3 {isFreePlan ? "🔒" : ""}
+          </option>
+          <option value="json-ld" disabled={isFreePlan}>
+            JSON-LD {isFreePlan ? "🔒" : ""}
+          </option>
           <option value="png">PNG</option>
         </select>
       </div>
