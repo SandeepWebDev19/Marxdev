@@ -8,6 +8,7 @@ type HeaderProps = {
   onChatClick: () => void;
   onValidationClick: () => void;
   onCostEstimateClick: () => void;
+  onIntegrationsClick: () => void;
 };
 
 function getInitials(name: string): string {
@@ -22,6 +23,7 @@ const Header: React.FC<HeaderProps> = ({
   onChatClick,
   onValidationClick,
   onCostEstimateClick,
+  onIntegrationsClick,
 }) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -119,7 +121,7 @@ const Header: React.FC<HeaderProps> = ({
                 className="profile-dropdown-item"
                 onClick={() => {
                   setDropdownOpen(false);
-                  navigate("/integrations");
+                  onIntegrationsClick();
                 }}
               >
                 Integrations

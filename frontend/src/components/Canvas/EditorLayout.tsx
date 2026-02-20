@@ -10,6 +10,7 @@ import ValidationPanel, { type ValidationResult } from "./ValidationPanel";
 import { CostEstimateModal } from "../CostEstimate";
 import { buildExportJSONLD } from "../../utils/exportJSONLD";
 import PushToGitHubModal from "../Integrations/PushToGitHubModal";
+import { useAuth } from "../../context/AuthContext";
 import "./EditorLayout.css";
 
 type EditorLayoutProps = {
@@ -231,6 +232,10 @@ export default function EditorLayout({
   // GitHub push modal state
   const [gitHubPushOpen, setGitHubPushOpen] = useState(false);
 
+  // Subscription check
+  const { user } = useAuth();
+  const isPremium = user?.subscription?.plan === "premium";
+
   // Open cost estimate modal when nonce changes
   useEffect(() => {
     if (costEstimateNonce > 0) {
@@ -355,7 +360,7 @@ export default function EditorLayout({
           onSelectionChange={setSelected}
           onModelChange={setModel}
           externalDiagram={externalDiagram}
-          onGitHubPush={() => setGitHubPushOpen(true)}
+          onGitHubPush={isPremium ? () => setGitHubPushOpen(true) : undefined}
         />
       </main>
 

@@ -3,6 +3,7 @@ import {
   Routes,
   Route,
   useLocation,
+  useNavigate,
 } from "react-router-dom";
 import { useState } from "react";
 import "./App.css";
@@ -30,7 +31,17 @@ function AppContent() {
   const [validateNonce, setValidateNonce] = useState(0);
   // Cost estimate trigger
   const [costEstimateNonce, setCostEstimateNonce] = useState(0);
-  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const [upgradeModalConfig, setUpgradeModalConfig] = useState<{
+    isOpen: boolean;
+    title: string;
+    message: string;
+    feature: string;
+  }>({
+    isOpen: false,
+    title: "",
+    message: "",
+    feature: "",
+  });
 
   // Hide header on auth pages
   const authPages = [
@@ -41,31 +52,55 @@ function AppContent() {
     "/new-password",
   ];
   const showHeader = !authPages.includes(location.pathname);
+  const navigate = useNavigate();
 
   const { user } = useAuth();
 
   const handleCostEstimateClick = () => {
     if (user?.subscription?.plan === "free") {
-      setShowUpgradeModal(true);
+      setUpgradeModalConfig({
+        isOpen: true,
+        title: "Upgrade the Plan to Access Cost Modeling",
+        message:
+          "Cost Modeling allows you to estimate project costs directly on your diagram. Upgrade to the Standard or Premium plan to unlock this and other advanced features.",
+        feature: "Cost Modeling",
+      });
     } else {
       setCostEstimateNonce((n) => n + 1);
+    }
+  };
+
+  const handleIntegrationsClick = () => {
+    if (user?.subscription?.plan !== "premium") {
+      setUpgradeModalConfig({
+        isOpen: true,
+        title: "Upgrade to Premium for Integrations",
+        message:
+          "Connect ArchiFlow with Jira, GitHub, and more to sync your architecture with your development workflow. This feature is exclusive to our Premium Plan.",
+        feature: "Integrations",
+      });
+    } else {
+      navigate("/integrations");
     }
   };
 
   return (
     <>
       <UpgradeModal
-        isOpen={showUpgradeModal}
-        onClose={() => setShowUpgradeModal(false)}
-        title="Upgrade the Plan to Access Cost Modeling"
-        message="Cost Modeling allows you to estimate project costs directly on your diagram. Upgrade to the Standard or Premium plan to unlock this and other advanced features."
-        featureName="Cost Modeling"
+        isOpen={upgradeModalConfig.isOpen}
+        onClose={() =>
+          setUpgradeModalConfig((prev) => ({ ...prev, isOpen: false }))
+        }
+        title={upgradeModalConfig.title}
+        message={upgradeModalConfig.message}
+        featureName={upgradeModalConfig.feature}
       />
       {showHeader && (
         <Header
           onChatClick={() => setChatOpen(true)}
           onValidationClick={() => setValidateNonce((n) => n + 1)}
           onCostEstimateClick={handleCostEstimateClick}
+          onIntegrationsClick={handleIntegrationsClick}
         />
       )}
 
