@@ -15,6 +15,9 @@ import StructuredMessage from "./StructuredMessage";
 import archiflowIcon from "../../assets/archiflow-icon.png";
 import axios from "axios";
 import { useAuth } from "../../context/AuthContext";
+import UpgradeModal from "../Subscription/UpgradeModal";
+import micStyles from "../VoicePrompt/MicButton.module.css";
+import { FiMic } from "react-icons/fi";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
@@ -57,7 +60,18 @@ export default function ChatWidget({
   onClose,
   onApplyDiagram,
 }: ChatWidgetProps) {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
+  const [upgradeModalConfig, setUpgradeModalConfig] = useState<{
+    isOpen: boolean;
+    title: string;
+    message: string;
+    feature: string;
+  }>({
+    isOpen: false,
+    title: "",
+    message: "",
+    feature: "",
+  });
   const [messages, setMessages] = useState<UiMessage[]>([
     {
       role: "assistant",
@@ -629,7 +643,7 @@ export default function ChatWidget({
               }}
             />
           </label>
-     
+
           <textarea
             ref={textareaRef}
             value={input}
@@ -645,14 +659,34 @@ export default function ChatWidget({
             className="chatTextarea"
             rows={1}
           />
-        
-{/* Here is the MicButton component is inserted */}
-     <MicButton
-    onResult={(spokenText) => {
-      setInput(spokenText); // here we put recognized speech in textarea
-      void onSend(); // auto-send after speaking
-    }}
-  />
+
+          {/* Here is the MicButton component is inserted */}
+          {user?.subscription?.plan === "premium" ? (
+            <MicButton
+              onResult={(spokenText) => {
+                setInput(spokenText); // here we put recognized speech in textarea
+                void onSend(); // auto-send after speaking
+              }}
+            />
+          ) : (
+            <button
+              type="button"
+              className={`${micStyles.micButton} ${micStyles.default}`}
+              title="Upgrade to Premium for Voice Prompt"
+              style={{ opacity: 0.6, cursor: "not-allowed" }}
+              onClick={() => {
+                setUpgradeModalConfig({
+                  isOpen: true,
+                  title: "Upgrade to Premium for Voice Prompt",
+                  message:
+                    "Speak directly to ArchiFlow! Our AI Voice assistant allows you to build architectures hands-free. This feature is exclusive to our Premium Plan.",
+                  feature: "Voice Prompt",
+                });
+              }}
+            >
+              <FiMic className="w-5 h-5" />
+            </button>
+          )}
 
           <button
             onClick={() => void onSend()}
@@ -664,6 +698,16 @@ export default function ChatWidget({
           </button>
         </div>
       </div>
+
+      <UpgradeModal
+        isOpen={upgradeModalConfig.isOpen}
+        onClose={() =>
+          setUpgradeModalConfig((prev) => ({ ...prev, isOpen: false }))
+        }
+        title={upgradeModalConfig.title}
+        message={upgradeModalConfig.message}
+        featureName={upgradeModalConfig.feature}
+      />
     </div>
   );
 }
