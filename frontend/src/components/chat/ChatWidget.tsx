@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import "./ChatWidget.css";
+import MicButton from "../VoicePrompt/MicButton";
 
 import {
   repairDiagram,
@@ -70,7 +71,7 @@ export default function ChatWidget({
         "• Generate a WAM-compliant diagram (JSON)\n" +
         "• Validate the architecture and fix rule violations if needed\n\n" +
         "You can also attach a diagram image (📎). I'll extract it, validate it, and you can apply it to the canvas.\n\n" +
-        "Start by describing what you want to build.",
+        "Prefer talking instead of typing? Just hit the microphone and tell me what you want to build!",
     },
   ]);
 
@@ -628,7 +629,7 @@ export default function ChatWidget({
               }}
             />
           </label>
-
+     
           <textarea
             ref={textareaRef}
             value={input}
@@ -644,6 +645,14 @@ export default function ChatWidget({
             className="chatTextarea"
             rows={1}
           />
+        
+{/* Here is the MicButton component is inserted */}
+     <MicButton
+    onResult={(spokenText) => {
+      setInput(spokenText); // here we put recognized speech in textarea
+      void onSend(); // auto-send after speaking
+    }}
+  />
 
           <button
             onClick={() => void onSend()}

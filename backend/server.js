@@ -4,6 +4,7 @@ const aiRoutes = require("./models/ai/ai.routes.js");
 const wamRoutes = require("./models/wam/wam.routes.js");
 const costEstimateRoutes = require("./routes/costEstimate");
 const diagramRoutes = require("./routes/diagrams");
+const authRoutes=require("./routes/auth");
 
 require("dotenv").config();
 require("./common/database")();
@@ -23,7 +24,7 @@ app.listen(PORT, () => {
 });
 
 //Mount Routes
-app.use("/api/auth", require("./routes/auth"));
+app.use("/api/auth", authRoutes);
 app.use("/api/ai", aiRoutes);
 app.use("/api/wam", wamRoutes);
 app.use("/api/cost", costEstimateRoutes);
