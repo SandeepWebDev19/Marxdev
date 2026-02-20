@@ -99,6 +99,15 @@ const Header: React.FC<HeaderProps> = ({
                 className="profile-dropdown-item"
                 onClick={() => {
                   setDropdownOpen(false);
+                  navigate("/integrations");
+                }}
+              >
+                Integrations
+              </button>
+              <button
+                className="profile-dropdown-item"
+                onClick={() => {
+                  setDropdownOpen(false);
                   navigate("/my-diagrams");
                 }}
               >

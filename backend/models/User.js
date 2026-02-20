@@ -34,6 +34,20 @@ const UserSchema = new mongoose.Schema({
       ref: "Diagram",
     },
   ],
+  integrations: {
+    jira: {
+      accessToken: { type: String, default: null },
+      refreshToken: { type: String, default: null },
+      cloudId: { type: String, default: null },
+      siteUrl: { type: String, default: null },
+      connectedAt: { type: Date, default: null },
+    },
+    github: {
+      accessToken: { type: String, default: null },
+      username: { type: String, default: null },
+      connectedAt: { type: Date, default: null },
+    },
+  },
 });
 
 module.exports = mongoose.model("user", UserSchema);

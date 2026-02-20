@@ -28,6 +28,8 @@ import WamNode, { type WamNodeData } from "../Palette/WamNode";
 import "../Palette/WamNode.css";
 import "./MainCanvas.css";
 import type { WamElementType } from "../Palette/WamPalette";
+import CreateJiraIssueModal from "../Integrations/CreateJiraIssueModal";
+import "../Integrations/CreateJiraIssueModal.css";
 
 export type LinkTool = "legacy" | "invocation" | "trust";
 
@@ -84,6 +86,7 @@ type MainCanvasProps = {
   onSelectionChange?: (sel: SelectedItem) => void;
   onModelChange?: (model: { nodes: Node[]; edges: Edge[] }) => void;
   externalDiagram?: AiDiagram | null;
+  onGitHubPush?: () => void;
 };
 
 const initialNodes: Node[] = [];
@@ -790,6 +793,7 @@ function CanvasInner({
   onSelectionChange,
   onModelChange,
   externalDiagram,
+  onGitHubPush,
 }: MainCanvasProps) {
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const { screenToFlowPosition, fitView } = useReactFlow();
@@ -898,6 +902,22 @@ function CanvasInner({
   const [relationMenuNodeId, setRelationMenuNodeId] = useState<string | null>(
     null,
   );
+
+  // Context menu & Jira modal state
+  const [contextMenu, setContextMenu] = useState<{
+    x: number;
+    y: number;
+    nodeId: string;
+    nodeLabel: string;
+    nodeType: string;
+    nodeDescription: string;
+  } | null>(null);
+  const [jiraModalOpen, setJiraModalOpen] = useState(false);
+  const [jiraNodeData, setJiraNodeData] = useState<{
+    label: string;
+    type: string;
+    description?: string;
+  } | null>(null);
 
   const connectionLineStyle = useMemo(
     () => ({ strokeWidth: 2, stroke: "#111827" }),
@@ -1211,8 +1231,37 @@ function CanvasInner({
   const onPaneClick = useCallback(() => {
     if (pendingLink) setPendingLink(null);
     setRelationMenuNodeId(null);
+    setContextMenu(null);
     onSelectionChange?.(null);
   }, [pendingLink, onSelectionChange]);
+
+  // Right-click context menu on nodes
+  const onNodeContextMenu = useCallback(
+    (event: React.MouseEvent, node: Node) => {
+      event.preventDefault();
+      const data = node.data as WamNodeData;
+      setContextMenu({
+        x: event.clientX,
+        y: event.clientY,
+        nodeId: node.id,
+        nodeLabel: data.label ?? "Untitled",
+        nodeType: data.wamType ?? "Unknown",
+        nodeDescription: data.description ?? "",
+      });
+    },
+    [],
+  );
+
+  const openJiraModal = useCallback(() => {
+    if (!contextMenu) return;
+    setJiraNodeData({
+      label: contextMenu.nodeLabel,
+      type: contextMenu.nodeType,
+      description: contextMenu.nodeDescription,
+    });
+    setJiraModalOpen(true);
+    setContextMenu(null);
+  }, [contextMenu]);
 
   const nodesWithUi = useMemo(() => {
     return nodes.map((n) => {
@@ -1255,6 +1304,7 @@ function CanvasInner({
         onNodeDragStop={onNodeDragStop}
         onEdgeClick={onEdgeClick}
         onPaneClick={onPaneClick}
+        onNodeContextMenu={onNodeContextMenu}
         onDrop={onDrop}
         onDragOver={onDragOver}
         onNodeDragStart={() => takeSnapshot()}
@@ -1283,9 +1333,53 @@ function CanvasInner({
             onDelete={onDelete}
             canUndo={history.length > 0}
             canRedo={future.length > 0}
+            onGitHubPush={onGitHubPush}
           />
         </Panel>
       </ReactFlow>
+
+      {/* Right-click context menu */}
+      {contextMenu && (
+        <div
+          className="node-context-menu"
+          style={{ left: contextMenu.x, top: contextMenu.y }}
+        >
+          <button className="ctx-menu-item jira-item" onClick={openJiraModal}>
+            <span className="ctx-icon">
+              <svg
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                width="16"
+                height="16"
+              >
+                <path d="M11.571 11.513H0a5.218 5.218 0 0 0 5.232 5.215h2.13v2.057A5.215 5.215 0 0 0 12.575 24V12.518a1.005 1.005 0 0 0-1.005-1.005zm5.723-5.756H5.736a5.215 5.215 0 0 0 5.215 5.214h2.129v2.058a5.218 5.218 0 0 0 5.215 5.214V6.758a1.001 1.001 0 0 0-1.001-1.001zM23.013 0H11.455a5.215 5.215 0 0 0 5.215 5.215h2.129v2.057A5.215 5.215 0 0 0 24 12.483V1.005A1.005 1.005 0 0 0 23.013 0z" />
+              </svg>
+            </span>
+            <span className="ctx-label">Create Jira Issue</span>
+          </button>
+          <div className="ctx-menu-divider" />
+          <button
+            className="ctx-menu-item"
+            onClick={() => {
+              onDelete();
+              setContextMenu(null);
+            }}
+          >
+            <span className="ctx-icon" style={{ color: "#dc2626" }}>
+              🗑️
+            </span>
+            <span className="ctx-label">Delete Node</span>
+            <span className="ctx-shortcut">Del</span>
+          </button>
+        </div>
+      )}
+
+      {/* Jira Issue Modal */}
+      <CreateJiraIssueModal
+        open={jiraModalOpen}
+        onClose={() => setJiraModalOpen(false)}
+        nodeData={jiraNodeData}
+      />
     </div>
   );
 }
@@ -1297,4 +1391,3 @@ export default function MainCanvas(props: MainCanvasProps) {
     </ReactFlowProvider>
   );
 }
-

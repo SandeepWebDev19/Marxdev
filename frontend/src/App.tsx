@@ -17,13 +17,14 @@ import ChatWidget from "./components/chat/ChatWidget";
 import type { AiDiagram } from "./components/Canvas/MainCanvas";
 import { AuthProvider } from "./context/AuthContext";
 import ProtectedRoute from "./components/Common/ProtectedRoute";
+import IntegrationsPage from "./components/Integrations/IntegrationsPage";
 
 function AppContent() {
   const [chatOpen, setChatOpen] = useState(false);
   const [aiDiagram, setAiDiagram] = useState<AiDiagram | null>(null);
   const location = useLocation();
 
-  // 🔥 key: Header click triggers validation run inside EditorLayout
+  //key: Header click triggers validation run inside EditorLayout
   const [validateNonce, setValidateNonce] = useState(0);
   // Cost estimate trigger
   const [costEstimateNonce, setCostEstimateNonce] = useState(0);
@@ -80,6 +81,15 @@ function AppContent() {
           element={
             <ProtectedRoute>
               <MyDiagrams onLoadDiagram={(d) => setAiDiagram(d)} />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/integrations"
+          element={
+            <ProtectedRoute>
+              <IntegrationsPage />
             </ProtectedRoute>
           }
         />
