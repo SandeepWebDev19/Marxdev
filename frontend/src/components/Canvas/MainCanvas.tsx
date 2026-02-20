@@ -28,8 +28,8 @@ import WamNode, { type WamNodeData } from "../Palette/WamNode";
 import "../Palette/WamNode.css";
 import "./MainCanvas.css";
 import type { WamElementType } from "../Palette/WamPalette";
-import CreateJiraIssueModal from "../Integrations/CreateJiraIssueModal";
-import "../Integrations/CreateJiraIssueModal.css";
+import PublishToConfluenceModal from "../Integrations/PublishToConfluenceModal";
+import "../Integrations/PublishToConfluenceModal.css";
 
 export type LinkTool = "legacy" | "invocation" | "trust";
 
@@ -92,8 +92,8 @@ type MainCanvasProps = {
 const initialNodes: Node[] = [];
 const initialEdges: Edge[] = [];
 
-// Register custom components
-const nodeTypes = { wam: WamNode };
+// Registered custom components
+// const nodeTypes = { wam: WamNode }; // used via useMemo below
 
 /** Default machine-readable descriptive language for nodes */
 function defaultPropsFor(wamType: WamElementType): Record<string, any> {
@@ -903,7 +903,7 @@ function CanvasInner({
     null,
   );
 
-  // Context menu & Jira modal state
+  // Context menu & Confluence modal state
   const [contextMenu, setContextMenu] = useState<{
     x: number;
     y: number;
@@ -912,11 +912,10 @@ function CanvasInner({
     nodeType: string;
     nodeDescription: string;
   } | null>(null);
-  const [jiraModalOpen, setJiraModalOpen] = useState(false);
-  const [jiraNodeData, setJiraNodeData] = useState<{
-    label: string;
-    type: string;
-    description?: string;
+  const [confluenceModalOpen, setConfluenceModalOpen] = useState(false);
+  const [confluenceDiagramData, setConfluenceDiagramData] = useState<{
+    nodes: Node[];
+    edges: Edge[];
   } | null>(null);
 
   const connectionLineStyle = useMemo(
@@ -1252,16 +1251,10 @@ function CanvasInner({
     [],
   );
 
-  const openJiraModal = useCallback(() => {
-    if (!contextMenu) return;
-    setJiraNodeData({
-      label: contextMenu.nodeLabel,
-      type: contextMenu.nodeType,
-      description: contextMenu.nodeDescription,
-    });
-    setJiraModalOpen(true);
-    setContextMenu(null);
-  }, [contextMenu]);
+  const openConfluenceDiagramModal = useCallback(() => {
+    setConfluenceDiagramData({ nodes, edges });
+    setConfluenceModalOpen(true);
+  }, [nodes, edges]);
 
   const nodesWithUi = useMemo(() => {
     return nodes.map((n) => {
@@ -1334,6 +1327,7 @@ function CanvasInner({
             canUndo={history.length > 0}
             canRedo={future.length > 0}
             onGitHubPush={onGitHubPush}
+            onConfluencePublish={openConfluenceDiagramModal}
           />
         </Panel>
       </ReactFlow>
@@ -1344,20 +1338,6 @@ function CanvasInner({
           className="node-context-menu"
           style={{ left: contextMenu.x, top: contextMenu.y }}
         >
-          <button className="ctx-menu-item jira-item" onClick={openJiraModal}>
-            <span className="ctx-icon">
-              <svg
-                viewBox="0 0 24 24"
-                fill="currentColor"
-                width="16"
-                height="16"
-              >
-                <path d="M11.571 11.513H0a5.218 5.218 0 0 0 5.232 5.215h2.13v2.057A5.215 5.215 0 0 0 12.575 24V12.518a1.005 1.005 0 0 0-1.005-1.005zm5.723-5.756H5.736a5.215 5.215 0 0 0 5.215 5.214h2.129v2.058a5.218 5.218 0 0 0 5.215 5.214V6.758a1.001 1.001 0 0 0-1.001-1.001zM23.013 0H11.455a5.215 5.215 0 0 0 5.215 5.215h2.129v2.057A5.215 5.215 0 0 0 24 12.483V1.005A1.005 1.005 0 0 0 23.013 0z" />
-              </svg>
-            </span>
-            <span className="ctx-label">Create Jira Issue</span>
-          </button>
-          <div className="ctx-menu-divider" />
           <button
             className="ctx-menu-item"
             onClick={() => {
@@ -1374,11 +1354,11 @@ function CanvasInner({
         </div>
       )}
 
-      {/* Jira Issue Modal */}
-      <CreateJiraIssueModal
-        open={jiraModalOpen}
-        onClose={() => setJiraModalOpen(false)}
-        nodeData={jiraNodeData}
+      {/* Confluence Issue Modal */}
+      <PublishToConfluenceModal
+        open={confluenceModalOpen}
+        onClose={() => setConfluenceModalOpen(false)}
+        diagramData={confluenceDiagramData}
       />
     </div>
   );

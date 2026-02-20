@@ -4,80 +4,78 @@ const axios = require("axios");
 const auth = require("../middleware/fetchuser");
 const User = require("../models/User");
 
-// Jira OAuth Configuration
-const JIRA_CLIENT_ID = process.env.JIRA_CLIENT_ID;
-const JIRA_CLIENT_SECRET = process.env.JIRA_CLIENT_SECRET;
-const JIRA_REDIRECT_URI =
-  process.env.JIRA_REDIRECT_URI ||
-  "http://localhost:5000/api/integrations/jira/callback";
+// CONFLUENCE INTEGRATION
 
-const JIRA_SCOPES = [
-  "read:jira-work",
-  "write:jira-work",
-  "read:jira-user",
+// Confluence OAuth Configuration (Atlassian Cloud)
+const CONFLUENCE_CLIENT_ID = process.env.CONFLUENCE_CLIENT_ID;
+const CONFLUENCE_CLIENT_SECRET = process.env.CONFLUENCE_CLIENT_SECRET;
+const CONFLUENCE_REDIRECT_URI =
+  process.env.CONFLUENCE_REDIRECT_URI ||
+  "http://localhost:5000/api/integrations/confluence/callback";
+
+const CONFLUENCE_SCOPES = [
+  "read:confluence-content.all",
+  "write:confluence-content",
+  "read:confluence-space.summary",
   "offline_access",
 ].join(" ");
 
-// @route   GET /api/integrations/jira/status
-// @desc    Check Jira connection status
+// @route   GET /api/integrations/confluence/status
+// @desc    Check Confluence connection status
 // @access  Private
-router.get("/jira/status", auth, async (req, res) => {
+router.get("/confluence/status", auth, async (req, res) => {
   try {
     const user = await User.findById(req.user.id);
-    const jiraIntegration = user.integrations?.jira;
+    const conf = user.integrations?.confluence;
 
-    if (!jiraIntegration?.accessToken) {
+    if (!conf?.accessToken) {
       return res.json({
         connected: false,
-        message: "Jira is not connected",
+        message: "Confluence is not connected",
       });
     }
 
-    // Verify the token is still valid by making a simple API call
     try {
       await axios.get("https://api.atlassian.com/me", {
-        headers: {
-          Authorization: `Bearer ${jiraIntegration.accessToken}`,
-        },
+        headers: { Authorization: `Bearer ${conf.accessToken}` },
       });
 
       return res.json({
         connected: true,
-        siteUrl: jiraIntegration.siteUrl,
-        connectedAt: jiraIntegration.connectedAt,
+        siteUrl: conf.siteUrl,
+        connectedAt: conf.connectedAt,
       });
     } catch (error) {
-      // Token might be expired, try to refresh
-      if (jiraIntegration.refreshToken) {
-        const refreshed = await refreshJiraToken(user);
+      if (conf.refreshToken) {
+        const refreshed = await refreshConfluenceToken(user);
         if (refreshed) {
           return res.json({
             connected: true,
-            siteUrl: jiraIntegration.siteUrl,
-            connectedAt: jiraIntegration.connectedAt,
+            siteUrl: conf.siteUrl,
+            connectedAt: conf.connectedAt,
           });
         }
       }
-
       return res.json({
         connected: false,
-        message: "Jira session expired. Please reconnect.",
+        message: "Confluence session expired. Please reconnect.",
       });
     }
   } catch (error) {
-    console.error("Jira status error:", error);
-    res.status(500).json({ error: "Failed to check Jira status" });
+    console.error("Confluence status error:", error);
+    res.status(500).json({ error: "Failed to check Confluence status" });
   }
 });
 
-// @route   GET /api/integrations/jira/auth-url
-// @desc    Get Jira OAuth authorization URL
+// @route   GET /api/integrations/confluence/auth-url
+// @desc    Get Confluence OAuth authorization URL
 // @access  Private
-router.get("/jira/auth-url", auth, async (req, res) => {
+router.get("/confluence/auth-url", auth, async (req, res) => {
   try {
-    if (!JIRA_CLIENT_ID) {
+    if (!CONFLUENCE_CLIENT_ID) {
       return res.status(500).json({
-        error: "Jira integration not configured. Please set JIRA_CLIENT_ID.",
+        error:
+          "Confluence integration not configured. Please set CONFLUENCE_CLIENT_ID (Atlassian app).",
       });
     }
 
@@ -87,11 +85,10 @@ router.get("/jira/auth-url", auth, async (req, res) => {
 
     const authUrl =
       `https://auth.atlassian.com/authorize?` +
-      `audience=api.atlassian.com&` +
-      `client_id=${JIRA_CLIENT_ID}&` +
-      `scope=${encodeURIComponent(JIRA_SCOPES)}&` +
-      `redirect_uri=${encodeURIComponent(JIRA_REDIRECT_URI)}&` +
-      `state=${state}&` +
+      `client_id=${CONFLUENCE_CLIENT_ID}&` +
+      `scope=${encodeURIComponent(CONFLUENCE_SCOPES)}&` +
+      `redirect_uri=${encodeURIComponent(CONFLUENCE_REDIRECT_URI)}&` +
+      `state=${encodeURIComponent(state)}&` +
       `response_type=code&` +
       `prompt=consent`;
 
@@ -102,10 +99,10 @@ router.get("/jira/auth-url", auth, async (req, res) => {
   }
 });
 
-// @route   GET /api/integrations/jira/callback
-// @desc    Handle Jira OAuth callback
-// @access  Public (but validated via state)
-router.get("/jira/callback", async (req, res) => {
+// @route   GET /api/integrations/confluence/callback
+// @desc    Handle Confluence OAuth callback
+// @access  Public (validated via state)
+router.get("/confluence/callback", async (req, res) => {
   try {
     const { code, state, error: authError } = req.query;
 
@@ -121,77 +118,65 @@ router.get("/jira/callback", async (req, res) => {
       );
     }
 
-    // Decode state to get userId
     const stateData = JSON.parse(Buffer.from(state, "base64").toString());
     const userId = stateData.userId;
 
-    // Exchange code for tokens
     const tokenResponse = await axios.post(
       "https://auth.atlassian.com/oauth/token",
       {
         grant_type: "authorization_code",
-        client_id: JIRA_CLIENT_ID,
-        client_secret: JIRA_CLIENT_SECRET,
+        client_id: CONFLUENCE_CLIENT_ID,
+        client_secret: CONFLUENCE_CLIENT_SECRET,
         code,
-        redirect_uri: JIRA_REDIRECT_URI,
+        redirect_uri: CONFLUENCE_REDIRECT_URI,
       },
-      {
-        headers: { "Content-Type": "application/json" },
-      },
+      { headers: { "Content-Type": "application/json" } },
     );
 
     const { access_token, refresh_token } = tokenResponse.data;
 
-    // Get accessible resources (Jira sites)
     const resourcesResponse = await axios.get(
       "https://api.atlassian.com/oauth/token/accessible-resources",
-      {
-        headers: {
-          Authorization: `Bearer ${access_token}`,
-        },
-      },
+      { headers: { Authorization: `Bearer ${access_token}` } },
     );
 
     const resources = resourcesResponse.data;
     if (!resources || resources.length === 0) {
       return res.redirect(
-        `${process.env.FRONTEND_URL || "http://localhost:5173"}/integrations?error=no_jira_sites`,
+        `${process.env.FRONTEND_URL || "http://localhost:5173"}/integrations?error=no_confluence_sites`,
       );
     }
 
-    // Use the first available Jira site
-    const jiraSite = resources[0];
+    const site = resources[0];
 
-    // Update user with Jira integration data
     await User.findByIdAndUpdate(userId, {
-      "integrations.jira": {
+      "integrations.confluence": {
         accessToken: access_token,
         refreshToken: refresh_token,
-        cloudId: jiraSite.id,
-        siteUrl: jiraSite.url,
+        cloudId: site.id,
+        siteUrl: site.url,
         connectedAt: new Date(),
       },
     });
 
-    // Redirect to frontend with success
     res.redirect(
-      `${process.env.FRONTEND_URL || "http://localhost:5173"}/integrations?jira=connected`,
+      `${process.env.FRONTEND_URL || "http://localhost:5173"}/integrations?confluence=connected`,
     );
   } catch (error) {
-    console.error("Jira callback error:", error.response?.data || error);
+    console.error("Confluence callback error:", error.response?.data || error);
     res.redirect(
       `${process.env.FRONTEND_URL || "http://localhost:5173"}/integrations?error=callback_failed`,
     );
   }
 });
 
-// @route   POST /api/integrations/jira/disconnect
-// @desc    Disconnect Jira integration
+// @route   POST /api/integrations/confluence/disconnect
+// @desc    Disconnect Confluence integration
 // @access  Private
-router.post("/jira/disconnect", auth, async (req, res) => {
+router.post("/confluence/disconnect", auth, async (req, res) => {
   try {
     await User.findByIdAndUpdate(req.user.id, {
-      "integrations.jira": {
+      "integrations.confluence": {
         accessToken: null,
         refreshToken: null,
         cloudId: null,
@@ -200,263 +185,315 @@ router.post("/jira/disconnect", auth, async (req, res) => {
       },
     });
 
-    res.json({ success: true, message: "Jira disconnected successfully" });
+    res.json({
+      success: true,
+      message: "Confluence disconnected successfully",
+    });
   } catch (error) {
-    console.error("Jira disconnect error:", error);
-    res.status(500).json({ error: "Failed to disconnect Jira" });
+    console.error("Confluence disconnect error:", error);
+    res.status(500).json({ error: "Failed to disconnect Confluence" });
   }
 });
 
-// @route   GET /api/integrations/jira/projects
-// @desc    Get Jira projects
+// @route   GET /api/integrations/confluence/spaces
+// @desc    Get Confluence spaces
 // @access  Private
-router.get("/jira/projects", auth, async (req, res) => {
+router.get("/confluence/spaces", auth, async (req, res) => {
   try {
     const user = await User.findById(req.user.id);
-    const jira = user.integrations?.jira;
+    const conf = user.integrations?.confluence;
 
-    if (!jira?.accessToken || !jira?.cloudId) {
-      return res.status(401).json({ error: "Jira not connected" });
+    if (!conf?.accessToken || !conf?.cloudId) {
+      return res.status(401).json({ error: "Confluence not connected" });
     }
 
     const response = await axios.get(
-      `https://api.atlassian.com/ex/jira/${jira.cloudId}/rest/api/3/project/search`,
+      `https://api.atlassian.com/ex/confluence/${conf.cloudId}/wiki/api/v2/spaces`,
       {
+        params: { limit: 50, sort: "name" },
         headers: {
-          Authorization: `Bearer ${jira.accessToken}`,
+          Authorization: `Bearer ${conf.accessToken}`,
           Accept: "application/json",
         },
       },
     );
 
-    const projects = response.data.values.map((project) => ({
-      id: project.id,
-      key: project.key,
-      name: project.name,
-      avatarUrl: project.avatarUrls?.["48x48"],
+    const spaces = (response.data.results || []).map((space) => ({
+      id: space.id,
+      key: space.key,
+      name: space.name,
+      type: space.type,
+      status: space.status,
     }));
 
-    res.json({ projects });
+    res.json({ spaces });
   } catch (error) {
-    console.error("Get projects error:", error.response?.data || error);
+    console.error("Get spaces error:", error.response?.data || error);
 
     if (error.response?.status === 401) {
-      // Try to refresh token
       const user = await User.findById(req.user.id);
-      const refreshed = await refreshJiraToken(user);
+      const refreshed = await refreshConfluenceToken(user);
       if (refreshed) {
-        // Retry the request
         return router.handle(req, res);
       }
-      return res.status(401).json({ error: "Jira session expired" });
+      return res.status(401).json({ error: "Confluence session expired" });
     }
 
-    res.status(500).json({ error: "Failed to fetch projects" });
+    res.status(500).json({ error: "Failed to fetch spaces" });
   }
 });
 
-// @route   GET /api/integrations/jira/projects/:projectKey/issue-types
-// @desc    Get issue types for a project
+// @route   GET /api/integrations/confluence/spaces/:spaceId/pages
+// @desc    Get recent pages in a Confluence space
 // @access  Private
-router.get("/jira/projects/:projectKey/issue-types", auth, async (req, res) => {
+router.get("/confluence/spaces/:spaceId/pages", auth, async (req, res) => {
   try {
     const user = await User.findById(req.user.id);
-    const jira = user.integrations?.jira;
+    const conf = user.integrations?.confluence;
 
-    if (!jira?.accessToken || !jira?.cloudId) {
-      return res.status(401).json({ error: "Jira not connected" });
+    if (!conf?.accessToken || !conf?.cloudId) {
+      return res.status(401).json({ error: "Confluence not connected" });
     }
 
     const response = await axios.get(
-      `https://api.atlassian.com/ex/jira/${jira.cloudId}/rest/api/3/project/${req.params.projectKey}`,
+      `https://api.atlassian.com/ex/confluence/${conf.cloudId}/wiki/api/v2/spaces/${req.params.spaceId}/pages`,
       {
+        params: { limit: 20, sort: "-modified-date" },
         headers: {
-          Authorization: `Bearer ${jira.accessToken}`,
+          Authorization: `Bearer ${conf.accessToken}`,
           Accept: "application/json",
         },
       },
     );
 
-    const issueTypes = response.data.issueTypes
-      .filter((type) => !type.subtask)
-      .map((type) => ({
-        id: type.id,
-        name: type.name,
-        description: type.description,
-        iconUrl: type.iconUrl,
-      }));
+    const pages = (response.data.results || []).map((page) => ({
+      id: page.id,
+      title: page.title,
+      status: page.status,
+      spaceId: page.spaceId,
+      _links: page._links,
+    }));
 
-    res.json({ issueTypes });
+    res.json({ pages });
   } catch (error) {
-    console.error("Get issue types error:", error.response?.data || error);
-    res.status(500).json({ error: "Failed to fetch issue types" });
+    console.error("Get pages error:", error.response?.data || error);
+    res.status(500).json({ error: "Failed to fetch pages" });
   }
 });
 
-// @route   POST /api/integrations/jira/issues
-// @desc    Create a Jira issue from diagram node
+// @route   POST /api/integrations/confluence/pages
+// @desc    Create a Confluence page from diagram node data
 // @access  Private
-router.post("/jira/issues", auth, async (req, res) => {
+router.post("/confluence/pages", auth, async (req, res) => {
   try {
     const user = await User.findById(req.user.id);
-    const jira = user.integrations?.jira;
+    const conf = user.integrations?.confluence;
 
-    if (!jira?.accessToken || !jira?.cloudId) {
-      return res.status(401).json({ error: "Jira not connected" });
+    if (!conf?.accessToken || !conf?.cloudId) {
+      return res.status(401).json({ error: "Confluence not connected" });
     }
 
-    const { projectKey, issueType, summary, description, nodeData } = req.body;
+    const { spaceId, title, description, nodeData, diagramData } = req.body;
 
-    if (!projectKey || !issueType || !summary) {
-      return res.status(400).json({
-        error: "Missing required fields: projectKey, issueType, summary",
+    // Build body content in Atlassian Document Format (ADF)
+    const bodyContent = [];
+
+    if (description) {
+      bodyContent.push({
+        type: "paragraph",
+        content: [{ type: "text", text: description }],
       });
     }
+    if (diagramData) {
+      bodyContent.push({
+        type: "heading",
+        attrs: { level: 2 },
+        content: [{ type: "text", text: "Diagram Components" }],
+      });
 
-    // Build description with node data if provided
-    let fullDescription = description || "";
-    if (nodeData) {
-      fullDescription += `\n\n---\n*Created from ArchiFlow Diagram*\n`;
-      fullDescription += `- **Node Type**: ${nodeData.type || "Unknown"}\n`;
-      fullDescription += `- **Node Label**: ${nodeData.label || "Untitled"}\n`;
-      if (nodeData.description) {
-        fullDescription += `- **Details**: ${nodeData.description}\n`;
-      }
-    }
+      const rows = [
+        {
+          type: "tableRow",
+          content: [
+            {
+              type: "tableHeader",
+              content: [
+                {
+                  type: "paragraph",
+                  content: [{ type: "text", text: "Name" }],
+                },
+              ],
+            },
+            {
+              type: "tableHeader",
+              content: [
+                {
+                  type: "paragraph",
+                  content: [{ type: "text", text: "Type" }],
+                },
+              ],
+            },
+            {
+              type: "tableHeader",
+              content: [
+                {
+                  type: "paragraph",
+                  content: [{ type: "text", text: "Description" }],
+                },
+              ],
+            },
+          ],
+        },
+      ];
 
-    const response = await axios.post(
-      `https://api.atlassian.com/ex/jira/${jira.cloudId}/rest/api/3/issue`,
-      {
-        fields: {
-          project: { key: projectKey },
-          issuetype: { id: issueType },
-          summary,
-          description: {
-            type: "doc",
-            version: 1,
+      (diagramData.nodes || []).forEach((n) => {
+        rows.push({
+          type: "tableRow",
+          content: [
+            {
+              type: "tableCell",
+              content: [
+                {
+                  type: "paragraph",
+                  content: [{ type: "text", text: n.label || "Untitled" }],
+                },
+              ],
+            },
+            {
+              type: "tableCell",
+              content: [
+                {
+                  type: "paragraph",
+                  content: [{ type: "text", text: n.type || "Unknown" }],
+                },
+              ],
+            },
+            {
+              type: "tableCell",
+              content: [
+                {
+                  type: "paragraph",
+                  content: [{ type: "text", text: n.description || "-" }],
+                },
+              ],
+            },
+          ],
+        });
+      });
+
+      bodyContent.push({
+        type: "table",
+        attrs: { isNumberColumnEnabled: false, layout: "default" },
+        content: rows,
+      });
+
+      if (diagramData.edges && diagramData.edges.length > 0) {
+        bodyContent.push({
+          type: "heading",
+          attrs: { level: 2 },
+          content: [{ type: "text", text: "Connections" }],
+        });
+
+        const edgeList = diagramData.edges.map((e) => {
+          const fromNode = diagramData.nodes.find((n) => n.id === e.from);
+          const toNode = diagramData.nodes.find((n) => n.id === e.to);
+          const fromName = fromNode ? fromNode.label : "Unknown";
+          const toName = toNode ? toNode.label : "Unknown";
+
+          return {
+            type: "listItem",
             content: [
               {
                 type: "paragraph",
                 content: [
-                  {
-                    type: "text",
-                    text: fullDescription,
-                  },
+                  { type: "text", text: fromName, marks: [{ type: "strong" }] },
+                  { type: "text", text: ` connects to ` },
+                  { type: "text", text: toName, marks: [{ type: "strong" }] },
+                  ...(e.label ? [{ type: "text", text: ` (${e.label})` }] : []),
                 ],
               },
             ],
-          },
+          };
+        });
+
+        bodyContent.push({
+          type: "bulletList",
+          content: edgeList,
+        });
+      }
+    }
+
+    if (bodyContent.length === 0) {
+      bodyContent.push({
+        type: "paragraph",
+        content: [{ type: "text", text: "Created from ArchiFlow diagram." }],
+      });
+    }
+
+    const response = await axios.post(
+      `https://api.atlassian.com/ex/confluence/${conf.cloudId}/wiki/api/v2/pages`,
+      {
+        spaceId,
+        status: "current",
+        title,
+        body: {
+          representation: "atlas_doc_format",
+          value: JSON.stringify({
+            version: 1,
+            type: "doc",
+            content: bodyContent,
+          }),
         },
       },
       {
         headers: {
-          Authorization: `Bearer ${jira.accessToken}`,
+          Authorization: `Bearer ${conf.accessToken}`,
           Accept: "application/json",
           "Content-Type": "application/json",
         },
       },
     );
 
-    const issue = response.data;
+    const page = response.data;
 
     res.json({
       success: true,
-      issue: {
-        id: issue.id,
-        key: issue.key,
-        url: `${jira.siteUrl}/browse/${issue.key}`,
+      page: {
+        id: page.id,
+        title: page.title,
+        url: `${conf.siteUrl}/wiki${page._links?.webui || ""}`,
       },
     });
   } catch (error) {
-    console.error("Create issue error:", error.response?.data || error);
+    console.error("Create page error:", error.response?.data || error);
     res.status(500).json({
-      error: "Failed to create Jira issue",
+      error: "Failed to create Confluence page",
       details: error.response?.data?.errors,
     });
   }
 });
 
-// @route   GET /api/integrations/jira/search
-// @desc    Search Jira issues
-// @access  Private
-router.get("/jira/search", auth, async (req, res) => {
+// Helper: refresh Confluence token
+async function refreshConfluenceToken(user) {
   try {
-    const user = await User.findById(req.user.id);
-    const jira = user.integrations?.jira;
-
-    if (!jira?.accessToken || !jira?.cloudId) {
-      return res.status(401).json({ error: "Jira not connected" });
-    }
-
-    const { query, projectKey, maxResults = 20 } = req.query;
-
-    let jql = "";
-    if (projectKey) {
-      jql = `project = "${projectKey}"`;
-    }
-    if (query) {
-      jql += jql ? ` AND text ~ "${query}"` : `text ~ "${query}"`;
-    }
-    jql += " ORDER BY updated DESC";
-
-    const response = await axios.get(
-      `https://api.atlassian.com/ex/jira/${jira.cloudId}/rest/api/3/search`,
-      {
-        params: {
-          jql,
-          maxResults,
-          fields: "summary,status,issuetype,priority,assignee",
-        },
-        headers: {
-          Authorization: `Bearer ${jira.accessToken}`,
-          Accept: "application/json",
-        },
-      },
-    );
-
-    const issues = response.data.issues.map((issue) => ({
-      id: issue.id,
-      key: issue.key,
-      summary: issue.fields.summary,
-      status: issue.fields.status?.name,
-      statusColor: issue.fields.status?.statusCategory?.colorName,
-      issueType: issue.fields.issuetype?.name,
-      issueTypeIcon: issue.fields.issuetype?.iconUrl,
-      priority: issue.fields.priority?.name,
-      assignee: issue.fields.assignee?.displayName,
-      url: `${jira.siteUrl}/browse/${issue.key}`,
-    }));
-
-    res.json({ issues, total: response.data.total });
-  } catch (error) {
-    console.error("Search issues error:", error.response?.data || error);
-    res.status(500).json({ error: "Failed to search issues" });
-  }
-});
-
-// Helper function to refresh Jira token
-async function refreshJiraToken(user) {
-  try {
-    const jira = user.integrations?.jira;
-    if (!jira?.refreshToken) return false;
+    const conf = user.integrations?.confluence;
+    if (!conf?.refreshToken) return false;
 
     const response = await axios.post(
       "https://auth.atlassian.com/oauth/token",
       {
         grant_type: "refresh_token",
-        client_id: JIRA_CLIENT_ID,
-        client_secret: JIRA_CLIENT_SECRET,
-        refresh_token: jira.refreshToken,
+        client_id: CONFLUENCE_CLIENT_ID,
+        client_secret: CONFLUENCE_CLIENT_SECRET,
+        refresh_token: conf.refreshToken,
       },
-      {
-        headers: { "Content-Type": "application/json" },
-      },
+      { headers: { "Content-Type": "application/json" } },
     );
 
     await User.findByIdAndUpdate(user._id, {
-      "integrations.jira.accessToken": response.data.access_token,
-      "integrations.jira.refreshToken":
-        response.data.refresh_token || jira.refreshToken,
+      "integrations.confluence.accessToken": response.data.access_token,
+      "integrations.confluence.refreshToken":
+        response.data.refresh_token || conf.refreshToken,
     });
 
     return true;
@@ -466,9 +503,7 @@ async function refreshJiraToken(user) {
   }
 }
 
-// ============================================
 // GITHUB INTEGRATION
-// ============================================
 
 // GitHub OAuth Configuration
 const GITHUB_CLIENT_ID = process.env.GITHUB_CLIENT_ID;
@@ -494,7 +529,6 @@ router.get("/github/status", auth, async (req, res) => {
       });
     }
 
-    // Verify the token is still valid
     try {
       const response = await axios.get("https://api.github.com/user", {
         headers: {
@@ -570,11 +604,9 @@ router.get("/github/callback", async (req, res) => {
       );
     }
 
-    // Decode state to get userId
     const stateData = JSON.parse(Buffer.from(state, "base64").toString());
     const userId = stateData.userId;
 
-    // Exchange code for access token
     const tokenResponse = await axios.post(
       "https://github.com/login/oauth/access_token",
       {
@@ -583,9 +615,7 @@ router.get("/github/callback", async (req, res) => {
         code,
         redirect_uri: GITHUB_REDIRECT_URI,
       },
-      {
-        headers: { Accept: "application/json" },
-      },
+      { headers: { Accept: "application/json" } },
     );
 
     const { access_token } = tokenResponse.data;
@@ -596,7 +626,6 @@ router.get("/github/callback", async (req, res) => {
       );
     }
 
-    // Get user info
     const userResponse = await axios.get("https://api.github.com/user", {
       headers: {
         Authorization: `Bearer ${access_token}`,
@@ -604,7 +633,6 @@ router.get("/github/callback", async (req, res) => {
       },
     });
 
-    // Update user with GitHub integration data
     await User.findByIdAndUpdate(userId, {
       "integrations.github": {
         accessToken: access_token,
@@ -613,7 +641,6 @@ router.get("/github/callback", async (req, res) => {
       },
     });
 
-    // Redirect to frontend with success
     res.redirect(
       `${process.env.FRONTEND_URL || "http://localhost:5173"}/integrations?github=connected`,
     );

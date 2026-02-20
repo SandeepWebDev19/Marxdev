@@ -35,7 +35,7 @@ const UserSchema = new mongoose.Schema({
     },
   ],
   integrations: {
-    jira: {
+    confluence: {
       accessToken: { type: String, default: null },
       refreshToken: { type: String, default: null },
       cloudId: { type: String, default: null },
