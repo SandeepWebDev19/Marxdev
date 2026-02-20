@@ -62,6 +62,11 @@ export type SelectedItem =
 // ---- expected AI diagram shape (matches your ChatWidget usage) ----
 // NOTE: edge.type is string because AI may return "Invocation"/"Contains"/etc.
 export type AiDiagram = {
+  _id?: string;
+  name?: string;
+  description?: string;
+  type?: string;
+  tags?: string[];
   nodes: Array<{
     id: string;
     type: string;
@@ -807,7 +812,9 @@ function CanvasInner({
         const parsed = JSON.parse(raw);
         if (parsed.nodes?.length || parsed.edges?.length) return parsed;
       }
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
     return null;
   }, []);
 
@@ -895,7 +902,9 @@ function CanvasInner({
     // Persist canvas state so it survives navigation (e.g. My Diagrams → Back)
     try {
       sessionStorage.setItem("canvasState", JSON.stringify({ nodes, edges }));
-    } catch { /* quota exceeded – ignore */ }
+    } catch {
+      /* quota exceeded – ignore */
+    }
   }, [nodes, edges, onModelChange]);
 
   const nodeTypesInner = useMemo(() => ({ wam: WamNode }), []);

@@ -391,6 +391,7 @@ export default function EditorLayout({
           <PropertiesPanel
             selected={selected}
             model={model}
+            externalDiagram={externalDiagram}
             onValidateBeforeSave={validateBeforeSave}
           />
         )}

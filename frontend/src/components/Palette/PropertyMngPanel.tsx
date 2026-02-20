@@ -25,6 +25,7 @@ type ModelSnapshot = {
 interface PropertyMngPanelProps {
   selected: SelectedItem | null;
   model: ModelSnapshot;
+  externalDiagram?: any;
   onValidateBeforeSave?: () => Promise<{ valid: boolean; errors: string[] }>;
 }
 
@@ -428,10 +429,12 @@ function ElementTab({ selected }: { selected: SelectedItem | null }) {
 function DiagramTab({
   notify,
   model,
+  externalDiagram,
   onValidateBeforeSave,
 }: {
   notify: NotifyFn;
   model: ModelSnapshot;
+  externalDiagram?: any;
   onValidateBeforeSave?: () => Promise<{ valid: boolean; errors: string[] }>;
 }) {
   const [diagramName, setDiagramName] = useState("");
@@ -440,6 +443,26 @@ function DiagramTab({
   const [isSaving, setIsSaving] = useState(false);
   const [tags, setTags] = useState("");
   const [savedDiagramId, setSavedDiagramId] = useState<string | null>(null);
+
+  // Auto-populate when loading an existing diagram
+  useEffect(() => {
+    if (externalDiagram && externalDiagram._id) {
+      setSavedDiagramId(externalDiagram._id);
+      if (externalDiagram.name) setDiagramName(externalDiagram.name);
+      if (externalDiagram.description)
+        setDiagramDescription(externalDiagram.description);
+      if (externalDiagram.type) setDiagramType(externalDiagram.type);
+      if (externalDiagram.tags && Array.isArray(externalDiagram.tags)) {
+        setTags(externalDiagram.tags.join(", "));
+      }
+    } else {
+      // Clear if a new blank diagram is loaded
+      setSavedDiagramId(null);
+      setDiagramName("");
+      setDiagramDescription("");
+      setTags("");
+    }
+  }, [externalDiagram]);
 
   /** Build AiDiagram-shape JSON from the current canvas model */
   function buildAiDiagramJSON(m: ModelSnapshot) {
@@ -882,6 +905,7 @@ function ExportTab({
 export default function PropertyMngPanel({
   selected,
   model,
+  externalDiagram,
   onValidateBeforeSave,
 }: PropertyMngPanelProps) {
   const [activeTab, setActiveTab] = useState<"element" | "diagram" | "export">(
@@ -931,6 +955,7 @@ export default function PropertyMngPanel({
           <DiagramTab
             notify={notify}
             model={model}
+            externalDiagram={externalDiagram}
             onValidateBeforeSave={onValidateBeforeSave}
           />
         )}
