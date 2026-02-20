@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useAuth } from "../../context/AuthContext";
 import "./PublishToConfluenceModal.css";
+import confluenceIcon from "../../assets/confluence.png";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
 
@@ -155,14 +156,12 @@ export default function PublishToConfluenceModal({
         <div className="confluence-modal-header">
           <div className="confluence-modal-header-left">
             <div className="confluence-modal-icon">
-              <svg
-                viewBox="0 0 24 24"
-                fill="currentColor"
-                width="20"
-                height="20"
-              >
-                <path d="M11.996 23.951c-4.48-2.618-9.362-7.238-11.884-11.603a1.077 1.077 0 0 1 .521-1.488 1.082 1.082 0 0 1 .414-.083c3.085 0 8.01 4.542 10.95 7.155a1.037 1.037 0 0 0 1.34 0c2.94-2.613 7.846-7.155 10.95-7.155.141 0 .28.028.414.083a1.08 1.08 0 0 1 .697 1.134c-.116.326-.356.592-.66.745-.044.02-3.35 1.706-6.426 5.86-1.554 2.1-3.645 4.305-6.316 5.352zm0-23.902C16.476 2.667 21.36 7.287 23.88 11.652a1.076 1.076 0 0 1-.52 1.487 1.081 1.081 0 0 1-.415.083c-3.084 0-8.01-4.542-10.949-7.155a1.038 1.038 0 0 0-1.34 0C7.717 8.68 2.81 13.222-.29 13.222a1.088 1.088 0 0 1-.413-.083 1.08 1.08 0 0 1-.698-1.134 1.085 1.085 0 0 1 .661-.745c.045-.02 3.35-1.706 6.426-5.86C7.24 3.298 9.332 1.093 12.003.048h-.008z" />
-              </svg>
+              <img
+                src={confluenceIcon}
+                alt="Confluence"
+                width={20}
+                height={20}
+              />
             </div>
             <h2>Publish to Confluence</h2>
           </div>

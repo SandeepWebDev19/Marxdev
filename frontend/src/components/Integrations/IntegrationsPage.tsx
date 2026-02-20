@@ -594,20 +594,6 @@ export default function IntegrationsPage() {
             </div>
           </div>
         </div>
-
-        {/* Premium Note */}
-        <div className="premium-note">
-          <span className="premium-icon">⚡</span>
-          <p>
-            Integrations are available for <strong>Premium</strong> subscribers.
-            <button
-              onClick={() => navigate("/pricing")}
-              className="upgrade-link"
-            >
-              Upgrade now
-            </button>
-          </p>
-        </div>
       </div>
     </div>
   );
