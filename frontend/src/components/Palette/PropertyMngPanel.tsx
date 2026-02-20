@@ -27,6 +27,7 @@ interface PropertyMngPanelProps {
   model: ModelSnapshot;
   externalDiagram?: any;
   onValidateBeforeSave?: () => Promise<{ valid: boolean; errors: string[] }>;
+  onImport?: (diagram: any) => void;
 }
 
 type SnackbarState = { message: string; type: "success" | "error" } | null;
@@ -682,16 +683,66 @@ function DiagramTab({
 function ExportTab({
   model,
   notify,
+  onImport,
 }: {
   model: ModelSnapshot;
   notify: NotifyFn;
+  onImport?: (diagram: any) => void;
 }) {
   const { user } = useAuth();
   const [exportFormat, setExportFormat] = useState("json");
   const [filename, setFilename] = useState("diagram");
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const isFreePlan = user?.subscription?.plan === "free";
   const restrictedFormats = ["csv", "xml", "turtle", "json-ld"];
+
+  const triggerImport = () => {
+    if (fileInputRef.current) {
+      fileInputRef.current.click();
+    }
+  };
+
+  const handleImport = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (file.type !== "application/json" && !file.name.endsWith(".json")) {
+      notify("Please select a valid JSON file.", "error");
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const content = e.target?.result as string;
+        const parsed = JSON.parse(content);
+
+        // Basic validation for diagram json structure
+        if (
+          parsed &&
+          Array.isArray(parsed.nodes) &&
+          Array.isArray(parsed.edges)
+        ) {
+          if (onImport) {
+            onImport(parsed);
+            notify("Diagram imported successfully!", "success");
+          } else {
+            notify("Import is not supported in this view.", "error");
+          }
+        } else {
+          notify("Invalid diagram JSON structure format.", "error");
+        }
+      } catch (err) {
+        console.error("JSON parsing error:", err);
+        notify("Failed to parse JSON file.", "error");
+      }
+    };
+    reader.readAsText(file);
+
+    // Reset input so the same file can be selected again
+    event.target.value = "";
+  };
 
   const handleExport = () => {
     if (isFreePlan && restrictedFormats.includes(exportFormat)) {
@@ -867,6 +918,23 @@ function ExportTab({
         ⬇ Export
       </button>
 
+      <div style={{ marginTop: "24px" }}>
+        <input
+          type="file"
+          accept=".json"
+          ref={fileInputRef}
+          style={{ display: "none" }}
+          onChange={handleImport}
+        />
+        <button
+          onClick={triggerImport}
+          className="ppBtn secondary"
+          style={{ width: "100%", background: "#f3f4f6", color: "#374151" }}
+        >
+          ⬆ Import JSON
+        </button>
+      </div>
+
       <div
         className="ppHint"
         style={{
@@ -907,6 +975,7 @@ export default function PropertyMngPanel({
   model,
   externalDiagram,
   onValidateBeforeSave,
+  onImport,
 }: PropertyMngPanelProps) {
   const [activeTab, setActiveTab] = useState<"element" | "diagram" | "export">(
     "element",
@@ -959,7 +1028,9 @@ export default function PropertyMngPanel({
             onValidateBeforeSave={onValidateBeforeSave}
           />
         )}
-        {activeTab === "export" && <ExportTab model={model} notify={notify} />}
+        {activeTab === "export" && (
+          <ExportTab model={model} notify={notify} onImport={onImport} />
+        )}
       </div>
 
       <Snackbar value={snackbar} onClose={() => setSnackbar(null)} />
