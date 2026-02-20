@@ -3,8 +3,9 @@ import {
   Routes,
   Route,
   useLocation,
+  useNavigate,
 } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import "./App.css";
 
 import EditorLayout from "./components/Canvas/EditorLayout";
@@ -12,20 +13,46 @@ import Header from "./components/Common/Header";
 import Signup from "./components/User/Signup";
 import ForgotPassword from "./components/User/ForgotPassword";
 import Login from "./components/User/Login";
+import MyDiagrams from "./components/User/MyDiagrams";
 import ChatWidget from "./components/chat/ChatWidget";
 import type { AiDiagram } from "./components/Canvas/MainCanvas";
-import { AuthProvider } from "./context/AuthContext";
+import { AuthProvider, useAuth } from "./context/AuthContext";
 import ProtectedRoute from "./components/Common/ProtectedRoute";
+import IntegrationsPage from "./components/Integrations/IntegrationsPage";
+import PricingPage from "./components/Subscription/PricingPage";
+import UpgradeModal from "./components/Subscription/UpgradeModal";
 
 function AppContent() {
   const [chatOpen, setChatOpen] = useState(false);
   const [aiDiagram, setAiDiagram] = useState<AiDiagram | null>(null);
   const location = useLocation();
 
-  // 🔥 key: Header click triggers validation run inside EditorLayout
+  //key: Header click triggers validation run inside EditorLayout
   const [validateNonce, setValidateNonce] = useState(0);
   // Cost estimate trigger
   const [costEstimateNonce, setCostEstimateNonce] = useState(0);
+  const [upgradeModalConfig, setUpgradeModalConfig] = useState<{
+    isOpen: boolean;
+    title: string;
+    message: string;
+    feature: string;
+  }>({
+    isOpen: false,
+    title: "",
+    message: "",
+    feature: "",
+  });
+
+  // Reset nonces when navigating away from canvas so they don't
+  // re-trigger modals when EditorLayout remounts
+  const isCanvasRoute =
+    location.pathname === "/" || location.pathname === "/maincanvas";
+  useEffect(() => {
+    if (!isCanvasRoute) {
+      setValidateNonce(0);
+      setCostEstimateNonce(0);
+    }
+  }, [isCanvasRoute]);
 
   // Hide header on auth pages
   const authPages = [
@@ -36,14 +63,55 @@ function AppContent() {
     "/new-password",
   ];
   const showHeader = !authPages.includes(location.pathname);
+  const navigate = useNavigate();
+
+  const { user } = useAuth();
+
+  const handleCostEstimateClick = () => {
+    if (user?.subscription?.plan === "free") {
+      setUpgradeModalConfig({
+        isOpen: true,
+        title: "Upgrade the Plan to Access Cost Modeling",
+        message:
+          "Cost Modeling allows you to estimate project costs directly on your diagram. Upgrade to the Standard or Premium plan to unlock this and other advanced features.",
+        feature: "Cost Modeling",
+      });
+    } else {
+      setCostEstimateNonce((n) => n + 1);
+    }
+  };
+
+  const handleIntegrationsClick = () => {
+    if (user?.subscription?.plan !== "premium") {
+      setUpgradeModalConfig({
+        isOpen: true,
+        title: "Upgrade to Premium for Integrations",
+        message:
+          "Connect ArchiFlow with Jira, GitHub, and more to sync your architecture with your development workflow. This feature is exclusive to our Premium Plan.",
+        feature: "Integrations",
+      });
+    } else {
+      navigate("/integrations");
+    }
+  };
 
   return (
     <>
+      <UpgradeModal
+        isOpen={upgradeModalConfig.isOpen}
+        onClose={() =>
+          setUpgradeModalConfig((prev) => ({ ...prev, isOpen: false }))
+        }
+        title={upgradeModalConfig.title}
+        message={upgradeModalConfig.message}
+        featureName={upgradeModalConfig.feature}
+      />
       {showHeader && (
         <Header
           onChatClick={() => setChatOpen(true)}
           onValidationClick={() => setValidateNonce((n) => n + 1)}
-          onCostEstimateClick={() => setCostEstimateNonce((n) => n + 1)}
+          onCostEstimateClick={handleCostEstimateClick}
+          onIntegrationsClick={handleIntegrationsClick}
         />
       )}
 
@@ -57,6 +125,7 @@ function AppContent() {
                 externalDiagram={aiDiagram}
                 validateNonce={validateNonce}
                 costEstimateNonce={costEstimateNonce}
+                onImport={(diagram) => setAiDiagram(diagram)}
               />
             </ProtectedRoute>
           }
@@ -69,7 +138,35 @@ function AppContent() {
                 externalDiagram={aiDiagram}
                 validateNonce={validateNonce}
                 costEstimateNonce={costEstimateNonce}
+                onImport={(diagram) => setAiDiagram(diagram)}
               />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/my-diagrams"
+          element={
+            <ProtectedRoute>
+              <MyDiagrams onLoadDiagram={(d) => setAiDiagram(d)} />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/integrations"
+          element={
+            <ProtectedRoute>
+              <IntegrationsPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/pricing"
+          element={
+            <ProtectedRoute>
+              <PricingPage />
             </ProtectedRoute>
           }
         />

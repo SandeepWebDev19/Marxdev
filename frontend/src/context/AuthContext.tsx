@@ -15,10 +15,15 @@ export type User = {
   name: string;
   email: string;
   location?: string;
+  subscription?: {
+    plan: "free" | "standard" | "premium";
+    upgradedAt?: string;
+  };
 };
 
 type AuthContextType = {
   user: User | null;
+  token: string | null;
   loading: boolean;
   isAuthenticated: boolean;
   login: (token: string) => Promise<void>;
@@ -79,10 +84,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [fetchUser]);
 
+  const token = localStorage.getItem("auth-token");
+
   return (
     <AuthContext.Provider
       value={{
         user,
+        token,
         loading,
         isAuthenticated: !!user,
         login,

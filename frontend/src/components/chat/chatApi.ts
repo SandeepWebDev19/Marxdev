@@ -29,9 +29,13 @@ type SendChatPayload = {
 };
 
 export async function sendChatMessage(payload: SendChatPayload): Promise<AiChatResponse> {
+  const token = localStorage.getItem("auth-token");
   const res = await fetch(`${API_BASE}/api/ai/chat`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { "auth-token": token } : {}),
+    },
     body: JSON.stringify(payload),
   });
 
@@ -48,9 +52,13 @@ export async function repairDiagram(payload: {
   diagram: { nodes: WamNode[]; edges: WamEdge[] };
   errors: string[];
 }): Promise<AiChatResponse> {
+  const token = localStorage.getItem("auth-token");
   const res = await fetch(`${API_BASE}/api/ai/repair`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { "auth-token": token } : {}),
+    },
     body: JSON.stringify(payload),
   });
 
@@ -70,9 +78,13 @@ export async function sendImageToDiagram(payload: {
     lastValidation?: { valid: boolean; errors: string[] };
   };
 }): Promise<AiChatResponse> {
+  const token = localStorage.getItem("auth-token");
   const res = await fetch(`${API_BASE}/api/ai/image`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { "auth-token": token } : {}),
+    },
     body: JSON.stringify(payload),
   });
 

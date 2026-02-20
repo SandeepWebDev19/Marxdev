@@ -3,8 +3,45 @@
 const express = require("express");
 const router = express.Router();
 const aiService = require("./ai.service");
+const fetchuser = require("../../middleware/fetchuser");
+const checkAiUsage = require("../../middleware/checkAiUsage");
+const User = require("../User");
+const { getAIPromptsLimit } = require("../../config/subscriptionPlans");
 
-router.post("/chat", async (req, res) => {
+// GET /api/ai/usage - Get current prompt usage
+router.get("/usage", fetchuser, async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id).select(
+      "aiUsage subscription",
+    );
+    if (!user) return res.status(404).json({ error: "User not found" });
+
+    const planName = user.subscription?.plan || "free";
+    const limit = getAIPromptsLimit(planName);
+
+    const today = new Date().setHours(0, 0, 0, 0);
+    const lastPromptDate = user.aiUsage?.lastPromptDate
+      ? new Date(user.aiUsage.lastPromptDate).setHours(0, 0, 0, 0)
+      : null;
+
+    let promptsUsed = user.aiUsage?.promptsUsedToday || 0;
+    if (lastPromptDate !== today) {
+      promptsUsed = 0;
+    }
+
+    res.json({
+      success: true,
+      used: promptsUsed,
+      limit: limit === Infinity ? "unlimited" : limit,
+      remaining:
+        limit === Infinity ? "unlimited" : Math.max(0, limit - promptsUsed),
+    });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch AI usage" });
+  }
+});
+
+router.post("/chat", fetchuser, checkAiUsage, async (req, res) => {
   try {
     const messages = req.body?.messages;
     const context = req.body?.context;
@@ -25,17 +62,23 @@ router.post("/chat", async (req, res) => {
 });
 
 // image -> diagram
-router.post("/image", async (req, res) => {
+router.post("/image", fetchuser, checkAiUsage, async (req, res) => {
   try {
     const imageDataUrl = req.body?.imageDataUrl;
     const userPrompt = req.body?.userPrompt ?? "";
     const context = req.body?.context;
 
     if (!imageDataUrl || typeof imageDataUrl !== "string") {
-      return res.status(400).json({ error: "imageDataUrl (base64 data URL) is required" });
+      return res
+        .status(400)
+        .json({ error: "imageDataUrl (base64 data URL) is required" });
     }
 
-    const result = await aiService.imageToDiagram(imageDataUrl, userPrompt, context);
+    const result = await aiService.imageToDiagram(
+      imageDataUrl,
+      userPrompt,
+      context,
+    );
     return res.json(result);
   } catch (err) {
     console.error("AI image error:", err?.message || err);
@@ -46,7 +89,7 @@ router.post("/image", async (req, res) => {
   }
 });
 
-router.post("/repair", async (req, res) => {
+router.post("/repair", fetchuser, checkAiUsage, async (req, res) => {
   try {
     const userPrompt = req.body?.userPrompt;
     const diagram = req.body?.diagram;

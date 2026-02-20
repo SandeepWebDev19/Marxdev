@@ -1,42 +1,65 @@
-const mongoose=require('mongoose');
+const mongoose = require("mongoose");
 
-const UserSchema=new mongoose.Schema({
-    name:{
-        type:String,
-        required:true
+const UserSchema = new mongoose.Schema({
+  name: {
+    type: String,
+    required: true,
+  },
+  email: {
+    type: String,
+    required: true,
+    unique: true,
+  },
+  password: {
+    type: String,
+    required: true,
+  },
+  location: {
+    type: String,
+    required: true,
+  },
+  date: {
+    type: Date,
+    default: Date.now,
+  },
+  resetOtp: {
+    type: String,
+  },
+  resetOtpExpire: {
+    type: Date,
+  },
+  myDiagrams: [
+    {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Diagram",
     },
-    email:{
-        type:String,
-        required:true,
-        unique:true
+  ],
+  integrations: {
+    confluence: {
+      accessToken: { type: String, default: null },
+      refreshToken: { type: String, default: null },
+      cloudId: { type: String, default: null },
+      siteUrl: { type: String, default: null },
+      connectedAt: { type: Date, default: null },
     },
-    password:{
-        type:String,
-        required:true
+    github: {
+      accessToken: { type: String, default: null },
+      username: { type: String, default: null },
+      connectedAt: { type: Date, default: null },
     },
-    location:{
-        type:String,
-        required:true
+  },
+  aiUsage: {
+    promptsUsedToday: { type: Number, default: 0 },
+    lastPromptDate: { type: Date, default: null },
+  },
+  subscription: {
+    plan: {
+      type: String,
+      enum: ["free", "standard", "premium"],
+      default: "free",
     },
-    date:{
-        type:Date,
-        default:Date.now
-    },
-    resetOtp: {
-        type: String
-    },
-    resetOtpExpire: {
-        type: Date
-    }
+    upgradedAt: { type: Date, default: null },
+  },
+});
 
-
-})
-
-module.exports=mongoose.model('user',UserSchema)
-
-
-
-
-
-
-
+module.exports = mongoose.model("user", UserSchema);

@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import "./Header.css";
 import archiflowIcon from "../../assets/archiflow-icon.png";
@@ -8,6 +8,7 @@ type HeaderProps = {
   onChatClick: () => void;
   onValidationClick: () => void;
   onCostEstimateClick: () => void;
+  onIntegrationsClick: () => void;
 };
 
 function getInitials(name: string): string {
@@ -18,9 +19,16 @@ function getInitials(name: string): string {
   return name.slice(0, 2).toUpperCase();
 }
 
-const Header: React.FC<HeaderProps> = ({ onChatClick, onValidationClick, onCostEstimateClick }) => {
+const Header: React.FC<HeaderProps> = ({
+  onChatClick,
+  onValidationClick,
+  onCostEstimateClick,
+  onIntegrationsClick,
+}) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const isCanvas = location.pathname === "/" || location.pathname === "/maincanvas";
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -47,20 +55,27 @@ const Header: React.FC<HeaderProps> = ({ onChatClick, onValidationClick, onCostE
 
   return (
     <header className="header">
-      <div className="header-left">
+      <div
+        className="header-left"
+        onClick={() => navigate("/")}
+        style={{ cursor: "pointer" }}
+      >
         <img src={archiflowIcon} alt="ArchiFlow" className="header-logo" />
         <span className="logo-text">ArchiFlow</span>
       </div>
 
       <div className="header-right">
-        <button className="header-btn" onClick={onCostEstimateClick}>
-          Cost Estimate
-        </button>
+        {isCanvas && (
+          <button className="header-btn" onClick={onCostEstimateClick}>
+            Cost Estimate
+          </button>
+        )}
 
-        {/* ✅ validation triggers popup */}
-        <button className="header-btn" onClick={onValidationClick}>
-          Validation
-        </button>
+        {isCanvas && (
+          <button className="header-btn" onClick={onValidationClick}>
+            Validation
+          </button>
+        )}
 
         <button className="header-btn">FAQ</button>
 
@@ -85,6 +100,13 @@ const Header: React.FC<HeaderProps> = ({ onChatClick, onValidationClick, onCostE
                 <div className="profile-dropdown-info">
                   <span className="profile-dropdown-name">
                     {user?.name || "User"}
+                    {user?.subscription?.plan && (
+                      <span
+                        className={`plan-badge-small ${user.subscription.plan}`}
+                      >
+                        {user.subscription.plan}
+                      </span>
+                    )}
                   </span>
                   <span className="profile-dropdown-email">
                     {user?.email || ""}
@@ -92,8 +114,34 @@ const Header: React.FC<HeaderProps> = ({ onChatClick, onValidationClick, onCostE
                 </div>
               </div>
               <div className="profile-dropdown-divider" />
+              <button
+                className="profile-dropdown-item"
+                onClick={() => {
+                  setDropdownOpen(false);
+                  navigate("/pricing");
+                }}
+              >
+                Pricing & Plans
+              </button>
+              <button
+                className="profile-dropdown-item"
+                onClick={() => {
+                  setDropdownOpen(false);
+                  onIntegrationsClick();
+                }}
+              >
+                Integrations
+              </button>
+              <button
+                className="profile-dropdown-item"
+                onClick={() => {
+                  setDropdownOpen(false);
+                  navigate("/my-diagrams");
+                }}
+              >
+                My Diagrams
+              </button>
               <button className="profile-dropdown-item" onClick={handleLogout}>
-                <span className="profile-dropdown-icon">🚪</span>
                 Log out
               </button>
             </div>
