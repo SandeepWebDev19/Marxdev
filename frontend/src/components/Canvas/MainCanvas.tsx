@@ -798,8 +798,24 @@ function CanvasInner({
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const { screenToFlowPosition, fitView } = useReactFlow();
 
-  const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
-  const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
+  // Restore canvas state from sessionStorage if available (survives navigation)
+  const savedCanvas = useMemo(() => {
+    try {
+      const raw = sessionStorage.getItem("canvasState");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed.nodes?.length || parsed.edges?.length) return parsed;
+      }
+    } catch { /* ignore */ }
+    return null;
+  }, []);
+
+  const [nodes, setNodes, onNodesChange] = useNodesState(
+    savedCanvas?.nodes ?? initialNodes,
+  );
+  const [edges, setEdges, onEdgesChange] = useEdgesState(
+    savedCanvas?.edges ?? initialEdges,
+  );
 
   // History & Toolbar
   const [mode, setMode] = useState<"select" | "pan">("select");
@@ -875,6 +891,10 @@ function CanvasInner({
 
   useEffect(() => {
     onModelChange?.({ nodes, edges });
+    // Persist canvas state so it survives navigation (e.g. My Diagrams → Back)
+    try {
+      sessionStorage.setItem("canvasState", JSON.stringify({ nodes, edges }));
+    } catch { /* quota exceeded – ignore */ }
   }, [nodes, edges, onModelChange]);
 
   const nodeTypesInner = useMemo(() => ({ wam: WamNode }), []);
