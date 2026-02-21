@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useMemo } from "react";
 import { toPng } from "html-to-image";
 import "./PropertyMngPanel.css";
 import { buildExportJSONLD } from "../../utils/exportJSONLD";
+import { useAuth } from "../../context/AuthContext";
 
 type SelectedItem = {
   kind: "wam" | "link";
@@ -24,6 +25,9 @@ type ModelSnapshot = {
 interface PropertyMngPanelProps {
   selected: SelectedItem | null;
   model: ModelSnapshot;
+  externalDiagram?: any;
+  onValidateBeforeSave?: () => Promise<{ valid: boolean; errors: string[] }>;
+  onImport?: (diagram: any) => void;
 }
 
 type SnackbarState = { message: string; type: "success" | "error" } | null;
@@ -423,88 +427,173 @@ function ElementTab({ selected }: { selected: SelectedItem | null }) {
 }
 
 // Diagram Tab Component - SAVE TO DATABASE
-function DiagramTab({ 
-  notify, 
-  model, 
-}: { 
-  notify: NotifyFn; 
+function DiagramTab({
+  notify,
+  model,
+  externalDiagram,
+  onValidateBeforeSave,
+}: {
+  notify: NotifyFn;
   model: ModelSnapshot;
+  externalDiagram?: any;
+  onValidateBeforeSave?: () => Promise<{ valid: boolean; errors: string[] }>;
 }) {
   const [diagramName, setDiagramName] = useState("");
   const [diagramDescription, setDiagramDescription] = useState("");
   const [diagramType, setDiagramType] = useState("Architecture Diagram");
-  const [layout, setLayout] = useState("Hierarchical");
   const [isSaving, setIsSaving] = useState(false);
   const [tags, setTags] = useState("");
+  const [savedDiagramId, setSavedDiagramId] = useState<string | null>(null);
+
+  // Auto-populate when loading an existing diagram
+  useEffect(() => {
+    if (externalDiagram && externalDiagram._id) {
+      setSavedDiagramId(externalDiagram._id);
+      if (externalDiagram.name) setDiagramName(externalDiagram.name);
+      if (externalDiagram.description)
+        setDiagramDescription(externalDiagram.description);
+      if (externalDiagram.type) setDiagramType(externalDiagram.type);
+      if (externalDiagram.tags && Array.isArray(externalDiagram.tags)) {
+        setTags(externalDiagram.tags.join(", "));
+      }
+    } else {
+      // Clear if a new blank diagram is loaded
+      setSavedDiagramId(null);
+      setDiagramName("");
+      setDiagramDescription("");
+      setTags("");
+    }
+  }, [externalDiagram]);
+
+  /** Build AiDiagram-shape JSON from the current canvas model */
+  function buildAiDiagramJSON(m: ModelSnapshot) {
+    const nodes = (m.nodes ?? [])
+      .filter((n: any) => n?.type === "wam")
+      .map((n: any) => ({
+        id: n.id,
+        type: n.data?.wamType ?? "application",
+        label: n.data?.label ?? "",
+        name: n.data?.label ?? "",
+        description: n.data?.description ?? "",
+        props: n.data?.props ?? {},
+        position: n.position ?? { x: 0, y: 0 },
+      }));
+
+    const edges = (m.edges ?? []).map((e: any) => ({
+      id: e.id,
+      type: e.data?.linkType ?? "legacy",
+      from: e.source,
+      to: e.target,
+      description: e.data?.description ?? "",
+      props: e.data?.props ?? {},
+    }));
+
+    return { nodes, edges };
+  }
 
   const handleSaveToDatabase = async () => {
-    // Validation
     if (!diagramName || !diagramName.trim()) {
-      notify("❌ Please enter a diagram name", "error");
+      notify("Please enter a diagram name", "error");
       return;
     }
 
     if (!model || !model.nodes || model.nodes.length === 0) {
-      notify("❌ Please add elements to the canvas first", "error");
+      notify("Please add elements to the canvas first", "error");
       return;
     }
 
     setIsSaving(true);
     try {
-      console.log("Saving diagram to database...");
-      console.log("Canvas model:", model);
+      // Run validation first
+      if (onValidateBeforeSave) {
+        notify("Validating diagram...", "success");
+        const result = await onValidateBeforeSave();
+        if (!result.valid) {
+          notify(
+            `Validation failed with ${result.errors.length} issue(s). Fix errors before saving.`,
+            "error",
+          );
+          setIsSaving(false);
+          return;
+        }
+      }
 
-      // Parse tags
+      const diagramData = buildAiDiagramJSON(model);
       const tagArray = tags
         .split(",")
         .map((tag: string) => tag.trim())
         .filter((tag: string) => tag.length > 0);
 
-      // Create payload
+      // Generate thumbnail from canvas viewport
+      let thumbnail = "";
+      try {
+        const viewport = document.querySelector(
+          ".react-flow__viewport",
+        ) as HTMLElement | null;
+        if (viewport) {
+          thumbnail = await toPng(viewport, {
+            pixelRatio: 0.5,
+            backgroundColor: "#ffffff",
+            quality: 0.7,
+          });
+        }
+      } catch (err) {
+        console.warn("Thumbnail generation failed:", err);
+      }
+
       const payload = {
         name: diagramName.trim(),
         description: diagramDescription.trim(),
         type: diagramType,
-        layout: layout,
-        nodes: model.nodes,      // All canvas nodes
-        edges: model.edges || [], // All canvas edges
         tags: tagArray,
+        diagramData,
+        thumbnail,
       };
 
-      console.log("📤 Sending to API:", payload);
+      const API_BASE = import.meta.env.VITE_API_BASE_URL;
+      const token = localStorage.getItem("auth-token");
 
-      // Send to backend
-      const response = await fetch('/api/save-diagram', {
-        method: 'POST',
+      const isUpdate = !!savedDiagramId;
+      const url = isUpdate
+        ? `${API_BASE}/api/diagrams/${savedDiagramId}`
+        : `${API_BASE}/api/save-diagram`;
+      const method = isUpdate ? "PUT" : "POST";
+
+      const response = await fetch(url, {
+        method,
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
+          "auth-token": token || "",
         },
         body: JSON.stringify(payload),
       });
 
+      if (response.status === 409) {
+        notify("A diagram with this name already exists", "error");
+        setIsSaving(false);
+        return;
+      }
+
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.error || 'Failed to save diagram');
+        throw new Error(error.error || "Failed to save diagram");
       }
 
       const result = await response.json();
       console.log("Diagram saved:", result);
 
+      if (!isUpdate && result.diagram?._id) {
+        setSavedDiagramId(result.diagram._id);
+      }
+
       notify(
-        `Diagram "${diagramName.trim()}" with ${model.nodes.length} elements saved!`,
-        "success"
+        `✅ "${diagramName.trim()}" ${isUpdate ? "updated" : "saved"} with ${diagramData.nodes.length} elements!`,
+        "success",
       );
-
-      // Reset form
-      setDiagramName("");
-      setDiagramDescription("");
-      setTags("");
-      setDiagramType("Architecture Diagram");
-      setLayout("Hierarchical");
-
     } catch (error) {
       console.error("Save error:", error);
-      const errorMessage = error instanceof Error ? error.message : "Unknown error";
+      const errorMessage =
+        error instanceof Error ? error.message : "Unknown error";
       notify(`${errorMessage}`, "error");
     } finally {
       setIsSaving(false);
@@ -514,8 +603,6 @@ function DiagramTab({
   return (
     <div>
       <div className="ppSection">
-        <h3 className="ppLabel">Diagram Properties</h3>
-
         <div style={{ marginTop: "12px" }}>
           <label className="ppLabel">Diagram Name *</label>
           <input
@@ -562,20 +649,6 @@ function DiagramTab({
             <option>Sequence Diagram</option>
           </select>
         </div>
-
-        <div style={{ marginTop: "12px" }}>
-          <label className="ppLabel">Layout</label>
-          <select
-            value={layout}
-            onChange={(e) => setLayout(e.target.value)}
-            className="ppSelect"
-          >
-            <option>Hierarchical</option>
-            <option>Flowchart</option>
-            <option>Circular</option>
-            <option>Grid</option>
-          </select>
-        </div>
       </div>
 
       <button
@@ -583,14 +656,23 @@ function DiagramTab({
         className="ppBtn primary ppSaveImageBtn"
         style={{ width: "100%", marginTop: "12px" }}
         disabled={isSaving || !diagramName.trim()}
-        title={!diagramName.trim() ? "Please enter a diagram name" : "Save diagram to database"}
+        title={
+          !diagramName.trim()
+            ? "Please enter a diagram name"
+            : "Save diagram to database"
+        }
       >
-        {isSaving ? "Saving.." : "Save"}
+        {isSaving
+          ? "Saving.."
+          : savedDiagramId
+            ? "Update Diagram"
+            : "Save to My Diagrams"}
       </button>
 
       {model && model.nodes && (
         <div className="ppHint" style={{ marginTop: "12px" }}>
-          Canvas: {model.nodes.length} element(s), {model.edges?.length || 0} connection(s)
+          Canvas: {model.nodes.length} element(s), {model.edges?.length || 0}{" "}
+          connection(s)
         </div>
       )}
     </div>
@@ -601,14 +683,75 @@ function DiagramTab({
 function ExportTab({
   model,
   notify,
+  onImport,
 }: {
   model: ModelSnapshot;
   notify: NotifyFn;
+  onImport?: (diagram: any) => void;
 }) {
+  const { user } = useAuth();
   const [exportFormat, setExportFormat] = useState("json");
   const [filename, setFilename] = useState("diagram");
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const isFreePlan = user?.subscription?.plan === "free";
+  const restrictedFormats = ["csv", "xml", "turtle", "json-ld"];
+
+  const triggerImport = () => {
+    if (fileInputRef.current) {
+      fileInputRef.current.click();
+    }
+  };
+
+  const handleImport = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (file.type !== "application/json" && !file.name.endsWith(".json")) {
+      notify("Please select a valid JSON file.", "error");
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const content = e.target?.result as string;
+        const parsed = JSON.parse(content);
+
+        // Basic validation for diagram json structure
+        if (
+          parsed &&
+          Array.isArray(parsed.nodes) &&
+          Array.isArray(parsed.edges)
+        ) {
+          if (onImport) {
+            onImport(parsed);
+            notify("Diagram imported successfully!", "success");
+          } else {
+            notify("Import is not supported in this view.", "error");
+          }
+        } else {
+          notify("Invalid diagram JSON structure format.", "error");
+        }
+      } catch (err) {
+        console.error("JSON parsing error:", err);
+        notify("Failed to parse JSON file.", "error");
+      }
+    };
+    reader.readAsText(file);
+
+    // Reset input so the same file can be selected again
+    event.target.value = "";
+  };
 
   const handleExport = () => {
+    if (isFreePlan && restrictedFormats.includes(exportFormat)) {
+      notify(
+        "This format is only available in Standard and Premium plans.",
+        "error",
+      );
+      return;
+    }
     try {
       let dataStr = "";
       let downloadFilename = "";
@@ -740,10 +883,18 @@ function ExportTab({
           className="ppSelect"
         >
           <option value="json">JSON</option>
-          <option value="csv">CSV</option>
-          <option value="xml">XML</option>
-          <option value="turtle">Turtle/N3</option>
-          <option value="json-ld">JSON-LD</option>
+          <option value="csv" disabled={isFreePlan}>
+            CSV {isFreePlan ? "🔒" : ""}
+          </option>
+          <option value="xml" disabled={isFreePlan}>
+            XML {isFreePlan ? "🔒" : ""}
+          </option>
+          <option value="turtle" disabled={isFreePlan}>
+            Turtle/N3 {isFreePlan ? "🔒" : ""}
+          </option>
+          <option value="json-ld" disabled={isFreePlan}>
+            JSON-LD {isFreePlan ? "🔒" : ""}
+          </option>
           <option value="png">PNG</option>
         </select>
       </div>
@@ -766,6 +917,23 @@ function ExportTab({
       >
         ⬇ Export
       </button>
+
+      <div style={{ marginTop: "24px" }}>
+        <input
+          type="file"
+          accept=".json"
+          ref={fileInputRef}
+          style={{ display: "none" }}
+          onChange={handleImport}
+        />
+        <button
+          onClick={triggerImport}
+          className="ppBtn secondary"
+          style={{ width: "100%", background: "#f3f4f6", color: "#374151" }}
+        >
+          ⬆ Import JSON
+        </button>
+      </div>
 
       <div
         className="ppHint"
@@ -805,6 +973,9 @@ function ExportTab({
 export default function PropertyMngPanel({
   selected,
   model,
+  externalDiagram,
+  onValidateBeforeSave,
+  onImport,
 }: PropertyMngPanelProps) {
   const [activeTab, setActiveTab] = useState<"element" | "diagram" | "export">(
     "element",
@@ -838,7 +1009,7 @@ export default function PropertyMngPanel({
             className={`ppTab ${activeTab === "diagram" ? "active" : ""}`}
             onClick={() => setActiveTab("diagram")}
           >
-            Diagram
+            Save
           </button>
           <button
             className={`ppTab ${activeTab === "export" ? "active" : ""}`}
@@ -849,8 +1020,17 @@ export default function PropertyMngPanel({
         </div>
 
         {activeTab === "element" && <ElementTab selected={selected} />}
-        {activeTab === "diagram" && <DiagramTab notify={notify} model={model} />}
-        {activeTab === "export" && <ExportTab model={model} notify={notify} />}
+        {activeTab === "diagram" && (
+          <DiagramTab
+            notify={notify}
+            model={model}
+            externalDiagram={externalDiagram}
+            onValidateBeforeSave={onValidateBeforeSave}
+          />
+        )}
+        {activeTab === "export" && (
+          <ExportTab model={model} notify={notify} onImport={onImport} />
+        )}
       </div>
 
       <Snackbar value={snackbar} onClose={() => setSnackbar(null)} />

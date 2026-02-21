@@ -5,6 +5,7 @@ import React, {
   useState,
   useEffect,
 } from "react";
+import { toPng } from "html-to-image";
 import ReactFlow, {
   Background,
   Controls,
@@ -28,6 +29,8 @@ import WamNode, { type WamNodeData } from "../Palette/WamNode";
 import "../Palette/WamNode.css";
 import "./MainCanvas.css";
 import type { WamElementType } from "../Palette/WamPalette";
+import PublishToConfluenceModal from "../Integrations/PublishToConfluenceModal";
+import "../Integrations/PublishToConfluenceModal.css";
 
 export type LinkTool = "legacy" | "invocation" | "trust";
 
@@ -59,6 +62,11 @@ export type SelectedItem =
 // ---- expected AI diagram shape (matches your ChatWidget usage) ----
 // NOTE: edge.type is string because AI may return "Invocation"/"Contains"/etc.
 export type AiDiagram = {
+  _id?: string;
+  name?: string;
+  description?: string;
+  type?: string;
+  tags?: string[];
   nodes: Array<{
     id: string;
     type: string;
@@ -84,13 +92,16 @@ type MainCanvasProps = {
   onSelectionChange?: (sel: SelectedItem) => void;
   onModelChange?: (model: { nodes: Node[]; edges: Edge[] }) => void;
   externalDiagram?: AiDiagram | null;
+  onGitHubPush?: () => void;
 };
 
 const initialNodes: Node[] = [];
 const initialEdges: Edge[] = [];
 
-// Register custom components
-// const nodeTypes = { wam: WamNode };
+
+// Registered custom components
+// const nodeTypes = { wam: WamNode }; // used via useMemo below
+
 
 /** Default machine-readable descriptive language for nodes */
 function defaultPropsFor(wamType: WamElementType): Record<string, any> {
@@ -790,12 +801,31 @@ function CanvasInner({
   onSelectionChange,
   onModelChange,
   externalDiagram,
+  onGitHubPush,
 }: MainCanvasProps) {
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const { screenToFlowPosition, fitView } = useReactFlow();
 
-  const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
-  const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
+  // Restore canvas state from sessionStorage if available (survives navigation)
+  const savedCanvas = useMemo(() => {
+    try {
+      const raw = sessionStorage.getItem("canvasState");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed.nodes?.length || parsed.edges?.length) return parsed;
+      }
+    } catch {
+      /* ignore */
+    }
+    return null;
+  }, []);
+
+  const [nodes, setNodes, onNodesChange] = useNodesState(
+    savedCanvas?.nodes ?? initialNodes,
+  );
+  const [edges, setEdges, onEdgesChange] = useEdgesState(
+    savedCanvas?.edges ?? initialEdges,
+  );
 
   // History & Toolbar
   const [mode, setMode] = useState<"select" | "pan">("select");
@@ -871,6 +901,12 @@ function CanvasInner({
 
   useEffect(() => {
     onModelChange?.({ nodes, edges });
+    // Persist canvas state so it survives navigation (e.g. My Diagrams → Back)
+    try {
+      sessionStorage.setItem("canvasState", JSON.stringify({ nodes, edges }));
+    } catch {
+      /* quota exceeded – ignore */
+    }
   }, [nodes, edges, onModelChange]);
 
   const nodeTypesInner = useMemo(() => ({ wam: WamNode }), []);
@@ -898,6 +934,22 @@ function CanvasInner({
   const [relationMenuNodeId, setRelationMenuNodeId] = useState<string | null>(
     null,
   );
+
+  // Context menu & Confluence modal state
+  const [contextMenu, setContextMenu] = useState<{
+    x: number;
+    y: number;
+    nodeId: string;
+    nodeLabel: string;
+    nodeType: string;
+    nodeDescription: string;
+  } | null>(null);
+  const [confluenceModalOpen, setConfluenceModalOpen] = useState(false);
+  const [confluenceDiagramData, setConfluenceDiagramData] = useState<{
+    nodes: Node[];
+    edges: Edge[];
+    imageData?: string;
+  } | null>(null);
 
   const connectionLineStyle = useMemo(
     () => ({ strokeWidth: 2, stroke: "#111827" }),
@@ -973,22 +1025,33 @@ function CanvasInner({
       }
 
       const positionAbs = screenToFlowPosition({
-        x: event.clientX - bounds.left,
-        y: event.clientY - bounds.top,
+        x: event.clientX,
+        y: event.clientY,
       });
 
       const label = event.dataTransfer.getData("wam/label") || wamType;
 
       setNodes((nds) => {
         const isRealm = wamType === "securityRealm";
-        const realmStyle = isRealm
-          ? { width: 500, height: 320 }
-          : { width: 100, height: 80 };
+        const width = isRealm ? 500 : 100;
+        const height = isRealm ? 320 : 80;
 
+        // Offset so the node is centered exactly on the cursor
+        const offsetPosition = {
+          x: positionAbs.x - width / 2,
+          y: positionAbs.y - height / 2,
+        };
+
+        const realmStyle = { width, height };
+
+        // Determine if drop is inside a realm using original cursor position
         const hitRealm = !isRealm ? getRealmAtPosition(positionAbs, nds) : null;
         const relPos = hitRealm
-          ? { x: positionAbs.x - hitRealm.x, y: positionAbs.y - hitRealm.y }
-          : positionAbs;
+          ? {
+              x: offsetPosition.x - hitRealm.x,
+              y: offsetPosition.y - hitRealm.y,
+            }
+          : offsetPosition;
 
         const newNode: Node<WamNodeData> = {
           id: `node_${crypto.randomUUID()}`,
@@ -1211,8 +1274,47 @@ function CanvasInner({
   const onPaneClick = useCallback(() => {
     if (pendingLink) setPendingLink(null);
     setRelationMenuNodeId(null);
+    setContextMenu(null);
     onSelectionChange?.(null);
   }, [pendingLink, onSelectionChange]);
+
+  // Right-click context menu on nodes
+  const onNodeContextMenu = useCallback(
+    (event: React.MouseEvent, node: Node) => {
+      event.preventDefault();
+      const data = node.data as WamNodeData;
+      setContextMenu({
+        x: event.clientX,
+        y: event.clientY,
+        nodeId: node.id,
+        nodeLabel: data.label ?? "Untitled",
+        nodeType: data.wamType ?? "Unknown",
+        nodeDescription: data.description ?? "",
+      });
+    },
+    [],
+  );
+
+  const openConfluenceDiagramModal = useCallback(async () => {
+    // Hide controls briefly so they don't appear in the image
+    const flowEl = wrapperRef.current?.querySelector(
+      ".react-flow__viewport",
+    ) as HTMLElement;
+    let dataUrl = "";
+    if (flowEl) {
+      try {
+        dataUrl = await toPng(flowEl, {
+          backgroundColor: "#ffffff",
+          quality: 0.9,
+          pixelRatio: 2,
+        });
+      } catch (err) {
+        console.warn("Failed to capture diagram image:", err);
+      }
+    }
+    setConfluenceDiagramData({ nodes, edges, imageData: dataUrl });
+    setConfluenceModalOpen(true);
+  }, [nodes, edges]);
 
   const nodesWithUi = useMemo(() => {
     return nodes.map((n) => {
@@ -1240,7 +1342,7 @@ function CanvasInner({
     <div ref={wrapperRef} className="rfWrapper">
       {pendingLink && (
         <div className="pendingBadge">
-          {pendingLink.linkType.toUpperCase()} selected — click 2 elements
+          {pendingLink.linkType.toUpperCase()} selected — click other element
         </div>
       )}
 
@@ -1255,6 +1357,7 @@ function CanvasInner({
         onNodeDragStop={onNodeDragStop}
         onEdgeClick={onEdgeClick}
         onPaneClick={onPaneClick}
+        onNodeContextMenu={onNodeContextMenu}
         onDrop={onDrop}
         onDragOver={onDragOver}
         onNodeDragStart={() => takeSnapshot()}
@@ -1283,9 +1386,40 @@ function CanvasInner({
             onDelete={onDelete}
             canUndo={history.length > 0}
             canRedo={future.length > 0}
+            onGitHubPush={onGitHubPush}
+            onConfluencePublish={openConfluenceDiagramModal}
           />
         </Panel>
       </ReactFlow>
+
+      {/* Right-click context menu */}
+      {contextMenu && (
+        <div
+          className="node-context-menu"
+          style={{ left: contextMenu.x, top: contextMenu.y }}
+        >
+          <button
+            className="ctx-menu-item"
+            onClick={() => {
+              onDelete();
+              setContextMenu(null);
+            }}
+          >
+            <span className="ctx-icon" style={{ color: "#dc2626" }}>
+              🗑️
+            </span>
+            <span className="ctx-label">Delete Node</span>
+            <span className="ctx-shortcut">Del</span>
+          </button>
+        </div>
+      )}
+
+      {/* Confluence Issue Modal */}
+      <PublishToConfluenceModal
+        open={confluenceModalOpen}
+        onClose={() => setConfluenceModalOpen(false)}
+        diagramData={confluenceDiagramData}
+      />
     </div>
   );
 }
@@ -1297,4 +1431,3 @@ export default function MainCanvas(props: MainCanvasProps) {
     </ReactFlowProvider>
   );
 }
-
