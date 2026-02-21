@@ -251,37 +251,52 @@ router.put("/reset-password", async (req, res) => {
   }
 });
 
-/////////////////////////////////
+///////////////////////////////// Change Password 
 
-router.put("/change-password",fetchuser ,async (req, res) => {
+router.put("/change-password", fetchuser, async (req, res) => {
   const { oldPassword, newPassword } = req.body;
   let success = false;
 
   try {
-     userId = req.user.id;
-    // console.log('userId')
-    // console.log(userId)
-    const user = await User.findById(userId).select("-password");
-    res.send(user);
-    const isMatch = await bcrypt.compare(oldPassword, user.password);
-    if(!isMatch){
-       return res.status(400).json({
+    const userId = req.user.id;
+
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({
         success,
-        error: "Invalid or expired OTP",
+        error: "User not found",
       });
     }
 
-    // Hash password like we did previously
+    // Check old password
+    const isMatch = await bcrypt.compare(oldPassword, user.password);
+
+    if (!isMatch) {
+      return res.status(400).json({
+        success,
+        error: "Invalid old password",
+      });
+    }
+
+    // Hash new password
     const salt = await bcrypt.genSalt(10);
     user.password = await bcrypt.hash(newPassword, salt);
 
     await user.save();
 
     success = true;
-    res.json({ success, message: "Password updated successfully" });
+
+    return res.json({
+      success,
+      message: "Password updated successfully",
+    });
+
   } catch (error) {
     console.error(error);
-    res.status(500).json({ success, error: "Server error" });
+    return res.status(500).json({
+      success,
+      error: "Server error",
+    });
   }
 });
 
