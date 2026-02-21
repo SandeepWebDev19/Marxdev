@@ -17,6 +17,7 @@ type EditorLayoutProps = {
   externalDiagram: AiDiagram | null;
   validateNonce: number; // increments ONLY when header button clicked
   costEstimateNonce: number; // increments when cost estimate button clicked
+  onImport?: (diagram: AiDiagram) => void;
 };
 
 type ReactFlowModel = { nodes: any[]; edges: any[] };
@@ -205,6 +206,7 @@ export default function EditorLayout({
   externalDiagram,
   validateNonce,
   costEstimateNonce,
+  onImport,
 }: EditorLayoutProps) {
   const [activeLinkTool, setActiveLinkTool] = useState<LinkTool>("legacy");
   const [selected, setSelected] = useState<SelectedItem>(null);
@@ -391,7 +393,9 @@ export default function EditorLayout({
           <PropertiesPanel
             selected={selected}
             model={model}
+            externalDiagram={externalDiagram}
             onValidateBeforeSave={validateBeforeSave}
+            onImport={onImport}
           />
         )}
       </aside>

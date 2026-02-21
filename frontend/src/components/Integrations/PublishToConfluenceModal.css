@@ -1,6 +1,6 @@
-/* ===== Create Jira Issue Modal ===== */
+/* ===== Publish to Confluence Modal ===== */
 
-.jira-modal-overlay {
+.confluence-modal-overlay {
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.5);
@@ -9,10 +9,10 @@
   align-items: center;
   justify-content: center;
   z-index: 10000;
-  animation: jiraFadeIn 0.2s ease;
+  animation: confFadeIn 0.2s ease;
 }
 
-@keyframes jiraFadeIn {
+@keyframes confFadeIn {
   from {
     opacity: 0;
   }
@@ -21,7 +21,7 @@
   }
 }
 
-.jira-modal {
+.confluence-modal {
   background: #ffffff;
   border-radius: 16px;
   width: 480px;
@@ -31,10 +31,10 @@
   display: flex;
   flex-direction: column;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.2);
-  animation: jiraSlideUp 0.25s ease;
+  animation: confSlideUp 0.25s ease;
 }
 
-@keyframes jiraSlideUp {
+@keyframes confSlideUp {
   from {
     transform: translateY(20px);
     opacity: 0;
@@ -46,7 +46,7 @@
 }
 
 /* Header */
-.jira-modal-header {
+.confluence-modal-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -55,17 +55,17 @@
   background: linear-gradient(135deg, #f8fafc, #f1f5f9);
 }
 
-.jira-modal-header-left {
+.confluence-modal-header-left {
   display: flex;
   align-items: center;
   gap: 12px;
 }
 
-.jira-modal-icon {
+.confluence-modal-icon {
   width: 36px;
   height: 36px;
   border-radius: 8px;
-  background: linear-gradient(135deg, #0052cc, #2684ff);
+  background: linear-gradient(135deg, #1868db, #36b37e);
   color: white;
   display: flex;
   align-items: center;
@@ -73,14 +73,14 @@
   padding: 8px;
 }
 
-.jira-modal-header h2 {
+.confluence-modal-header h2 {
   font-size: 1.15rem;
   font-weight: 700;
   color: #1e293b;
   margin: 0;
 }
 
-.jira-modal-close {
+.confluence-modal-close {
   width: 32px;
   height: 32px;
   border: none;
@@ -95,13 +95,13 @@
   transition: all 0.15s;
 }
 
-.jira-modal-close:hover {
+.confluence-modal-close:hover {
   background: rgba(0, 0, 0, 0.05);
   color: #1e293b;
 }
 
 /* Result banner */
-.jira-modal-result {
+.confluence-modal-result {
   padding: 12px 24px;
   font-size: 0.9rem;
   font-weight: 500;
@@ -111,50 +111,50 @@
   flex-wrap: wrap;
 }
 
-.jira-modal-result.success {
+.confluence-modal-result.success {
   background: rgba(34, 197, 94, 0.1);
   color: #16a34a;
   border-bottom: 1px solid rgba(34, 197, 94, 0.2);
 }
 
-.jira-modal-result.error {
+.confluence-modal-result.error {
   background: rgba(239, 68, 68, 0.1);
   color: #dc2626;
   border-bottom: 1px solid rgba(239, 68, 68, 0.2);
 }
 
-.jira-issue-link {
+.confluence-page-link {
   margin-left: auto;
-  color: #0052cc;
+  color: #1868db;
   font-weight: 600;
   text-decoration: none;
   font-size: 0.85rem;
 }
 
-.jira-issue-link:hover {
+.confluence-page-link:hover {
   text-decoration: underline;
 }
 
 /* Node chip */
-.jira-node-chip {
+.confluence-node-chip {
   display: flex;
   align-items: center;
   gap: 8px;
   margin: 16px 24px 0;
   padding: 8px 12px;
-  background: rgba(99, 102, 241, 0.06);
-  border: 1px solid rgba(99, 102, 241, 0.15);
+  background: rgba(24, 104, 219, 0.06);
+  border: 1px solid rgba(24, 104, 219, 0.15);
   border-radius: 8px;
   font-size: 0.85rem;
 }
 
-.chip-label {
+.confluence-node-chip .chip-label {
   color: #64748b;
 }
 
-.chip-type {
-  background: rgba(99, 102, 241, 0.15);
-  color: #6366f1;
+.confluence-node-chip .chip-type {
+  background: rgba(24, 104, 219, 0.15);
+  color: #1868db;
   padding: 2px 8px;
   border-radius: 4px;
   font-weight: 600;
@@ -162,13 +162,13 @@
   text-transform: uppercase;
 }
 
-.chip-name {
+.confluence-node-chip .chip-name {
   color: #1e293b;
   font-weight: 600;
 }
 
 /* Body / Form */
-.jira-modal-body {
+.confluence-modal-body {
   padding: 20px 24px;
   overflow-y: auto;
   display: flex;
@@ -176,7 +176,7 @@
   gap: 16px;
 }
 
-.jira-field label {
+.confluence-field label {
   display: block;
   font-size: 0.85rem;
   font-weight: 600;
@@ -184,9 +184,9 @@
   margin-bottom: 6px;
 }
 
-.jira-field select,
-.jira-field input,
-.jira-field textarea {
+.confluence-field select,
+.confluence-field input,
+.confluence-field textarea {
   width: 100%;
   padding: 10px 14px;
   border: 1.5px solid #e5e7eb;
@@ -201,20 +201,20 @@
   box-sizing: border-box;
 }
 
-.jira-field select:focus,
-.jira-field input:focus,
-.jira-field textarea:focus {
+.confluence-field select:focus,
+.confluence-field input:focus,
+.confluence-field textarea:focus {
   outline: none;
-  border-color: #6366f1;
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+  border-color: #1868db;
+  box-shadow: 0 0 0 3px rgba(24, 104, 219, 0.1);
 }
 
-.jira-field textarea {
+.confluence-field textarea {
   resize: vertical;
   min-height: 80px;
 }
 
-.jira-field-loading {
+.confluence-field-loading {
   padding: 10px 14px;
   color: #64748b;
   font-size: 0.875rem;
@@ -224,7 +224,7 @@
 }
 
 /* Footer */
-.jira-modal-footer {
+.confluence-modal-footer {
   display: flex;
   justify-content: flex-end;
   gap: 10px;
@@ -233,7 +233,7 @@
   background: #fafbfc;
 }
 
-.jira-btn-cancel {
+.confluence-btn-cancel {
   padding: 10px 20px;
   border: 1px solid #e5e7eb;
   background: white;
@@ -245,15 +245,15 @@
   transition: all 0.15s;
 }
 
-.jira-btn-cancel:hover {
+.confluence-btn-cancel:hover {
   background: #f9fafb;
   border-color: #d1d5db;
 }
 
-.jira-btn-create {
+.confluence-btn-create {
   padding: 10px 24px;
   border: none;
-  background: linear-gradient(135deg, #0052cc, #2684ff);
+  background: linear-gradient(135deg, #1868db, #36b37e);
   color: white;
   border-radius: 10px;
   font-size: 0.9rem;
@@ -265,32 +265,37 @@
   transition: all 0.2s;
 }
 
-.jira-btn-create:hover:not(:disabled) {
+.confluence-btn-create:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0, 82, 204, 0.3);
+  box-shadow: 0 4px 12px rgba(24, 104, 219, 0.3);
 }
 
-.jira-btn-create:disabled {
+.confluence-btn-create:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-.jira-btn-spinner {
+.confluence-btn-spinner {
   width: 16px;
   height: 16px;
   border: 2px solid rgba(255, 255, 255, 0.3);
   border-top-color: white;
   border-radius: 50%;
-  animation: spin 0.8s linear infinite;
+  animation: confSpin 0.8s linear infinite;
 }
 
-@keyframes spin {
+@keyframes confSpin {
   to {
     transform: rotate(360deg);
   }
 }
 
-/* ===== Node Context Menu ===== */
+/* ===== Context menu item ===== */
+.ctx-menu-item.confluence-item .ctx-icon {
+  color: #1868db;
+}
+
+/* ===== Node Context Menu (shared) ===== */
 
 .node-context-menu {
   position: fixed;
@@ -359,8 +364,4 @@
   height: 1px;
   background: #e5e7eb;
   margin: 4px 8px;
-}
-
-.ctx-menu-item.jira-item .ctx-icon {
-  color: #0052cc;
 }

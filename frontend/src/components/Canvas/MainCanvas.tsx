@@ -5,6 +5,7 @@ import React, {
   useState,
   useEffect,
 } from "react";
+import { toPng } from "html-to-image";
 import ReactFlow, {
   Background,
   Controls,
@@ -28,8 +29,8 @@ import WamNode, { type WamNodeData } from "../Palette/WamNode";
 import "../Palette/WamNode.css";
 import "./MainCanvas.css";
 import type { WamElementType } from "../Palette/WamPalette";
-import CreateJiraIssueModal from "../Integrations/CreateJiraIssueModal";
-import "../Integrations/CreateJiraIssueModal.css";
+import PublishToConfluenceModal from "../Integrations/PublishToConfluenceModal";
+import "../Integrations/PublishToConfluenceModal.css";
 
 export type LinkTool = "legacy" | "invocation" | "trust";
 
@@ -61,6 +62,11 @@ export type SelectedItem =
 // ---- expected AI diagram shape (matches your ChatWidget usage) ----
 // NOTE: edge.type is string because AI may return "Invocation"/"Contains"/etc.
 export type AiDiagram = {
+  _id?: string;
+  name?: string;
+  description?: string;
+  type?: string;
+  tags?: string[];
   nodes: Array<{
     id: string;
     type: string;
@@ -92,8 +98,8 @@ type MainCanvasProps = {
 const initialNodes: Node[] = [];
 const initialEdges: Edge[] = [];
 
-// Register custom components
-const nodeTypes = { wam: WamNode };
+// Registered custom components
+// const nodeTypes = { wam: WamNode }; // used via useMemo below
 
 /** Default machine-readable descriptive language for nodes */
 function defaultPropsFor(wamType: WamElementType): Record<string, any> {
@@ -806,7 +812,9 @@ function CanvasInner({
         const parsed = JSON.parse(raw);
         if (parsed.nodes?.length || parsed.edges?.length) return parsed;
       }
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
     return null;
   }, []);
 
@@ -894,7 +902,9 @@ function CanvasInner({
     // Persist canvas state so it survives navigation (e.g. My Diagrams → Back)
     try {
       sessionStorage.setItem("canvasState", JSON.stringify({ nodes, edges }));
-    } catch { /* quota exceeded – ignore */ }
+    } catch {
+      /* quota exceeded – ignore */
+    }
   }, [nodes, edges, onModelChange]);
 
   const nodeTypesInner = useMemo(() => ({ wam: WamNode }), []);
@@ -923,7 +933,7 @@ function CanvasInner({
     null,
   );
 
-  // Context menu & Jira modal state
+  // Context menu & Confluence modal state
   const [contextMenu, setContextMenu] = useState<{
     x: number;
     y: number;
@@ -932,11 +942,11 @@ function CanvasInner({
     nodeType: string;
     nodeDescription: string;
   } | null>(null);
-  const [jiraModalOpen, setJiraModalOpen] = useState(false);
-  const [jiraNodeData, setJiraNodeData] = useState<{
-    label: string;
-    type: string;
-    description?: string;
+  const [confluenceModalOpen, setConfluenceModalOpen] = useState(false);
+  const [confluenceDiagramData, setConfluenceDiagramData] = useState<{
+    nodes: Node[];
+    edges: Edge[];
+    imageData?: string;
   } | null>(null);
 
   const connectionLineStyle = useMemo(
@@ -1021,14 +1031,25 @@ function CanvasInner({
 
       setNodes((nds) => {
         const isRealm = wamType === "securityRealm";
-        const realmStyle = isRealm
-          ? { width: 500, height: 320 }
-          : { width: 100, height: 80 };
+        const width = isRealm ? 500 : 100;
+        const height = isRealm ? 320 : 80;
 
+        // Offset so the node is centered exactly on the cursor
+        const offsetPosition = {
+          x: positionAbs.x - width / 2,
+          y: positionAbs.y - height / 2,
+        };
+
+        const realmStyle = { width, height };
+
+        // Determine if drop is inside a realm using original cursor position
         const hitRealm = !isRealm ? getRealmAtPosition(positionAbs, nds) : null;
         const relPos = hitRealm
-          ? { x: positionAbs.x - hitRealm.x, y: positionAbs.y - hitRealm.y }
-          : positionAbs;
+          ? {
+              x: offsetPosition.x - hitRealm.x,
+              y: offsetPosition.y - hitRealm.y,
+            }
+          : offsetPosition;
 
         const newNode: Node<WamNodeData> = {
           id: `node_${crypto.randomUUID()}`,
@@ -1272,16 +1293,26 @@ function CanvasInner({
     [],
   );
 
-  const openJiraModal = useCallback(() => {
-    if (!contextMenu) return;
-    setJiraNodeData({
-      label: contextMenu.nodeLabel,
-      type: contextMenu.nodeType,
-      description: contextMenu.nodeDescription,
-    });
-    setJiraModalOpen(true);
-    setContextMenu(null);
-  }, [contextMenu]);
+  const openConfluenceDiagramModal = useCallback(async () => {
+    // Hide controls briefly so they don't appear in the image
+    const flowEl = wrapperRef.current?.querySelector(
+      ".react-flow__viewport",
+    ) as HTMLElement;
+    let dataUrl = "";
+    if (flowEl) {
+      try {
+        dataUrl = await toPng(flowEl, {
+          backgroundColor: "#ffffff",
+          quality: 0.9,
+          pixelRatio: 2,
+        });
+      } catch (err) {
+        console.warn("Failed to capture diagram image:", err);
+      }
+    }
+    setConfluenceDiagramData({ nodes, edges, imageData: dataUrl });
+    setConfluenceModalOpen(true);
+  }, [nodes, edges]);
 
   const nodesWithUi = useMemo(() => {
     return nodes.map((n) => {
@@ -1354,6 +1385,7 @@ function CanvasInner({
             canUndo={history.length > 0}
             canRedo={future.length > 0}
             onGitHubPush={onGitHubPush}
+            onConfluencePublish={openConfluenceDiagramModal}
           />
         </Panel>
       </ReactFlow>
@@ -1364,20 +1396,6 @@ function CanvasInner({
           className="node-context-menu"
           style={{ left: contextMenu.x, top: contextMenu.y }}
         >
-          <button className="ctx-menu-item jira-item" onClick={openJiraModal}>
-            <span className="ctx-icon">
-              <svg
-                viewBox="0 0 24 24"
-                fill="currentColor"
-                width="16"
-                height="16"
-              >
-                <path d="M11.571 11.513H0a5.218 5.218 0 0 0 5.232 5.215h2.13v2.057A5.215 5.215 0 0 0 12.575 24V12.518a1.005 1.005 0 0 0-1.005-1.005zm5.723-5.756H5.736a5.215 5.215 0 0 0 5.215 5.214h2.129v2.058a5.218 5.218 0 0 0 5.215 5.214V6.758a1.001 1.001 0 0 0-1.001-1.001zM23.013 0H11.455a5.215 5.215 0 0 0 5.215 5.215h2.129v2.057A5.215 5.215 0 0 0 24 12.483V1.005A1.005 1.005 0 0 0 23.013 0z" />
-              </svg>
-            </span>
-            <span className="ctx-label">Create Jira Issue</span>
-          </button>
-          <div className="ctx-menu-divider" />
           <button
             className="ctx-menu-item"
             onClick={() => {
@@ -1394,11 +1412,11 @@ function CanvasInner({
         </div>
       )}
 
-      {/* Jira Issue Modal */}
-      <CreateJiraIssueModal
-        open={jiraModalOpen}
-        onClose={() => setJiraModalOpen(false)}
-        nodeData={jiraNodeData}
+      {/* Confluence Issue Modal */}
+      <PublishToConfluenceModal
+        open={confluenceModalOpen}
+        onClose={() => setConfluenceModalOpen(false)}
+        diagramData={confluenceDiagramData}
       />
     </div>
   );

@@ -125,6 +125,7 @@ function AppContent() {
                 externalDiagram={aiDiagram}
                 validateNonce={validateNonce}
                 costEstimateNonce={costEstimateNonce}
+                onImport={(diagram) => setAiDiagram(diagram)}
               />
             </ProtectedRoute>
           }
@@ -137,6 +138,7 @@ function AppContent() {
                 externalDiagram={aiDiagram}
                 validateNonce={validateNonce}
                 costEstimateNonce={costEstimateNonce}
+                onImport={(diagram) => setAiDiagram(diagram)}
               />
             </ProtectedRoute>
           }

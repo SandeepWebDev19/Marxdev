@@ -5,31 +5,25 @@ import "./IntegrationsPage.css";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
 
-interface JiraStatus {
+interface ConfluenceStatus {
   connected: boolean;
   siteUrl?: string;
   connectedAt?: string;
   message?: string;
 }
 
-interface JiraProject {
+interface ConfluenceSpace {
   id: string;
   key: string;
   name: string;
-  avatarUrl?: string;
 }
 
-interface JiraIssue {
+interface ConfluencePage {
   id: string;
-  key: string;
-  summary: string;
+  title: string;
   status: string;
-  statusColor: string;
-  issueType: string;
-  issueTypeIcon: string;
-  priority: string;
-  assignee?: string;
-  url: string;
+  spaceId: string;
+  _links?: { webui?: string };
 }
 
 interface GitHubStatus {
@@ -57,7 +51,8 @@ export default function IntegrationsPage() {
   const { token } = useAuth();
 
   // State
-  const [jiraStatus, setJiraStatus] = useState<JiraStatus | null>(null);
+  const [confluenceStatus, setConfluenceStatus] =
+    useState<ConfluenceStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [connecting, setConnecting] = useState(false);
   const [message, setMessage] = useState<{
@@ -65,11 +60,11 @@ export default function IntegrationsPage() {
     text: string;
   } | null>(null);
 
-  // Jira Projects & Issues
-  const [projects, setProjects] = useState<JiraProject[]>([]);
-  const [selectedProject, setSelectedProject] = useState<string>("");
-  const [issues, setIssues] = useState<JiraIssue[]>([]);
-  const [loadingIssues, setLoadingIssues] = useState(false);
+  // Confluence Spaces & Pages
+  const [spaces, setSpaces] = useState<ConfluenceSpace[]>([]);
+  const [selectedSpace, setSelectedSpace] = useState<string>("");
+  const [pages, setPages] = useState<ConfluencePage[]>([]);
+  const [loadingPages, setLoadingPages] = useState(false);
 
   // GitHub State
   const [githubStatus, setGithubStatus] = useState<GitHubStatus | null>(null);
@@ -78,19 +73,22 @@ export default function IntegrationsPage() {
 
   // Check for callback messages
   useEffect(() => {
-    const jiraParam = searchParams.get("jira");
+    const confluenceParam = searchParams.get("confluence");
     const githubParam = searchParams.get("github");
     const errorParam = searchParams.get("error");
 
-    if (jiraParam === "connected") {
-      setMessage({ type: "success", text: "Jira connected successfully!" });
+    if (confluenceParam === "connected") {
+      setMessage({
+        type: "success",
+        text: "Confluence connected successfully!",
+      });
       navigate("/integrations", { replace: true });
     } else if (githubParam === "connected") {
       setMessage({ type: "success", text: "GitHub connected successfully!" });
       navigate("/integrations", { replace: true });
     } else if (errorParam) {
       const errorMessages: Record<string, string> = {
-        no_jira_sites: "No Jira sites found for your account.",
+        no_confluence_sites: "No Confluence sites found for your account.",
         callback_failed: "Failed to connect. Please try again.",
         missing_params: "Invalid callback. Please try again.",
         no_token: "Failed to get access token. Please try again.",
@@ -104,126 +102,143 @@ export default function IntegrationsPage() {
     }
   }, [searchParams, navigate]);
 
-  // Fetch Jira status
-  const fetchJiraStatus = useCallback(async () => {
+  // Fetch Confluence status
+  const fetchConfluenceStatus = useCallback(async () => {
     if (!token) return;
 
     try {
-      const res = await fetch(`${API_BASE}/api/integrations/jira/status`, {
-        headers: { "auth-token": token },
-      });
+      const res = await fetch(
+        `${API_BASE}/api/integrations/confluence/status`,
+        {
+          headers: { "auth-token": token },
+        },
+      );
       const data = await res.json();
-      setJiraStatus(data);
+      setConfluenceStatus(data);
 
       if (data.connected) {
-        fetchProjects();
+        fetchSpaces();
       }
     } catch (error) {
-      console.error("Failed to fetch Jira status:", error);
+      console.error("Failed to fetch Confluence status:", error);
     } finally {
       setLoading(false);
     }
   }, [token]);
 
   useEffect(() => {
-    fetchJiraStatus();
-  }, [fetchJiraStatus]);
+    fetchConfluenceStatus();
+  }, [fetchConfluenceStatus]);
 
-  // Fetch Jira projects
-  const fetchProjects = async () => {
+  // Fetch Confluence spaces
+  const fetchSpaces = async () => {
     if (!token) return;
 
     try {
-      const res = await fetch(`${API_BASE}/api/integrations/jira/projects`, {
-        headers: { "auth-token": token },
-      });
+      const res = await fetch(
+        `${API_BASE}/api/integrations/confluence/spaces`,
+        {
+          headers: { "auth-token": token },
+        },
+      );
       const data = await res.json();
-      setProjects(data.projects || []);
+      setSpaces(data.spaces || []);
     } catch (error) {
-      console.error("Failed to fetch projects:", error);
+      console.error("Failed to fetch spaces:", error);
     }
   };
 
-  // Fetch issues for selected project
-  const fetchIssues = async (projectKey: string) => {
-    if (!token || !projectKey) return;
+  // Fetch pages for selected space
+  const fetchPages = async (spaceId: string) => {
+    if (!token || !spaceId) return;
 
-    setLoadingIssues(true);
+    setLoadingPages(true);
     try {
       const res = await fetch(
-        `${API_BASE}/api/integrations/jira/search?projectKey=${projectKey}`,
+        `${API_BASE}/api/integrations/confluence/spaces/${spaceId}/pages`,
         { headers: { "auth-token": token } },
       );
       const data = await res.json();
-      setIssues(data.issues || []);
+      setPages(data.pages || []);
     } catch (error) {
-      console.error("Failed to fetch issues:", error);
+      console.error("Failed to fetch pages:", error);
     } finally {
-      setLoadingIssues(false);
+      setLoadingPages(false);
     }
   };
 
-  // Connect to Jira
-  const handleConnectJira = async () => {
+  // Connect to Confluence
+  const handleConnectConfluence = async () => {
     if (!token) return;
 
     setConnecting(true);
     try {
-      const res = await fetch(`${API_BASE}/api/integrations/jira/auth-url`, {
-        headers: { "auth-token": token },
-      });
+      const res = await fetch(
+        `${API_BASE}/api/integrations/confluence/auth-url`,
+        {
+          headers: { "auth-token": token },
+        },
+      );
       const data = await res.json();
 
       if (data.authUrl) {
-        // Redirect to Jira OAuth
         window.location.href = data.authUrl;
       } else {
         setMessage({
           type: "error",
-          text: data.error || "Failed to start Jira connection.",
+          text: data.error || "Failed to start Confluence connection.",
         });
         setConnecting(false);
       }
     } catch (error) {
       console.error("Connect error:", error);
-      setMessage({ type: "error", text: "Failed to connect to Jira." });
+      setMessage({
+        type: "error",
+        text: "Failed to connect to Confluence.",
+      });
       setConnecting(false);
     }
   };
 
-  // Disconnect Jira
-  const handleDisconnectJira = async () => {
+  // Disconnect Confluence
+  const handleDisconnectConfluence = async () => {
     if (!token) return;
 
     try {
-      const res = await fetch(`${API_BASE}/api/integrations/jira/disconnect`, {
-        method: "POST",
-        headers: { "auth-token": token },
-      });
+      const res = await fetch(
+        `${API_BASE}/api/integrations/confluence/disconnect`,
+        {
+          method: "POST",
+          headers: { "auth-token": token },
+        },
+      );
       const data = await res.json();
 
       if (data.success) {
-        setJiraStatus({ connected: false });
-        setProjects([]);
-        setIssues([]);
+        setConfluenceStatus({ connected: false });
+        setSpaces([]);
+        setPages([]);
         setMessage({
           type: "success",
-          text: "Jira disconnected successfully.",
+          text: "Confluence disconnected successfully.",
         });
       }
     } catch (error) {
       console.error("Disconnect error:", error);
-      setMessage({ type: "error", text: "Failed to disconnect Jira." });
+      setMessage({
+        type: "error",
+        text: "Failed to disconnect Confluence.",
+      });
     }
   };
 
-  // Handle project selection
-  const handleProjectChange = (projectKey: string) => {
-    setSelectedProject(projectKey);
-    if (projectKey) {
-      fetchIssues(projectKey);
+  // Handle space selection
+  const handleSpaceChange = (spaceId: string) => {
+    setSelectedSpace(spaceId);
+    if (spaceId) {
+      fetchPages(spaceId);
     } else {
-      setIssues([]);
+      setPages([]);
     }
   };
 
@@ -365,94 +380,81 @@ export default function IntegrationsPage() {
 
         {/* Integration Cards */}
         <div className="integrations-grid">
-          {/* Jira Card */}
+          {/* Confluence Card */}
           <div
-            className={`integration-card ${jiraStatus?.connected ? "connected" : ""}`}
+            className={`integration-card ${confluenceStatus?.connected ? "connected" : ""}`}
           >
             <div className="card-header">
-              <div className="integration-logo jira">
+              <div className="integration-logo confluence">
                 <svg viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M11.571 11.513H0a5.218 5.218 0 0 0 5.232 5.215h2.13v2.057A5.215 5.215 0 0 0 12.575 24V12.518a1.005 1.005 0 0 0-1.005-1.005zm5.723-5.756H5.736a5.215 5.215 0 0 0 5.215 5.214h2.129v2.058a5.218 5.218 0 0 0 5.215 5.214V6.758a1.001 1.001 0 0 0-1.001-1.001zM23.013 0H11.455a5.215 5.215 0 0 0 5.215 5.215h2.129v2.057A5.215 5.215 0 0 0 24 12.483V1.005A1.005 1.005 0 0 0 23.013 0z" />
+                  <path d="M11.996 23.951c-4.48-2.618-9.362-7.238-11.884-11.603a1.077 1.077 0 0 1 .521-1.488 1.082 1.082 0 0 1 .414-.083c3.085 0 8.01 4.542 10.95 7.155a1.037 1.037 0 0 0 1.34 0c2.94-2.613 7.846-7.155 10.95-7.155.141 0 .28.028.414.083a1.08 1.08 0 0 1 .697 1.134c-.116.326-.356.592-.66.745-.044.02-3.35 1.706-6.426 5.86-1.554 2.1-3.645 4.305-6.316 5.352zm0-23.902C16.476 2.667 21.36 7.287 23.88 11.652a1.076 1.076 0 0 1-.52 1.487 1.081 1.081 0 0 1-.415.083c-3.084 0-8.01-4.542-10.949-7.155a1.038 1.038 0 0 0-1.34 0C7.717 8.68 2.81 13.222-.29 13.222a1.088 1.088 0 0 1-.413-.083 1.08 1.08 0 0 1-.698-1.134 1.085 1.085 0 0 1 .661-.745c.045-.02 3.35-1.706 6.426-5.86C7.24 3.298 9.332 1.093 12.003.048h-.008z" />
                 </svg>
               </div>
               <div className="integration-info">
-                <h3>Jira</h3>
-                <p>Project & Issue Tracking</p>
+                <h3>Confluence</h3>
+                <p>Documentation & Wiki</p>
               </div>
               <div
-                className={`status-badge ${jiraStatus?.connected ? "connected" : "disconnected"}`}
+                className={`status-badge ${confluenceStatus?.connected ? "connected" : "disconnected"}`}
               >
-                {jiraStatus?.connected ? "Connected" : "Not Connected"}
+                {confluenceStatus?.connected ? "Connected" : "Not Connected"}
               </div>
             </div>
 
             <div className="card-body">
-              {jiraStatus?.connected ? (
+              {confluenceStatus?.connected ? (
                 <>
                   <div className="connection-info">
                     <span className="info-label">Connected to:</span>
                     <a
-                      href={jiraStatus.siteUrl}
+                      href={confluenceStatus.siteUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="info-value"
                     >
-                      {jiraStatus.siteUrl?.replace("https://", "")}
+                      {confluenceStatus.siteUrl?.replace("https://", "")}
                     </a>
                   </div>
 
-                  {/* Project Selector */}
+                  {/* Space Selector */}
                   <div className="project-selector">
-                    <label>Select Project:</label>
+                    <label>Select Space:</label>
                     <select
-                      value={selectedProject}
-                      onChange={(e) => handleProjectChange(e.target.value)}
+                      value={selectedSpace}
+                      onChange={(e) => handleSpaceChange(e.target.value)}
                     >
-                      <option value="">Choose a project...</option>
-                      {projects.map((project) => (
-                        <option key={project.id} value={project.key}>
-                          {project.key} - {project.name}
+                      <option value="">Choose a space...</option>
+                      {spaces.map((space) => (
+                        <option key={space.id} value={space.id}>
+                          {space.key} — {space.name}
                         </option>
                       ))}
                     </select>
                   </div>
 
-                  {/* Issues List */}
-                  {selectedProject && (
+                  {/* Pages List */}
+                  {selectedSpace && (
                     <div className="issues-section">
-                      <h4>Recent Issues</h4>
-                      {loadingIssues ? (
-                        <div className="issues-loading">Loading issues...</div>
-                      ) : issues.length > 0 ? (
+                      <h4>Recent Pages</h4>
+                      {loadingPages ? (
+                        <div className="issues-loading">Loading pages...</div>
+                      ) : pages.length > 0 ? (
                         <div className="issues-list">
-                          {issues.slice(0, 5).map((issue) => (
-                            <a
-                              key={issue.id}
-                              href={issue.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="issue-item"
-                            >
-                              <img
-                                src={issue.issueTypeIcon}
-                                alt={issue.issueType}
-                                className="issue-type-icon"
-                              />
-                              <span className="issue-key">{issue.key}</span>
+                          {pages.slice(0, 5).map((page) => (
+                            <div key={page.id} className="issue-item">
+                              <span className="issue-key">📄</span>
                               <span className="issue-summary">
-                                {issue.summary}
+                                {page.title}
                               </span>
-                              <span
-                                className={`issue-status ${issue.statusColor}`}
-                              >
-                                {issue.status}
+                              <span className="issue-status blue-gray">
+                                {page.status}
                               </span>
-                            </a>
+                            </div>
                           ))}
                         </div>
                       ) : (
                         <p className="no-issues">
-                          No issues found in this project.
+                          No pages found in this space.
                         </p>
                       )}
                     </div>
@@ -460,25 +462,25 @@ export default function IntegrationsPage() {
 
                   <button
                     className="disconnect-button"
-                    onClick={handleDisconnectJira}
+                    onClick={handleDisconnectConfluence}
                   >
-                    Disconnect Jira
+                    Disconnect Confluence
                   </button>
                 </>
               ) : (
                 <>
                   <p className="feature-description">
-                    Connect your Jira account to:
+                    Connect your Confluence account to:
                   </p>
                   <ul className="features-list">
-                    <li>✓ Create issues from diagram nodes</li>
-                    <li>✓ Link diagram elements to Jira tickets</li>
-                    <li>✓ View project status in ArchiFlow</li>
-                    <li>✓ Sync architecture decisions</li>
+                    <li>✓ Publish diagrams as Confluence pages</li>
+                    <li>✓ Attach exports to existing pages</li>
+                    <li>✓ Create architecture documentation</li>
+                    <li>✓ Browse spaces and pages</li>
                   </ul>
                   <button
                     className="connect-button"
-                    onClick={handleConnectJira}
+                    onClick={handleConnectConfluence}
                     disabled={connecting}
                   >
                     {connecting ? (
@@ -486,7 +488,7 @@ export default function IntegrationsPage() {
                         <span className="btn-spinner" /> Connecting...
                       </>
                     ) : (
-                      "Connect Jira"
+                      "Connect Confluence"
                     )}
                   </button>
                 </>
@@ -591,20 +593,6 @@ export default function IntegrationsPage() {
               )}
             </div>
           </div>
-        </div>
-
-        {/* Premium Note */}
-        <div className="premium-note">
-          <span className="premium-icon">⚡</span>
-          <p>
-            Integrations are available for <strong>Premium</strong> subscribers.
-            <button
-              onClick={() => navigate("/pricing")}
-              className="upgrade-link"
-            >
-              Upgrade now
-            </button>
-          </p>
         </div>
       </div>
     </div>

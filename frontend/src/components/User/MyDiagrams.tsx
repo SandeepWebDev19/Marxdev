@@ -81,7 +81,16 @@ export default function MyDiagrams({ onLoadDiagram }: MyDiagramsProps) {
       const data = await res.json();
 
       if (data.diagram?.diagramData) {
-        onLoadDiagram(data.diagram.diagramData);
+        // Construct standard AiDiagram form combining DB metadata with Canvas Nodes
+        const fullDiagram = {
+          _id: data.diagram._id,
+          name: data.diagram.name,
+          description: data.diagram.description,
+          type: data.diagram.type,
+          tags: data.diagram.tags,
+          ...data.diagram.diagramData,
+        };
+        onLoadDiagram(fullDiagram);
         navigate("/");
       }
     } catch (err) {
@@ -180,15 +189,79 @@ export default function MyDiagrams({ onLoadDiagram }: MyDiagramsProps) {
                         />
                       ) : (
                         <>
-                          <svg className="mdThumbIcon" viewBox="0 0 64 64" fill="none">
-                            <rect x="4" y="6" width="22" height="14" rx="3" stroke="#8b5cf6" strokeWidth="2" />
-                            <rect x="38" y="6" width="22" height="14" rx="3" stroke="#a78bfa" strokeWidth="2" />
-                            <rect x="4" y="44" width="22" height="14" rx="3" stroke="#a78bfa" strokeWidth="2" />
-                            <rect x="38" y="44" width="22" height="14" rx="3" stroke="#8b5cf6" strokeWidth="2" />
-                            <line x1="26" y1="13" x2="38" y2="13" stroke="#c4b5fd" strokeWidth="1.5" />
-                            <line x1="15" y1="20" x2="15" y2="44" stroke="#c4b5fd" strokeWidth="1.5" />
-                            <line x1="49" y1="20" x2="49" y2="44" stroke="#c4b5fd" strokeWidth="1.5" />
-                            <line x1="26" y1="51" x2="38" y2="51" stroke="#c4b5fd" strokeWidth="1.5" />
+                          <svg
+                            className="mdThumbIcon"
+                            viewBox="0 0 64 64"
+                            fill="none"
+                          >
+                            <rect
+                              x="4"
+                              y="6"
+                              width="22"
+                              height="14"
+                              rx="3"
+                              stroke="#8b5cf6"
+                              strokeWidth="2"
+                            />
+                            <rect
+                              x="38"
+                              y="6"
+                              width="22"
+                              height="14"
+                              rx="3"
+                              stroke="#a78bfa"
+                              strokeWidth="2"
+                            />
+                            <rect
+                              x="4"
+                              y="44"
+                              width="22"
+                              height="14"
+                              rx="3"
+                              stroke="#a78bfa"
+                              strokeWidth="2"
+                            />
+                            <rect
+                              x="38"
+                              y="44"
+                              width="22"
+                              height="14"
+                              rx="3"
+                              stroke="#8b5cf6"
+                              strokeWidth="2"
+                            />
+                            <line
+                              x1="26"
+                              y1="13"
+                              x2="38"
+                              y2="13"
+                              stroke="#c4b5fd"
+                              strokeWidth="1.5"
+                            />
+                            <line
+                              x1="15"
+                              y1="20"
+                              x2="15"
+                              y2="44"
+                              stroke="#c4b5fd"
+                              strokeWidth="1.5"
+                            />
+                            <line
+                              x1="49"
+                              y1="20"
+                              x2="49"
+                              y2="44"
+                              stroke="#c4b5fd"
+                              strokeWidth="1.5"
+                            />
+                            <line
+                              x1="26"
+                              y1="51"
+                              x2="38"
+                              y2="51"
+                              stroke="#c4b5fd"
+                              strokeWidth="1.5"
+                            />
                           </svg>
                           <div className="mdThumbStats">
                             {nodeCount} nodes &middot; {edgeCount} edges
