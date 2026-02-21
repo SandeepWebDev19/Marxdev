@@ -1,5 +1,10 @@
 import { useState, useEffect } from "react";
+import { useAuth } from "../../context/AuthContext";
+
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
+
+
+
 export default function Settings() {
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
@@ -8,7 +13,7 @@ export default function Settings() {
   const [oldPassword, setOldPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-
+const { token, refreshUser } = useAuth();
   //  Get user info on page load
   useEffect(() => {
     const fetchUser = async () => {
@@ -17,7 +22,7 @@ export default function Settings() {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "auth-token": localStorage.getItem("auth-token") || "",
+            "auth-token": token || "",
           },
         });
 
@@ -46,7 +51,7 @@ export default function Settings() {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
-          "auth-token": localStorage.getItem("auth-token") || "",
+          "auth-token": token || "",
         },
         body: JSON.stringify({ name:username, location }),
       });
@@ -57,7 +62,7 @@ export default function Settings() {
         alert(data.error || "Profile update failed");
         return;
       }
-
+     await refreshUser();
       alert(data.message || "Profile updated successfully");
     } catch {
       alert("Server error");
@@ -83,7 +88,7 @@ export default function Settings() {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
-          "auth-token": localStorage.getItem("auth-token") || "",
+          "auth-token": token || "",
         },
         body: JSON.stringify({ oldPassword, newPassword }),
       });
@@ -114,10 +119,10 @@ export default function Settings() {
     if (!window.confirm("Are you sure? This cannot be undone.")) return;
 
     try {
-      const response = await fetch(`${API_BASE}/api/auth/delete-user`, {
+      const response = await fetch(`${API_BASE}/api/auth/deleteuser`, {
         method: "DELETE",
         headers: {
-          "auth-token": localStorage.getItem("auth-token") || "",
+          "auth-token": token || "",
         },
       });
 
