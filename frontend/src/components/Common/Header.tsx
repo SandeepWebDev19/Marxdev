@@ -141,6 +141,15 @@ const Header: React.FC<HeaderProps> = ({
               >
                 My Diagrams
               </button>
+              <button
+                className="profile-dropdown-item"
+                onClick={() => {
+                  setDropdownOpen(false);
+                  navigate("/settings");
+                }}
+              >
+                Settings
+              </button>
               <button className="profile-dropdown-item" onClick={handleLogout}>
                 Log out
               </button>

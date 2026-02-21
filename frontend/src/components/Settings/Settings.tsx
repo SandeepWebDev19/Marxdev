@@ -1,0 +1,201 @@
+import { useState, useEffect } from "react";
+
+export default function Settings() {
+  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
+  const [location, setLocation] = useState("");
+
+  const [oldPassword, setOldPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+
+  //  Get user info on page load
+  useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        const response = await fetch("/api/auth/getuser", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "auth-token": localStorage.getItem("token") || "",
+          },
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+          setEmail(data.email);
+          setUsername(data.username || "");
+          setLocation(data.location || "");
+        }
+      } catch {
+        alert("Failed to load user data");
+      }
+    };
+
+    fetchUser();
+  }, []);
+
+  // 
+  // Update Profile
+  // 
+  const handleProfileUpdate = async () => {
+    try {
+      const response = await fetch("/api/auth/updateuser", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "auth-token": localStorage.getItem("token") || "",
+        },
+        body: JSON.stringify({ username, location }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        alert(data.error || "Profile update failed");
+        return;
+      }
+
+      alert(data.message || "Profile updated successfully");
+    } catch {
+      alert("Server error");
+    }
+  };
+
+  // 
+  // Change Password
+  // 
+  const handlePasswordChange = async () => {
+    if (newPassword.length < 5) {
+      alert("New password must be at least 5 characters long");
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      alert("Passwords do not match");
+      return;
+    }
+
+    try {
+      const response = await fetch("/api/auth/change-password", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "auth-token": localStorage.getItem("token") || "",
+        },
+        body: JSON.stringify({ oldPassword, newPassword }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        alert(data.error || "Password change failed");
+        return;
+      }
+
+      alert(data.message || "Password updated successfully");
+
+      // Clear fields after success
+      setOldPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+
+    } catch {
+      alert("Server error");
+    }
+  };
+
+  // 
+  // Delete Account
+  // 
+  const handleDelete = async () => {
+    if (!window.confirm("Are you sure? This cannot be undone.")) return;
+
+    try {
+      const response = await fetch("/api/auth/delete-user", {
+        method: "DELETE",
+        headers: {
+          "auth-token": localStorage.getItem("token") || "",
+        },
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        alert(data.error || "Delete failed");
+        return;
+      }
+
+      alert(data.message || "Account deleted");
+
+      // Optional: logout user here
+      localStorage.removeItem("token");
+      window.location.href = "/login";
+
+    } catch {
+      alert("Server error");
+    }
+  };
+
+  return (
+    <div>
+      <h2>Settings</h2>
+
+      {/* Email (readonly) */}
+      <input value={email} disabled />
+
+      {/* Username */}
+      <input
+        value={username}
+        onChange={(e) => setUsername(e.target.value)}
+        placeholder="Username"
+      />
+
+      {/* Location */}
+      <input
+        value={location}
+        onChange={(e) => setLocation(e.target.value)}
+        placeholder="Location"
+      />
+
+      <button onClick={handleProfileUpdate}>
+        Update Profile
+      </button>
+
+      <hr />
+
+      {/* Password Change */}
+      <input
+        type="password"
+        value={oldPassword}
+        onChange={(e) => setOldPassword(e.target.value)}
+        placeholder="Old Password"
+      />
+
+      <input
+        type="password"
+        value={newPassword}
+        onChange={(e) => setNewPassword(e.target.value)}
+        placeholder="New Password"
+      />
+
+      <input
+        type="password"
+        value={confirmPassword}
+        onChange={(e) => setConfirmPassword(e.target.value)}
+        placeholder="Confirm New Password"
+      />
+
+      <button onClick={handlePasswordChange}>
+        Change Password
+      </button>
+
+      <hr />
+
+      <button style={{ color: "red" }} onClick={handleDelete}>
+        Delete Account
+      </button>
+    </div>
+  );
+}
