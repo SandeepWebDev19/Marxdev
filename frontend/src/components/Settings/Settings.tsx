@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "../../context/AuthContext";
+import "./Settings.css";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
@@ -143,65 +144,146 @@ const { token, refreshUser } = useAuth();
       alert("Server error");
     }
   };
-
   return (
-    <div>
-      <h2>Settings</h2>
+  <div className="settings-container">
+    <div className="settings-card">
+      <h2 className="settings-title">Account Settings</h2>
 
-      {/* Email (readonly) */}
-      <input value={email} disabled />
+      {/* Profile Section */}
+      <div className="settings-section">
+        <h3>Profile</h3>
 
-      {/* Username */}
-      <input
-        value={username}
-        onChange={(e) => setUsername(e.target.value)}
-        placeholder="Username"
-      />
+        <label>Email</label>
+        <input value={email} disabled className="input disabled" />
 
-      {/* Location */}
-      <input
-        value={location}
-        onChange={(e) => setLocation(e.target.value)}
-        placeholder="Location"
-      />
+        <label>Username</label>
+        <input
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+          placeholder="Username"
+          className="input"
+        />
 
-      <button onClick={handleProfileUpdate}>
-        Update Profile
-      </button>
+        <label>Location</label>
+        <input
+          value={location}
+          onChange={(e) => setLocation(e.target.value)}
+          placeholder="Location"
+          className="input"
+        />
 
-      <hr />
+        <button onClick={handleProfileUpdate} className="primary-btn">
+          Update Profile
+        </button>
+      </div>
 
-      {/* Password Change */}
-      <input
-        type="password"
-        value={oldPassword}
-        onChange={(e) => setOldPassword(e.target.value)}
-        placeholder="Old Password"
-      />
+      <hr className="divider" />
 
-      <input
-        type="password"
-        value={newPassword}
-        onChange={(e) => setNewPassword(e.target.value)}
-        placeholder="New Password"
-      />
+      {/* Password Section */}
+      <div className="settings-section">
+        <h3>Change Password</h3>
 
-      <input
-        type="password"
-        value={confirmPassword}
-        onChange={(e) => setConfirmPassword(e.target.value)}
-        placeholder="Confirm New Password"
-      />
+        <input
+          type="password"
+          value={oldPassword}
+          onChange={(e) => setOldPassword(e.target.value)}
+          placeholder="Old Password"
+          className="input"
+        />
 
-      <button onClick={handlePasswordChange}>
-        Change Password
-      </button>
+        <input
+          type="password"
+          value={newPassword}
+          onChange={(e) => setNewPassword(e.target.value)}
+          placeholder="New Password"
+          className="input"
+        />
 
-      <hr />
+        <input
+          type="password"
+          value={confirmPassword}
+          onChange={(e) => setConfirmPassword(e.target.value)}
+          placeholder="Confirm New Password"
+          className="input"
+        />
 
-      <button style={{ color: "red" }} onClick={handleDelete}>
-        Delete Account
-      </button>
+        <button onClick={handlePasswordChange} className="primary-btn">
+          Change Password
+        </button>
+      </div>
+
+      <hr className="divider" />
+
+      {/* Delete Account of the user(here we can simply delete account by a single click) */}
+      <div className="settings-section danger">
+        <h3>Delete Account</h3>
+
+        <button onClick={handleDelete} className="danger-btn">
+          Delete Account
+        </button>
+      </div>
     </div>
-  );
+  </div>
+);
+
 }
+// return (
+//   <div>
+//     <h2>Settings</h2>
+
+//     {/* Email (readonly) */}
+//     <input value={email} disabled />
+
+//     {/* Username */}
+//     <input
+//       value={username}
+//       onChange={(e) => setUsername(e.target.value)}
+//       placeholder="Username"
+//     />
+
+//     {/* Location */}
+//     <input
+//       value={location}
+//       onChange={(e) => setLocation(e.target.value)}
+//       placeholder="Location"
+//     />
+
+//     <button onClick={handleProfileUpdate}>
+//       Update Profile
+//     </button>
+
+//     <hr />
+
+//     {/* Password Change */}
+//     <input
+//       type="password"
+//       value={oldPassword}
+//       onChange={(e) => setOldPassword(e.target.value)}
+//       placeholder="Old Password"
+//     />
+
+//     <input
+//       type="password"
+//       value={newPassword}
+//       onChange={(e) => setNewPassword(e.target.value)}
+//       placeholder="New Password"
+//     />
+
+//     <input
+//       type="password"
+//       value={confirmPassword}
+//       onChange={(e) => setConfirmPassword(e.target.value)}
+//       placeholder="Confirm New Password"
+//     />
+
+//     <button onClick={handlePasswordChange}>
+//       Change Password
+//     </button>
+
+//     <hr />
+
+//     <button style={{ color: "red" }} onClick={handleDelete}>
+//       Delete Account
+//     </button>
+//   </div>
+// );
