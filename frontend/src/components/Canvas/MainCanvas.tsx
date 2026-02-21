@@ -90,7 +90,7 @@ const initialNodes: Node[] = [];
 const initialEdges: Edge[] = [];
 
 // Register custom components
-const nodeTypes = { wam: WamNode };
+// const nodeTypes = { wam: WamNode };
 
 /** Default machine-readable descriptive language for nodes */
 function defaultPropsFor(wamType: WamElementType): Record<string, any> {
