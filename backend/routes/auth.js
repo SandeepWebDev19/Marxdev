@@ -251,4 +251,38 @@ router.put("/reset-password", async (req, res) => {
   }
 });
 
+/////////////////////////////////
+
+router.put("/change-password",fetchuser ,async (req, res) => {
+  const { oldPassword, newPassword } = req.body;
+  let success = false;
+
+  try {
+     userId = req.user.id;
+    // console.log('userId')
+    // console.log(userId)
+    const user = await User.findById(userId).select("-password");
+    res.send(user);
+    const isMatch = await bcrypt.compare(oldPassword, user.password);
+    if(!isMatch){
+       return res.status(400).json({
+        success,
+        error: "Invalid or expired OTP",
+      });
+    }
+
+    // Hash password like we did previously
+    const salt = await bcrypt.genSalt(10);
+    user.password = await bcrypt.hash(newPassword, salt);
+
+    await user.save();
+
+    success = true;
+    res.json({ success, message: "Password updated successfully" });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ success, error: "Server error" });
+  }
+});
+
 module.exports = router;
