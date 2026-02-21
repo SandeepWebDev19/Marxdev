@@ -10,7 +10,9 @@ const faqData: FAQItem[] = [
   {
     question: "How do I create a diagram?",
     answer:
-      "Drag components from the left palette into the canvas and connect them using the link tools.",
+      "You can create a diagram in two ways: \n\n" +
+    "1. Manually: Drag components from the left palette into the canvas and connect them using the link tools.\n\n" +
+    "2. Using AI: Simply describe your desired diagram or workflow in the chat. You can type your prompt or use the microphone to speak your idea, and the AI assistant will automatically generate the diagram for you.",
   },
   {
     question: "How does validation work?",

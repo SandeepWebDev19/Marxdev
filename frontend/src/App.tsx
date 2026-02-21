@@ -22,6 +22,7 @@ import IntegrationsPage from "./components/Integrations/IntegrationsPage";
 import PricingPage from "./components/Subscription/PricingPage";
 import UpgradeModal from "./components/Subscription/UpgradeModal";
 import Settings from "./components/Settings/Settings";
+import FAQ from "./components/FAQ/FAQ";
 
 function AppContent() {
   const [chatOpen, setChatOpen] = useState(false);
@@ -128,6 +129,14 @@ function AppContent() {
                 costEstimateNonce={costEstimateNonce}
                 onImport={(diagram) => setAiDiagram(diagram)}
               />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/faq"
+          element={
+            <ProtectedRoute>
+              <FAQ />
             </ProtectedRoute>
           }
         />

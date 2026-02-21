@@ -77,7 +77,12 @@ const Header: React.FC<HeaderProps> = ({
           </button>
         )}
 
-        <button className="header-btn">FAQ</button>
+        <button
+          className="header-btn"
+          onClick={() => navigate("/faq")}
+        >
+          FAQ
+        </button>
 
         <button className="header-btn primary" onClick={onChatClick}>
           Chat with us
