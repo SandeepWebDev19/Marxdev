@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-
+const API_BASE = import.meta.env.VITE_API_BASE_URL;
 export default function Settings() {
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
@@ -13,19 +13,20 @@ export default function Settings() {
   useEffect(() => {
     const fetchUser = async () => {
       try {
-        const response = await fetch("/api/auth/getuser", {
+        const response = await fetch(`${API_BASE}/api/auth/getuser`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "auth-token": localStorage.getItem("token") || "",
+            "auth-token": localStorage.getItem("auth-token") || "",
           },
         });
 
         const data = await response.json();
+        console.log(data.name)
 
         if (response.ok) {
           setEmail(data.email);
-          setUsername(data.username || "");
+          setUsername(data.name || "");
           setLocation(data.location || "");
         }
       } catch {
@@ -41,13 +42,13 @@ export default function Settings() {
   // 
   const handleProfileUpdate = async () => {
     try {
-      const response = await fetch("/api/auth/updateuser", {
+      const response = await fetch(`${API_BASE}/api/auth/updateuser`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
-          "auth-token": localStorage.getItem("token") || "",
+          "auth-token": localStorage.getItem("auth-token") || "",
         },
-        body: JSON.stringify({ username, location }),
+        body: JSON.stringify({ name:username, location }),
       });
 
       const data = await response.json();
@@ -78,11 +79,11 @@ export default function Settings() {
     }
 
     try {
-      const response = await fetch("/api/auth/change-password", {
+      const response = await fetch(`${API_BASE}/api/auth/change-password`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
-          "auth-token": localStorage.getItem("token") || "",
+          "auth-token": localStorage.getItem("auth-token") || "",
         },
         body: JSON.stringify({ oldPassword, newPassword }),
       });
@@ -113,10 +114,10 @@ export default function Settings() {
     if (!window.confirm("Are you sure? This cannot be undone.")) return;
 
     try {
-      const response = await fetch("/api/auth/delete-user", {
+      const response = await fetch(`${API_BASE}/api/auth/delete-user`, {
         method: "DELETE",
         headers: {
-          "auth-token": localStorage.getItem("token") || "",
+          "auth-token": localStorage.getItem("auth-token") || "",
         },
       });
 
@@ -130,7 +131,7 @@ export default function Settings() {
       alert(data.message || "Account deleted");
 
       // Optional: logout user here
-      localStorage.removeItem("token");
+      localStorage.removeItem("auth-token");
       window.location.href = "/login";
 
     } catch {

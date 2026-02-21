@@ -147,7 +147,11 @@ router.put("/updateuser", fetchuser, async (req, res) => {
       { $set: newUserData },
       { new: true }
     );
-    res.json({ success: true, user });
+    res.json({
+  success: true,
+  message: "User updated successfully",
+  user,
+});
   } catch (error) {
     console.error(error.message);
     res.status(500).send("Internal Server Error");
