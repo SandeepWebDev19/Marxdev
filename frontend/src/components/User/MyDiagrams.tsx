@@ -209,7 +209,7 @@ export default function MyDiagrams({ onLoadDiagram }: MyDiagramsProps) {
                 return (
                   <div key={d._id} className="mdCard">
                     <div
-                      className={`mdCardThumbnail${isLoadingThis ? " mdCardLoading" : ""}`}
+                      className={`mdCardThumbnail${isLoadingThis ? " mdCardLoading" : ""}${d.thumbnail ? " mdCardHasImage" : ""}`}
                       onClick={() => handleLoad(d._id)}
                       title="Open diagram"
                     >
@@ -342,7 +342,6 @@ export default function MyDiagrams({ onLoadDiagram }: MyDiagramsProps) {
             </div>
           )}
         </div>
-
       </div>
       {/* Delete Confirmation Modal */}
       {confirmDelete && (
