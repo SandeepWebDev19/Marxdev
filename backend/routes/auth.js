@@ -6,7 +6,7 @@ const User = require("../models/User");
 var jwt = require("jsonwebtoken");
 const { body, validationResult } = require("express-validator");
 require("dotenv").config();
-
+const Diagram = require("../models/Diagram");
 const JWT_SECRET = process.env.JWT_SECRET;
 
 var fetchuser = require("../middleware/fetchuser");
@@ -160,6 +160,8 @@ router.put("/updateuser", fetchuser, async (req, res) => {
 //DELETE User
 router.delete("/deleteuser", fetchuser, async (req, res) => {
   try {
+    const userId = req.user.id;
+     await Diagram.deleteMany({ user: userId });
     await User.findByIdAndDelete(req.user.id);
     res.json({ success: true, message: "User deleted successfully" });
   } catch (error) {
