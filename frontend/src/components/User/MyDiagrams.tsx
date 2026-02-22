@@ -134,9 +134,6 @@ export default function MyDiagrams({ onLoadDiagram }: MyDiagramsProps) {
             <h1 className="mdPageTitle">My Diagrams</h1>
             <p className="mdPageSubtitle">Your latest saved diagrams</p>
           </div>
-          <button className="mdBackBtn" onClick={() => navigate("/maincanvas")}>
-            Back to Canvas
-          </button>
         </div>
 
         {/* Content */}

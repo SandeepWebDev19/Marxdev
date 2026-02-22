@@ -44,24 +44,6 @@
   margin: 0;
 }
 
-.mdBackBtn {
-  padding: 10px 20px;
-  font-size: 14px;
-  font-weight: 600;
-  border-radius: 10px;
-  border: 1.5px solid rgba(139, 156, 255, 0.2);
-  background: #ffffff;
-  color: #4b5563;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.mdBackBtn:hover {
-  background: #f9fafb;
-  border-color: rgba(139, 156, 255, 0.4);
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(108, 77, 255, 0.15);
-}
 
 /* ── Content ──────────────────────── */
 .mdPageContent {
