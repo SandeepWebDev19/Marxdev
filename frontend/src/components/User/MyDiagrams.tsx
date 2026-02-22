@@ -157,18 +157,54 @@ export default function MyDiagrams({ onLoadDiagram }: MyDiagramsProps) {
             </div>
           )}
 
-          {!loading && !error && diagrams.length === 0 && (
-            <div className="mdEmpty">
-              <div className="mdEmptyIcon">&mdash;</div>
-              <p className="mdEmptyTitle">No diagrams yet</p>
-              <p className="mdEmptyText">
-                Create a diagram on the canvas and save it to see it here.
-              </p>
-            </div>
-          )}
-
-          {!loading && !error && diagrams.length > 0 && (
+          {!loading && !error && (
             <div className="mdGrid">
+              {/* Create New card */}
+              <div
+                className="mdCard mdCreateNewCard"
+                onClick={() => {
+                  onLoadDiagram({ nodes: [], edges: [] });
+                  navigate("/");
+                }}
+                title="Create a new diagram"
+              >
+                <div className="mdCreateNewContent">
+                  <svg
+                    className="mdCreateNewIcon"
+                    viewBox="0 0 48 48"
+                    fill="none"
+                  >
+                    <circle
+                      cx="24"
+                      cy="24"
+                      r="20"
+                      stroke="#8b5cf6"
+                      strokeWidth="2"
+                      strokeDasharray="4 3"
+                    />
+                    <line
+                      x1="24"
+                      y1="14"
+                      x2="24"
+                      y2="34"
+                      stroke="#8b5cf6"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                    />
+                    <line
+                      x1="14"
+                      y1="24"
+                      x2="34"
+                      y2="24"
+                      stroke="#8b5cf6"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                  <span className="mdCreateNewLabel">Create New</span>
+                </div>
+              </div>
+
               {diagrams.map((d) => {
                 const nodeCount = d.diagramData?.nodes?.length ?? 0;
                 const edgeCount = d.diagramData?.edges?.length ?? 0;
@@ -309,6 +345,7 @@ export default function MyDiagrams({ onLoadDiagram }: MyDiagramsProps) {
             </div>
           )}
         </div>
+
       </div>
       {/* Delete Confirmation Modal */}
       {confirmDelete && (
