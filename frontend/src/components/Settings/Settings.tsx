@@ -2,231 +2,249 @@ import { useState, useEffect } from "react";
 import { useAuth } from "../../context/AuthContext";
 import "./Settings.css";
 import toast from "react-hot-toast";
+import ConfirmModal from "../ConfirmModal/ConfirmModal";
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
 
 
 export default function Settings() {
-  const [email, setEmail] = useState("");
-  const [username, setUsername] = useState("");
-  const [location, setLocation] = useState("");
+    const [email, setEmail] = useState("");
+    const [username, setUsername] = useState("");
+    const [location, setLocation] = useState("");
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [oldPassword, setOldPassword] = useState("");
+    const [newPassword, setNewPassword] = useState("");
+    const [confirmPassword, setConfirmPassword] = useState("");
+    const { token, refreshUser } = useAuth();
+    //  Get user info on page load
+    useEffect(() => {
+        const fetchUser = async () => {
+            try {
+                const response = await fetch(`${API_BASE}/api/auth/getuser`, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "auth-token": token || "",
+                    },
+                });
 
-  const [oldPassword, setOldPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-const { token, refreshUser } = useAuth();
-  //  Get user info on page load
-  useEffect(() => {
-    const fetchUser = async () => {
-      try {
-        const response = await fetch(`${API_BASE}/api/auth/getuser`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "auth-token": token || "",
-          },
-        });
+                const data = await response.json();
+                // console.log(data.name)
 
-        const data = await response.json();
-        // console.log(data.name)
+                if (response.ok) {
+                    setEmail(data.email);
+                    setUsername(data.name || "");
+                    setLocation(data.location || "");
+                }
+            } catch {
+                toast.error("Failed to load user data");
+            }
+        };
 
-        if (response.ok) {
-          setEmail(data.email);
-          setUsername(data.name || "");
-          setLocation(data.location || "");
+        fetchUser();
+    }, []);
+
+    // 
+    // Update Profile
+    // 
+    const handleProfileUpdate = async () => {
+
+        try {
+            const response = await fetch(`${API_BASE}/api/auth/updateuser`, {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                    "auth-token": token || "",
+                },
+                body: JSON.stringify({ name: username, location }),
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                toast.error(data.error || "Profile update failed");
+                return;
+            }
+            await refreshUser();
+            toast.success(data.message || "Profile updated successfully");
+            //   alert(data.message || "Profile updated successfully");
+        } catch {
+            toast.error("Server error");
         }
-      } catch {
-        toast.error("Failed to load user data");
-      }
     };
 
-    fetchUser();
-  }, []);
+    // 
+    // Change Password
+    // 
+    const handlePasswordChange = async () => {
+        if (newPassword.length < 5) {
+            toast.error("New password must be at least 5 characters long");
+            return;
+        }
 
-  // 
-  // Update Profile
-  // 
-  const handleProfileUpdate = async () => {
-      
-    try {
-      const response = await fetch(`${API_BASE}/api/auth/updateuser`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          "auth-token": token || "",
-        },
-        body: JSON.stringify({ name:username, location }),
-      });
+        if (newPassword !== confirmPassword) {
+            toast.error("Passwords do not match");
+            return;
+        }
 
-      const data = await response.json();
-     
-      if (!response.ok) {
-        toast.error(data.error || "Profile update failed");
-        return;
-      }
-     await refreshUser();
-      toast.success(data.message|| "Profile updated successfully");
-    //   alert(data.message || "Profile updated successfully");
-    } catch {
-       toast.error("Server error");
-    }
-  };
+        try {
+            const response = await fetch(`${API_BASE}/api/auth/change-password`, {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                    "auth-token": token || "",
+                },
+                body: JSON.stringify({ oldPassword, newPassword }),
+            });
 
-  // 
-  // Change Password
-  // 
-  const handlePasswordChange = async () => {
-    if (newPassword.length < 5) {
-      toast.error("New password must be at least 5 characters long");
-      return;
-    }
+            const data = await response.json();
 
-    if (newPassword !== confirmPassword) {
-      toast.error("Passwords do not match");
-      return;
-    }
+            if (!response.ok) {
+                toast.error(data.error || "Password change failed");
+                return;
+            }
 
-    try {
-      const response = await fetch(`${API_BASE}/api/auth/change-password`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          "auth-token": token || "",
-        },
-        body: JSON.stringify({ oldPassword, newPassword }),
-      });
+            toast.success(data.message || "Password updated successfully");
 
-      const data = await response.json();
+            // Clear fields after success
+            setOldPassword("");
+            setNewPassword("");
+            setConfirmPassword("");
 
-      if (!response.ok) {
-        toast.error(data.error || "Password change failed");
-        return;
-      }
+        } catch {
+            toast.error("Server error");
+        }
+    };
 
-      toast.success(data.message || "Password updated successfully");
+    // 
+    // Delete Account
+    // 
+    const handleDeleteClick = () => {
+        setShowDeleteModal(true);
+    };
+    const handleDeleteConfirm = async () => {
+        setShowDeleteModal(false);
 
-      // Clear fields after success
-      setOldPassword("");
-      setNewPassword("");
-      setConfirmPassword("");
+        const toastId = toast.loading("Deleting account...");
+        try {
+            const response = await fetch(`${API_BASE}/api/auth/deleteuser`, {
+                method: "DELETE",
+                headers: {
+                    "auth-token": token || "",
+                },
+            });
 
-    } catch {
-      toast.error("Server error");
-    }
-  };
+            const data = await response.json();
 
-  // 
-  // Delete Account
-  // 
-  const handleDelete = async () => {
-    if (!window.confirm("Are you sure? This cannot be undone.")) return;
+            if (!response.ok) {
+                toast.error(data.error || "Delete failed");
+                return;
+            }
 
-    try {
-      const response = await fetch(`${API_BASE}/api/auth/deleteuser`, {
-        method: "DELETE",
-        headers: {
-          "auth-token": token || "",
-        },
-      });
+            toast.success(data.message || "Account deleted", { id: toastId });
 
-      const data = await response.json();
+            // Optional: logout user here
+            localStorage.removeItem("auth-token");
+            window.location.href = "/login";
 
-      if (!response.ok) {
-        toast.error(data.error || "Delete failed");
-        return;
-      }
+        } catch {
+            toast.error("Server error");
+        }
+    };
+    return (
+        <div className="settings-container">
+            <div className="settings-card">
+                <h2 className="settings-title">Account Settings</h2>
 
-      toast.success(data.message || "Account deleted");
+                {/* Profile Section */}
+                <div className="settings-section">
+                    <h3>Profile</h3>
 
-      // Optional: logout user here
-      localStorage.removeItem("auth-token");
-      window.location.href = "/login";
+                    <label>Email</label>
+                    <input value={email} disabled className="input disabled" />
 
-    } catch {
-      toast.error("Server error");
-    }
-  };
-  return (
-  <div className="settings-container">
-    <div className="settings-card">
-      <h2 className="settings-title">Account Settings</h2>
+                    <label>Username</label>
+                    <input
+                        value={username}
+                        onChange={(e) => setUsername(e.target.value)}
+                        placeholder="Username"
+                        className="input"
+                    />
 
-      {/* Profile Section */}
-      <div className="settings-section">
-        <h3>Profile</h3>
+                    <label>Location</label>
+                    <input
+                        value={location}
+                        onChange={(e) => setLocation(e.target.value)}
+                        placeholder="Location"
+                        className="input"
+                    />
 
-        <label>Email</label>
-        <input value={email} disabled className="input disabled" />
+                    <button onClick={handleProfileUpdate} className="primary-btn">
+                        Update Profile
+                    </button>
+                </div>
 
-        <label>Username</label>
-        <input
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-          placeholder="Username"
-          className="input"
-        />
+                <hr className="divider" />
 
-        <label>Location</label>
-        <input
-          value={location}
-          onChange={(e) => setLocation(e.target.value)}
-          placeholder="Location"
-          className="input"
-        />
+                {/* Password Section */}
+                <div className="settings-section">
+                    <h3>Change Password</h3>
 
-        <button onClick={handleProfileUpdate} className="primary-btn">
-          Update Profile
-        </button>
-      </div>
+                    <input
+                        type="password"
+                        value={oldPassword}
+                        onChange={(e) => setOldPassword(e.target.value)}
+                        placeholder="Old Password"
+                        className="input"
+                    />
 
-      <hr className="divider" />
+                    <input
+                        type="password"
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        placeholder="New Password"
+                        className="input"
+                    />
 
-      {/* Password Section */}
-      <div className="settings-section">
-        <h3>Change Password</h3>
+                    <input
+                        type="password"
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        placeholder="Confirm New Password"
+                        className="input"
+                    />
 
-        <input
-          type="password"
-          value={oldPassword}
-          onChange={(e) => setOldPassword(e.target.value)}
-          placeholder="Old Password"
-          className="input"
-        />
+                    <button onClick={handlePasswordChange} className="primary-btn">
+                        Change Password
+                    </button>
+                </div>
 
-        <input
-          type="password"
-          value={newPassword}
-          onChange={(e) => setNewPassword(e.target.value)}
-          placeholder="New Password"
-          className="input"
-        />
+                <hr className="divider" />
 
-        <input
-          type="password"
-          value={confirmPassword}
-          onChange={(e) => setConfirmPassword(e.target.value)}
-          placeholder="Confirm New Password"
-          className="input"
-        />
+                {/* Delete Account of the user(here we can simply delete account by a single click) */}
+                <div className="settings-section danger">
+                    <h3>Delete Account</h3>
 
-        <button onClick={handlePasswordChange} className="primary-btn">
-          Change Password
-        </button>
-      </div>
-
-      <hr className="divider" />
-
-      {/* Delete Account of the user(here we can simply delete account by a single click) */}
-      <div className="settings-section danger">
-        <h3>Delete Account</h3>
-
-        <button onClick={handleDelete} className="danger-btn">
+                    {/* <button onClick={handleDelete} className="danger-btn">
           Delete Account
-        </button>
-      </div>
-    </div>
-  </div>
-);
+        </button> */}
+                    <button className="danger-btn"
+                        // style={{ color: "red" }}
+                        onClick={handleDeleteClick}
+                    >
+                        Delete Account
+                    </button>
+                    <ConfirmModal
+                        isOpen={showDeleteModal}
+                        onClose={() => setShowDeleteModal(false)}
+                        onConfirm={handleDeleteConfirm}
+                        title="Delete Account"
+                        message="Are you sure? This action cannot be undone."
+                    />
+                </div>
+            </div>
+        </div>
+    );
 
 }
 // return (
