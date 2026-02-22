@@ -44,24 +44,6 @@
   margin: 0;
 }
 
-.mdBackBtn {
-  padding: 10px 20px;
-  font-size: 14px;
-  font-weight: 600;
-  border-radius: 10px;
-  border: 1.5px solid rgba(139, 156, 255, 0.2);
-  background: #ffffff;
-  color: #4b5563;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.mdBackBtn:hover {
-  background: #f9fafb;
-  border-color: rgba(139, 156, 255, 0.4);
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(108, 77, 255, 0.15);
-}
 
 /* ── Content ──────────────────────── */
 .mdPageContent {
@@ -71,17 +53,20 @@
 /* ── Grid ─────────────────────────── */
 .mdGrid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 24px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
 }
 
 /* ── Card ─────────────────────────── */
 .mdCard {
   background: #ffffff;
   border: 1.5px solid rgba(139, 156, 255, 0.12);
-  border-radius: 16px;
+  border-radius: 20px;
   overflow: hidden;
   transition: all 0.25s ease;
+  aspect-ratio: 1 / 1;
+  display: flex;
+  flex-direction: column;
 }
 
 .mdCard:hover {
@@ -90,10 +75,51 @@
   box-shadow: 0 8px 24px rgba(107, 33, 168, 0.12);
 }
 
+/* ── Create New Card ─────────────── */
+.mdCreateNewCard {
+  cursor: pointer;
+  border-style: dashed;
+  border-color: rgba(139, 92, 246, 0.3);
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.mdCreateNewCard:hover {
+  border-color: rgba(139, 92, 246, 0.55);
+  background: #ffffff;
+}
+
+.mdCreateNewContent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  height: 100%;
+  padding: 16px;
+}
+
+.mdCreateNewIcon {
+  width: 60px;
+  height: 60px;
+  opacity: 0.8;
+  transition: opacity 0.2s ease;
+}
+
+.mdCreateNewCard:hover .mdCreateNewIcon {
+  opacity: 1;
+}
+
+.mdCreateNewLabel {
+  font-size: 18px;
+  font-weight: 600;
+  color: #7c3aed;
+}
+
 /* ── Thumbnail area ──────────────── */
 .mdCardThumbnail {
   position: relative;
-  aspect-ratio: 1 / 0.85;
+  flex: 1;
+  min-height: 0;
   background: linear-gradient(160deg, #faf9ff 0%, #f3f0ff 50%, #ede9fe 100%);
   display: flex;
   flex-direction: column;
@@ -101,7 +127,7 @@
   justify-content: center;
   cursor: pointer;
   transition: background 0.2s ease;
-  gap: 8px;
+  gap: 6px;
 }
 
 .mdCardThumbnail:hover {
@@ -121,8 +147,8 @@
 }
 
 .mdThumbIcon {
-  width: 64px;
-  height: 64px;
+  width: 54px;
+  height: 54px;
 }
 
 .mdThumbStats {
@@ -158,10 +184,10 @@
 
 /* ── Card Info ────────────────────── */
 .mdCardInfo {
-  padding: 12px 14px 14px;
+  padding: 8px 10px 10px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
 }
 
 .mdCardNameRow {
@@ -186,8 +212,8 @@
 /* ── Delete icon button ──────────── */
 .mdDeleteIconBtn {
   flex-shrink: 0;
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -260,11 +286,11 @@
 
 /* ── Loading skeleton ─────────────── */
 .mdSkeleton {
-  border-radius: 16px;
+  border-radius: 20px;
   background: linear-gradient(90deg, #f3f0ff 25%, #ede9fe 50%, #f3f0ff 75%);
   background-size: 200% 100%;
   animation: mdShimmer 1.4s ease infinite;
-  height: 240px;
+  aspect-ratio: 1 / 1;
 }
 
 @keyframes mdShimmer {
@@ -337,14 +363,14 @@
 /* ── Responsive ───────────────────── */
 @media (max-width: 900px) {
   .mdGrid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(3, 1fr);
   }
 }
 
 @media (max-width: 600px) {
   .mdGrid {
     grid-template-columns: repeat(2, 1fr);
-    gap: 16px;
+    gap: 14px;
   }
   .mdPageContainer {
     padding: 24px 16px 40px;

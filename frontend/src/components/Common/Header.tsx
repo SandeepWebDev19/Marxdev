@@ -57,7 +57,7 @@ const Header: React.FC<HeaderProps> = ({
     <header className="header">
       <div
         className="header-left"
-        onClick={() => navigate("/")}
+        onClick={() => navigate("/my-diagrams")}
         style={{ cursor: "pointer" }}
       >
         <img src={archiflowIcon} alt="ArchiFlow" className="header-logo" />

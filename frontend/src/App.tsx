@@ -2,6 +2,7 @@ import {
   BrowserRouter as Router,
   Routes,
   Route,
+  Navigate,
   useLocation,
   useNavigate,
 } from "react-router-dom";
@@ -125,16 +126,7 @@ function AppContent() {
         {/* Protected routes - require login */}
         <Route
           path="/"
-          element={
-            <ProtectedRoute>
-              <EditorLayout
-                externalDiagram={aiDiagram}
-                validateNonce={validateNonce}
-                costEstimateNonce={costEstimateNonce}
-                onImport={(diagram) => setAiDiagram(diagram)}
-              />
-            </ProtectedRoute>
-          }
+          element={<Navigate to="/my-diagrams" replace />}
         />
         <Route
           path="/faq"
