@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "../../context/AuthContext";
 import "./Settings.css";
-
+import toast from "react-hot-toast";
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
 
@@ -28,7 +28,7 @@ const { token, refreshUser } = useAuth();
         });
 
         const data = await response.json();
-        console.log(data.name)
+        // console.log(data.name)
 
         if (response.ok) {
           setEmail(data.email);
@@ -36,7 +36,7 @@ const { token, refreshUser } = useAuth();
           setLocation(data.location || "");
         }
       } catch {
-        alert("Failed to load user data");
+        toast.error("Failed to load user data");
       }
     };
 
@@ -47,6 +47,7 @@ const { token, refreshUser } = useAuth();
   // Update Profile
   // 
   const handleProfileUpdate = async () => {
+      
     try {
       const response = await fetch(`${API_BASE}/api/auth/updateuser`, {
         method: "PUT",
@@ -58,15 +59,16 @@ const { token, refreshUser } = useAuth();
       });
 
       const data = await response.json();
-
+     
       if (!response.ok) {
-        alert(data.error || "Profile update failed");
+        toast.error(data.error || "Profile update failed");
         return;
       }
      await refreshUser();
-      alert(data.message || "Profile updated successfully");
+      toast.success(data.message|| "Profile updated successfully");
+    //   alert(data.message || "Profile updated successfully");
     } catch {
-      alert("Server error");
+       toast.error("Server error");
     }
   };
 
@@ -75,12 +77,12 @@ const { token, refreshUser } = useAuth();
   // 
   const handlePasswordChange = async () => {
     if (newPassword.length < 5) {
-      alert("New password must be at least 5 characters long");
+      toast.error("New password must be at least 5 characters long");
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      alert("Passwords do not match");
+      toast.error("Passwords do not match");
       return;
     }
 
@@ -97,11 +99,11 @@ const { token, refreshUser } = useAuth();
       const data = await response.json();
 
       if (!response.ok) {
-        alert(data.error || "Password change failed");
+        toast.error(data.error || "Password change failed");
         return;
       }
 
-      alert(data.message || "Password updated successfully");
+      toast.success(data.message || "Password updated successfully");
 
       // Clear fields after success
       setOldPassword("");
@@ -109,7 +111,7 @@ const { token, refreshUser } = useAuth();
       setConfirmPassword("");
 
     } catch {
-      alert("Server error");
+      toast.error("Server error");
     }
   };
 
@@ -130,18 +132,18 @@ const { token, refreshUser } = useAuth();
       const data = await response.json();
 
       if (!response.ok) {
-        alert(data.error || "Delete failed");
+        toast.error(data.error || "Delete failed");
         return;
       }
 
-      alert(data.message || "Account deleted");
+      toast.success(data.message || "Account deleted");
 
       // Optional: logout user here
       localStorage.removeItem("auth-token");
       window.location.href = "/login";
 
     } catch {
-      alert("Server error");
+      toast.error("Server error");
     }
   };
   return (

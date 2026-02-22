@@ -7,7 +7,7 @@ import {
 } from "react-router-dom";
 import { useEffect, useState } from "react";
 import "./App.css";
-
+import { Toaster } from "react-hot-toast";
 import EditorLayout from "./components/Canvas/EditorLayout";
 import Header from "./components/Common/Header";
 import Signup from "./components/User/Signup";
@@ -99,6 +99,10 @@ function AppContent() {
 
   return (
     <>
+    <Toaster position="top-center"toastOptions={{style: { borderRadius: "12px",background: "#111827",color: "#fff", padding: "16px 20px",
+      fontSize: "14px",
+    },
+  }}/>
       <UpgradeModal
         isOpen={upgradeModalConfig.isOpen}
         onClose={() =>
