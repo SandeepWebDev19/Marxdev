@@ -91,7 +91,7 @@ export default function MyDiagrams({ onLoadDiagram }: MyDiagramsProps) {
           ...data.diagram.diagramData,
         };
         onLoadDiagram(fullDiagram);
-        navigate("/");
+        navigate("/maincanvas");
       }
     } catch (err) {
       console.error("Load error:", err);
@@ -134,7 +134,7 @@ export default function MyDiagrams({ onLoadDiagram }: MyDiagramsProps) {
             <h1 className="mdPageTitle">My Diagrams</h1>
             <p className="mdPageSubtitle">Your latest saved diagrams</p>
           </div>
-          <button className="mdBackBtn" onClick={() => navigate("/")}>
+          <button className="mdBackBtn" onClick={() => navigate("/maincanvas")}>
             Back to Canvas
           </button>
         </div>
@@ -164,7 +164,7 @@ export default function MyDiagrams({ onLoadDiagram }: MyDiagramsProps) {
                 className="mdCard mdCreateNewCard"
                 onClick={() => {
                   onLoadDiagram({ nodes: [], edges: [] });
-                  navigate("/");
+                  navigate("/maincanvas");
                 }}
                 title="Create a new diagram"
               >
