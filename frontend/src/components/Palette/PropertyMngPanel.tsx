@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useMemo } from "react";
 import { toPng } from "html-to-image";
 import "./PropertyMngPanel.css";
 import { buildExportJSONLD } from "../../utils/exportJSONLD";
+import { buildExportJSON, buildExportTurtle } from "../../utils/exportFormats";
 import { useAuth } from "../../context/AuthContext";
 
 type SelectedItem = {
@@ -71,105 +72,6 @@ function downloadText(
   a.download = filename;
   a.click();
   URL.revokeObjectURL(url);
-}
-
-function ttlEscape(s: string): string {
-  return String(s)
-    .replace(/\\/g, "\\\\")
-    .replace(/"/g, '\\"')
-    .replace(/\n/g, "\\n");
-}
-
-function buildExportJSON(model: ModelSnapshot): Record<string, any> {
-  return {
-    version: 1,
-    exportedAt: new Date().toISOString(),
-    nodes: model.nodes
-      .filter((n) => n?.type === "wam")
-      .map((n) => ({
-        id: n.id,
-        type: n.data?.wamType ?? "unknown",
-        label: n.data?.label ?? "",
-        description: n.data?.description ?? "",
-        props: n.data?.props ?? {},
-        position: n.position,
-      })),
-    edges: model.edges.map((e) => ({
-      id: e.id,
-      type: e.data?.linkType ?? "link",
-      from: e.source,
-      to: e.target,
-      description: e.data?.description ?? "",
-      props: e.data?.props ?? {},
-    })),
-  };
-}
-
-function buildExportTurtle(model: ModelSnapshot): string {
-  const BASE = "https://tucid/cpm/";
-  const wamNS = `${BASE}wam#`;
-  const exNS = `${BASE}diagram#`;
-
-  const lines: string[] = [];
-  lines.push(`@prefix wam: <${wamNS}> .`);
-  lines.push(`@prefix ex: <${exNS}> .`);
-  lines.push(`@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .`);
-  lines.push(`@prefix dct: <http://purl.org/dc/terms/> .`);
-  lines.push("");
-
-  for (const n of model.nodes.filter((x) => x?.type === "wam")) {
-    const id = `ex:${n.id}`;
-    const wamType = n.data?.wamType ?? "Unknown";
-    const label = n.data?.label ?? "";
-    const description = n.data?.description ?? "";
-    const props = n.data?.props ?? {};
-
-    lines.push(`${id} a wam:${wamType} ;`);
-    if (label) lines.push(`  rdfs:label "${ttlEscape(label)}" ;`);
-    if (description)
-      lines.push(`  dct:description "${ttlEscape(description)}" ;`);
-
-    for (const [k, v] of Object.entries(props)) {
-      if (v === undefined || v === null || v === "") continue;
-      const lit =
-        typeof v === "boolean" || typeof v === "number"
-          ? `"${String(v)}"`
-          : `"${ttlEscape(String(v))}"`;
-      lines.push(`  wam:${k} ${lit} ;`);
-    }
-
-    lines[lines.length - 1] = lines[lines.length - 1].replace(/;$/, ".");
-    lines.push("");
-  }
-
-  for (const e of model.edges) {
-    const edgeId = `ex:${e.id}`;
-    const s = `ex:${e.source}`;
-    const t = `ex:${e.target}`;
-    const linkType = e.data?.linkType ?? "link";
-    const description = e.data?.description ?? "";
-    const props = e.data?.props ?? {};
-
-    lines.push(`${edgeId} a wam:${linkType} ;`);
-    lines.push(`  wam:from ${s} ;`);
-    lines.push(`  wam:to ${t} ;`);
-    if (description)
-      lines.push(`  dct:description "${ttlEscape(description)}" ;`);
-
-    for (const [k, v] of Object.entries(props)) {
-      if (v === undefined || v === null || v === "") continue;
-      const lit =
-        typeof v === "boolean" || typeof v === "number"
-          ? `"${String(v)}"`
-          : `"${ttlEscape(String(v))}"`;
-      lines.push(`  wam:${k} ${lit} ;`);
-    }
-
-    lines[lines.length - 1] = lines[lines.length - 1].replace(/;$/, ".");
-    lines.push("");
-  }
-
-  return lines.join("\n");
 }
 
 // Minimal Snackbar UI (no external libs)
