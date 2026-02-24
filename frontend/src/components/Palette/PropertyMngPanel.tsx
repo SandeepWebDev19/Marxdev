@@ -186,8 +186,7 @@ function ElementTab({ selected }: { selected: SelectedItem | null }) {
           style={{ height: "100px" }}
         />
         <p className="ppHint">
-          Required: Explain role, responsibility, and interactions (ENFIELD
-          Descriptive Language).
+          Explain role, responsibility, and interactions.
         </p>
       </div>
 
