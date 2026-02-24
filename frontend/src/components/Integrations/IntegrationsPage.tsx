@@ -474,7 +474,6 @@ export default function IntegrationsPage() {
                   </p>
                   <ul className="features-list">
                     <li>✓ Publish diagrams as Confluence pages</li>
-                    <li>✓ Attach exports to existing pages</li>
                     <li>✓ Create architecture documentation</li>
                     <li>✓ Browse spaces and pages</li>
                   </ul>
@@ -572,9 +571,8 @@ export default function IntegrationsPage() {
                   </p>
                   <ul className="features-list">
                     <li>✓ View your repositories in ArchiFlow</li>
-                    <li>✓ Store diagrams in repos (coming)</li>
-                    <li>✓ Version control architectures (coming)</li>
-                    <li>✓ Create issues from diagrams (coming)</li>
+                    <li>✓ Store diagrams in repos</li>
+                    <li>✓ Version control architectures</li>
                   </ul>
                   <button
                     className="connect-button"
