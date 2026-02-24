@@ -80,15 +80,19 @@ function toWamPayload(model: ReactFlowModel) {
     });
 
   const nodeById = new Map(nodes.map((n: any) => [n.id, n]));
+  // ── Only keep edges whose both endpoints still exist ─────────────────────
+  const nodeIds = new Set(nodes.map((n: any) => n.id));
 
-  const edges = (model.edges ?? []).map((e: any) => {
-    const linkType = e?.data?.linkType ?? "legacy";
-    return {
-      type: toBackendEdgeType(String(linkType)),
-      from: String(e.source),
-      to: String(e.target),
-    };
-  });
+  const edges = (model.edges ?? [])
+    .filter((e: any) => nodeIds.has(String(e.source)) && nodeIds.has(String(e.target)))
+    .map((e: any) => {
+      const linkType = e?.data?.linkType ?? "legacy";
+      return {
+        type: toBackendEdgeType(String(linkType)),
+        from: String(e.source),
+        to: String(e.target),
+      };
+    });
 
   // ✅ Contains from Realm -> child using parentNode
   for (const n of model.nodes ?? []) {
@@ -131,6 +135,15 @@ export default function EditorLayout({
   const [valOpen, setValOpen] = useState(false);
   const [valLoading, setValLoading] = useState(false);
   const [valResult, setValResult] = useState<ValidationResult | null>(null);
+
+  // Clear stale results when the diagram changes — prevents showing old errors
+  // after the user has already fixed the issue.
+  useEffect(() => {
+    if (valResult !== null) {
+      setValResult(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [model]);
 
   // Cost estimate modal state
   const [costEstimateOpen, setCostEstimateOpen] = useState(false);
