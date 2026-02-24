@@ -176,7 +176,7 @@ export default function PricingPage() {
             { text: "Cost Modeling", included: p.features.costModeling },
             { text: "Voice Commands", included: p.features.voiceDiagram },
             {
-              text: "Jira/GitHub Integration",
+              text: "Confluence/GitHub Integration",
               included: p.features.integrations,
             },
           ];
