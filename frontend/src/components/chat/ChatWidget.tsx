@@ -16,8 +16,6 @@ import archiflowIcon from "../../assets/archiflow-icon.png";
 import axios from "axios";
 import { useAuth } from "../../context/AuthContext";
 import UpgradeModal from "../Subscription/UpgradeModal";
-import micStyles from "../VoicePrompt/MicButton.module.css";
-import { FiMic } from "react-icons/fi";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
@@ -464,10 +462,11 @@ export default function ChatWidget({
                     </div>
                   )}
 
-                  {/* Show structured view for assistant messages with diagram data */}
-                  {/* BUT: if mode is 'explain', always show as plain text */}
+                  {/* Show structured view for assistant messages with diagram data.        */}
+                  {/* Bypass StructuredMessage for: 'explain' mode, clarification requests */}
                   {isAssistantWithPayload &&
-                  (m.payload as AiChatResponse)?.meta?.mode !== "explain" ? (
+                    (m.payload as AiChatResponse)?.meta?.mode !== "explain" &&
+                    !(m.payload as AiChatResponse)?.meta?.needsClarification ? (
                     <StructuredMessage
                       payload={m.payload as AiChatResponse}
                       onFixDiagram={
@@ -477,7 +476,7 @@ export default function ChatWidget({
                       }
                       onApplyDiagram={
                         lastAssistantPayload?.validation?.valid === true &&
-                        (lastAssistantPayload?.diagram?.nodes?.length ?? 0) > 0
+                          (lastAssistantPayload?.diagram?.nodes?.length ?? 0) > 0
                           ? () => onApplyDiagram(lastDiagram)
                           : undefined
                       }
@@ -486,16 +485,18 @@ export default function ChatWidget({
                     />
                   ) : (
                     <>
+                      {/* Reply text — already contains the questions inline */}
                       {m.content && (
                         <div
                           className="chatText"
                           dangerouslySetInnerHTML={{
                             __html: m.content
-                              .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>") // Convert **text** to <strong>
-                              .replace(/\n/g, "<br/>"), // Convert newlines to <br/>
+                              .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+                              .replace(/\n/g, "<br/>"),
                           }}
                         />
                       )}
+
                       {!m.content && m.attachment?.kind === "image" && (
                         <div className="chatText chatTextMuted">
                           Uploaded diagram image
@@ -537,7 +538,7 @@ export default function ChatWidget({
 
                 {!lastAssistantPayload.validation?.valid &&
                   (lastAssistantPayload.validation?.errors?.length ?? 0) >
-                    0 && (
+                  0 && (
                     <ul className="errors">
                       {lastAssistantPayload.validation?.errors?.map((e, i) => (
                         <li key={i}>{e}</li>
@@ -597,105 +598,81 @@ export default function ChatWidget({
 
         {/* Input bar */}
         <div className="chatInputBar">
-          {/* Pending image preview (before sending) */}
+          {/* Pending image preview */}
           {pendingImage && (
             <div className="pendingImageBar">
               <img
-                className="pendingThumb"
                 src={pendingImage.dataUrl}
-                alt={pendingImage.filename ?? "Pending upload"}
+                alt="pending"
+                className="pendingThumb"
                 onClick={() => window.open(pendingImage.dataUrl, "_blank")}
                 title="Click to open"
               />
               <div className="pendingMeta">
-                <div className="pendingName">
-                  {pendingImage.filename ?? "diagram.png"}
-                </div>
-                <div className="pendingHint">
-                  Add a note (optional), then press Send
-                </div>
+                <div className="pendingName">{pendingImage.filename ?? "diagram.png"}</div>
+                <div className="pendingHint">Add a note (optional), then press Send</div>
               </div>
-              <button
-                type="button"
-                className="pendingRemove"
-                onClick={() => setPendingImage(null)}
-                aria-label="Remove"
-              >
-                ✕
-              </button>
+              <button type="button" className="pendingRemove" onClick={() => setPendingImage(null)} aria-label="Remove">✕</button>
             </div>
           )}
 
-          <label
-            className="attachBtn"
-            title="Attach diagram image"
-            aria-label="Attach diagram image"
-          >
-            📎
-            <input
-              type="file"
-              className="fileInput"
-              accept="image/*"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) void onPickImage(f);
-                e.currentTarget.value = "";
-              }}
+          {/* Unified pill */}
+          <div className="chatInputPill">
+            {/* Attach */}
+            <label className="pillIconBtn" title="Attach diagram image" aria-label="Attach diagram image">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+              </svg>
+              <input type="file" className="fileInput" accept="image/*" onChange={(e) => { const f = e.target.files?.[0]; if (f) void onPickImage(f); e.currentTarget.value = ""; }} />
+            </label>
+
+            {/* Textarea */}
+            <textarea
+              ref={textareaRef}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void onSend(); } }}
+              placeholder="Type a message…"
+              className="chatTextarea"
+              rows={1}
             />
-          </label>
 
-          <textarea
-            ref={textareaRef}
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => {
-              // Enter -> send, Shift+Enter -> newline
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                void onSend();
-              }
-            }}
-            placeholder="Message to ArchiFlow… (Shift+Enter for new line)"
-            className="chatTextarea"
-            rows={1}
-          />
+            {/* Right actions */}
+            <div className="pillActions">
+              {/* Mic */}
+              {user?.subscription?.plan === "premium" ? (
+                <MicButton onResult={(spoken) => { setInput(spoken); void onSend(); }} />
+              ) : (
+                <button
+                  type="button"
+                  className="pillIconBtn"
+                  title="Upgrade to Premium for Voice"
+                  style={{ opacity: 0.5, cursor: "not-allowed" }}
+                  onClick={() => setUpgradeModalConfig({ isOpen: true, title: "Upgrade to Premium for Voice Prompt", message: "Speak directly to ArchiFlow! Voice assistants are exclusive to our Premium Plan.", feature: "Voice Prompt" })}
+                >
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 2a3 3 0 0 1 3 3v7a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3z" />
+                    <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                    <line x1="12" y1="19" x2="12" y2="22" />
+                  </svg>
+                </button>
+              )}
 
-          {/* Here is the MicButton component is inserted */}
-          {user?.subscription?.plan === "premium" ? (
-            <MicButton
-              onResult={(spokenText) => {
-                setInput(spokenText); // here we put recognized speech in textarea
-                void onSend(); // auto-send after speaking
-              }}
-            />
-          ) : (
-            <button
-              type="button"
-              className={`${micStyles.micButton} ${micStyles.default}`}
-              title="Upgrade to Premium for Voice Prompt"
-              style={{ opacity: 0.6, cursor: "not-allowed" }}
-              onClick={() => {
-                setUpgradeModalConfig({
-                  isOpen: true,
-                  title: "Upgrade to Premium for Voice Prompt",
-                  message:
-                    "Speak directly to ArchiFlow! Our AI Voice assistant allows you to build architectures hands-free. This feature is exclusive to our Premium Plan.",
-                  feature: "Voice Prompt",
-                });
-              }}
-            >
-              <FiMic className="w-5 h-5" />
-            </button>
-          )}
-
-          <button
-            onClick={() => void onSend()}
-            disabled={loading || repairing}
-            className="sendBtn"
-            type="button"
-          >
-            Send
-          </button>
+              {/* Send */}
+              <button
+                onClick={() => void onSend()}
+                disabled={loading || repairing}
+                className="pillSendBtn"
+                type="button"
+                aria-label="Send message"
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="22" y1="2" x2="11" y2="13" />
+                  <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                </svg>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
