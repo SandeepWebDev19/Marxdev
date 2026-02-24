@@ -28,7 +28,8 @@ const Header: React.FC<HeaderProps> = ({
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const isCanvas = location.pathname === "/" || location.pathname === "/maincanvas";
+  const isCanvas =
+    location.pathname === "/" || location.pathname === "/maincanvas";
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -57,7 +58,7 @@ const Header: React.FC<HeaderProps> = ({
     <header className="header">
       <div
         className="header-left"
-        onClick={() => navigate("/my-diagrams")}
+        onClick={() => navigate("/maincanvas")}
         style={{ cursor: "pointer" }}
       >
         <img src={archiflowIcon} alt="ArchiFlow" className="header-logo" />
@@ -77,10 +78,7 @@ const Header: React.FC<HeaderProps> = ({
           </button>
         )}
 
-        <button
-          className="header-btn"
-          onClick={() => navigate("/faq")}
-        >
+        <button className="header-btn" onClick={() => navigate("/faq")}>
           FAQ
         </button>
 
