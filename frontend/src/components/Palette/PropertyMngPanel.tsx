@@ -798,6 +798,14 @@ function ExportTab({
           </option>
           <option value="png">PNG</option>
         </select>
+        {isFreePlan && (
+          <div
+            className="ppHint"
+            style={{ marginTop: "6px", color: "#a855f7" }}
+          >
+            🔒 Upgrade to unlock advanced formats.
+          </div>
+        )}
       </div>
 
       <div className="ppSection">
