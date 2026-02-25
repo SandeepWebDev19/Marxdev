@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useAuth } from "../../context/AuthContext";
+import toast from "react-hot-toast";
 import "./PublishToConfluenceModal.css";
 import confluenceIcon from "../../assets/confluence.png";
 
@@ -124,6 +125,7 @@ export default function PublishToConfluenceModal({
       const data = await res.json();
 
       if (data.success) {
+        toast.success(`Page "${data.page.title}" created successfully!`);
         setResult({
           success: true,
           message: `Page "${data.page.title}" created successfully!`,
@@ -131,6 +133,7 @@ export default function PublishToConfluenceModal({
           title: data.page.title,
         });
       } else {
+        toast.error(data.error || "Failed to create page.");
         setResult({
           success: false,
           message: data.error || "Failed to create page.",
@@ -138,6 +141,7 @@ export default function PublishToConfluenceModal({
       }
     } catch (error) {
       console.error("Create page error:", error);
+      toast.error("Failed to create Confluence page. Please try again.");
       setResult({
         success: false,
         message: "Failed to create Confluence page. Please try again.",

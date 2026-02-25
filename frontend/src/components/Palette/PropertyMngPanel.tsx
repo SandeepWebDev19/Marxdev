@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useMemo } from "react";
 import { toPng } from "html-to-image";
+import toast from "react-hot-toast";
 import "./PropertyMngPanel.css";
 import { buildExportJSONLD } from "../../utils/exportJSONLD";
 import { buildExportJSON, buildExportTurtle } from "../../utils/exportFormats";
@@ -31,7 +32,6 @@ interface PropertyMngPanelProps {
   onImport?: (diagram: any) => void;
 }
 
-type SnackbarState = { message: string; type: "success" | "error" } | null;
 type NotifyFn = (message: string, type?: "success" | "error") => void;
 
 // Utility Functions
@@ -72,34 +72,6 @@ function downloadText(
   a.download = filename;
   a.click();
   URL.revokeObjectURL(url);
-}
-
-// Minimal Snackbar UI (no external libs)
-function Snackbar({
-  value,
-  onClose,
-}: {
-  value: SnackbarState;
-  onClose: () => void;
-}) {
-  if (!value) return null;
-
-  const isSuccess = value.type === "success";
-
-  return (
-    <div
-      role="status"
-      aria-live="polite"
-      className={`ppSnackbar ${isSuccess ? "success" : "error"}`}
-      onClick={onClose}
-      title="Click to dismiss"
-    >
-      <span className="ppSnackbarMsg">{value.message}</span>
-      <button className="ppSnackbarClose" onClick={onClose} aria-label="Close">
-        ✕
-      </button>
-    </div>
-  );
 }
 
 // Element Tab Component
@@ -890,16 +862,13 @@ export default function PropertyMngPanel({
     "element",
   );
   const panelRef = useRef<HTMLDivElement>(null);
-  const [snackbar, setSnackbar] = useState<SnackbarState>(null);
-
-  useEffect(() => {
-    if (!snackbar) return;
-    const t = window.setTimeout(() => setSnackbar(null), 4000);
-    return () => window.clearTimeout(t);
-  }, [snackbar]);
 
   const notify: NotifyFn = (message, type = "success") => {
-    setSnackbar({ message, type });
+    if (type === "error") {
+      toast.error(message);
+    } else {
+      toast.success(message);
+    }
   };
 
   return (
@@ -942,7 +911,6 @@ export default function PropertyMngPanel({
         )}
       </div>
 
-      <Snackbar value={snackbar} onClose={() => setSnackbar(null)} />
     </div>
   );
 }

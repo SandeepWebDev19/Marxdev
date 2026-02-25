@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import toast from "react-hot-toast";
 import "./MyDiagrams.css";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
@@ -46,12 +47,11 @@ export default function MyDiagrams({ onLoadDiagram }: MyDiagramsProps) {
     id: string;
     name: string;
   } | null>(null);
-  const [error, setError] = useState("");
 
   useEffect(() => {
     const token = localStorage.getItem("auth-token");
     if (!token) {
-      setError("Not authenticated");
+      toast.error("Not authenticated");
       setLoading(false);
       return;
     }
@@ -68,7 +68,7 @@ export default function MyDiagrams({ onLoadDiagram }: MyDiagramsProps) {
       })
       .catch((err) => {
         console.error(err);
-        setError(err.message);
+        toast.error(err.message);
       })
       .finally(() => setLoading(false));
   }, []);
@@ -95,6 +95,7 @@ export default function MyDiagrams({ onLoadDiagram }: MyDiagramsProps) {
       }
     } catch (err) {
       console.error("Load error:", err);
+      toast.error("Failed to load diagram");
     } finally {
       setLoadingId(null);
     }
@@ -118,8 +119,10 @@ export default function MyDiagrams({ onLoadDiagram }: MyDiagramsProps) {
       if (!res.ok) throw new Error("Failed to delete diagram");
 
       setDiagrams((prev) => prev.filter((d) => d._id !== confirmDelete.id));
+      toast.success("Diagram deleted");
     } catch (err) {
       console.error("Delete error:", err);
+      toast.error("Failed to delete diagram");
     } finally {
       setDeletingId(null);
     }
@@ -146,15 +149,7 @@ export default function MyDiagrams({ onLoadDiagram }: MyDiagramsProps) {
             </div>
           )}
 
-          {!loading && error && (
-            <div className="mdEmpty">
-              <div className="mdEmptyIcon">!</div>
-              <p className="mdEmptyTitle">Something went wrong</p>
-              <p className="mdEmptyText">{error}</p>
-            </div>
-          )}
-
-          {!loading && !error && (
+          {!loading && (
             <div className="mdGrid">
               {/* Create New card */}
               <div
