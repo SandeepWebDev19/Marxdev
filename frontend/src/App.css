@@ -81,7 +81,7 @@ body,
 
 /* ── Upgrade Modal Specific ──────── */
 .upgrade-header {
-  background: linear-gradient(135deg, #6b21a8 0%, #4338ca 100%);
+  background: linear-gradient(135deg, #6b21a8 0%, #6c4dff 100%);
   padding: 24px;
   color: white;
   text-align: left;
@@ -109,7 +109,7 @@ body,
 }
 
 .upgrade-btn-primary {
-  background: linear-gradient(135deg, #7c3aed 0%, #6366f1 100%);
+  background: linear-gradient(135deg, #7c3aed 0%, #8c5bff 100%);
   color: white !important;
   border: none;
   padding: 12px 24px;

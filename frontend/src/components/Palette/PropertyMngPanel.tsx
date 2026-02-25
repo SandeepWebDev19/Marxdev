@@ -849,7 +849,7 @@ function ExportTab({
         style={{
           marginTop: "16px",
           padding: "12px",
-          background: "rgba(99, 102, 241, 0.1)",
+          background: "rgba(108, 77, 255, 0.1)",
         }}
       >
         <strong>Formats:</strong>

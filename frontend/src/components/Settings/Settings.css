@@ -36,7 +36,7 @@
 
 .input:focus {
   outline: none;
-  border-color: #4f46e5;
+  border-color: #6c4dff;
 }
 
 .disabled {
@@ -47,15 +47,17 @@
   margin-top: 10px;
   padding: 10px;
   border: none;
-  background: #4f46e5;
+  background: linear-gradient(135deg, #6c4dff, #8c5bff);
   color: white;
   border-radius: 8px;
   cursor: pointer;
   transition: 0.2s;
+  box-shadow: 0 12px 28px rgba(108, 77, 255, 0.32);
 }
 
 .primary-btn:hover {
-  background: #4338ca;
+  transform: translateY(-2px);
+  box-shadow: 0 18px 40px rgba(108, 77, 255, 0.42);
 }
 
 .danger-btn {
