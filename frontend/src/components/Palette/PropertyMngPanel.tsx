@@ -126,7 +126,7 @@ function ElementTab({ selected }: { selected: SelectedItem | null }) {
     <div>
       {selected.kind === "wam" && (
         <div className="ppSection">
-          <label className="ppLabel">Label</label>
+          <label className="ppLabel">Label *</label>
           <input
             type="text"
             placeholder="Write a label"
@@ -258,24 +258,6 @@ function ElementTab({ selected }: { selected: SelectedItem | null }) {
               </>
             )}
           </>
-        )}
-
-      {selected.kind === "wam" &&
-        (selected.wamType === "service" ||
-          selected.wamType === "aiService") && (
-          <div className="ppSection">
-            <label className="ppLabel">Endpoint</label>
-            <input
-              type="text"
-              placeholder="https://api.example.com/..."
-              value={endpoint}
-              onChange={(e) => {
-                setEndpoint(e.target.value);
-                selected.setProp?.("endpoint", e.target.value);
-              }}
-              className="ppInput"
-            />
-          </div>
         )}
 
       {selected.kind === "link" && selected.linkType === "invocation" && (
@@ -499,17 +481,6 @@ function DiagramTab({
         </div>
 
         <div style={{ marginTop: "12px" }}>
-          <label className="ppLabel">Tags</label>
-          <input
-            type="text"
-            placeholder="Separate with commas"
-            value={tags}
-            onChange={(e) => setTags(e.target.value)}
-            className="ppInput"
-          />
-        </div>
-
-        <div style={{ marginTop: "12px" }}>
           <label className="ppLabel">Diagram Type</label>
           <select
             value={diagramType}
@@ -517,9 +488,6 @@ function DiagramTab({
             className="ppSelect"
           >
             <option>Architecture Diagram</option>
-            <option>Flow Diagram</option>
-            <option>Component Diagram</option>
-            <option>Sequence Diagram</option>
           </select>
         </div>
       </div>
@@ -910,7 +878,6 @@ export default function PropertyMngPanel({
           <ExportTab model={model} notify={notify} onImport={onImport} />
         )}
       </div>
-
     </div>
   );
 }
