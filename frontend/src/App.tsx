@@ -100,10 +100,18 @@ function AppContent() {
 
   return (
     <>
-    <Toaster position="top-center"toastOptions={{style: { borderRadius: "12px",background: "#111827",color: "#fff", padding: "16px 20px",
-      fontSize: "14px",
-    },
-  }}/>
+      <Toaster
+        position="top-center"
+        toastOptions={{
+          style: {
+            borderRadius: "12px",
+            background: "#111827",
+            color: "#fff",
+            padding: "16px 20px",
+            fontSize: "14px",
+          },
+        }}
+      />
       <UpgradeModal
         isOpen={upgradeModalConfig.isOpen}
         onClose={() =>
@@ -124,10 +132,7 @@ function AppContent() {
 
       <Routes>
         {/* Protected routes - require login */}
-        <Route
-          path="/"
-          element={<Navigate to="/my-diagrams" replace />}
-        />
+        <Route path="/" element={<Navigate to="/maincanvas" replace />} />
         <Route
           path="/faq"
           element={

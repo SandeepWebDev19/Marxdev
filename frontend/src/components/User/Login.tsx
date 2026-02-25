@@ -22,7 +22,7 @@ const Login: React.FC = () => {
   const { login } = useAuth();
 
   // Get the page user was trying to access before being redirected to login
-  const from = (location.state as any)?.from?.pathname || "/my-diagrams";
+  const from = (location.state as any)?.from?.pathname || "/maincanvas";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
