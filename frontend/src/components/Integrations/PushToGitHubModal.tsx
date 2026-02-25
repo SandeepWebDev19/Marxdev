@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useAuth } from "../../context/AuthContext";
+import toast from "react-hot-toast";
 import "./PushToGitHubModal.css";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
@@ -215,6 +216,7 @@ export default function PushToGitHubModal({
         content = JSON.stringify(exportJSON(model), null, 2);
       }
     } catch (err) {
+      toast.error("Failed to export diagram data.");
       setResult({ success: false, message: "Failed to export diagram data." });
       setLoading(false);
       return;
@@ -240,6 +242,7 @@ export default function PushToGitHubModal({
       const data = await res.json();
 
       if (data.success) {
+        toast.success(`Pushed to ${selectedRepo}/${filePath}`);
         setResult({
           success: true,
           message: `Pushed to ${selectedRepo}/${filePath}`,
@@ -247,6 +250,7 @@ export default function PushToGitHubModal({
           commitUrl: data.file.commitUrl,
         });
       } else {
+        toast.error(data.error || data.details || "Failed to push.");
         setResult({
           success: false,
           message: data.error || data.details || "Failed to push.",
@@ -254,6 +258,7 @@ export default function PushToGitHubModal({
       }
     } catch (error) {
       console.error("Push error:", error);
+      toast.error("Failed to push to GitHub. Please try again.");
       setResult({
         success: false,
         message: "Failed to push to GitHub. Please try again.",

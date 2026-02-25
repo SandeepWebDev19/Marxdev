@@ -380,7 +380,7 @@
 }
 
 .valFooterBtn {
-  background: #4f46e5;
+  background: #6c4dff;
   color: white;
   border: none;
   border-radius: 12px;
@@ -392,5 +392,5 @@
 }
 
 .valFooterBtn:hover {
-  background: #4338ca;
+  background: #5a3fd4;
 }

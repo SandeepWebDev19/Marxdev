@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800;900&display=swap");
 
 /* Tailwind CSS - only utilities and components, no base/preflight to avoid conflicts */
 @tailwind components;
@@ -81,7 +81,7 @@ body,
 
 /* ── Upgrade Modal Specific ──────── */
 .upgrade-header {
-  background: linear-gradient(135deg, #6b21a8 0%, #4338ca 100%);
+  background: linear-gradient(135deg, #6b21a8 0%, #6c4dff 100%);
   padding: 24px;
   color: white;
   text-align: left;
@@ -109,7 +109,7 @@ body,
 }
 
 .upgrade-btn-primary {
-  background: linear-gradient(135deg, #7c3aed 0%, #6366f1 100%);
+  background: linear-gradient(135deg, #7c3aed 0%, #8c5bff 100%);
   color: white !important;
   border: none;
   padding: 12px 24px;

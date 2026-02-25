@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import styles from "./MicButton.module.css";
 import { FiMic } from "react-icons/fi";
+import toast from "react-hot-toast";
 
 type MicButtonProps = { onResult: (text: string) => void };
 
@@ -14,7 +15,7 @@ const MicButton: React.FC<MicButtonProps> = ({ onResult }) => {
       (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
 
     if (!SpeechRecognition) {
-      alert("Your browser does not support speech recognition");
+      toast.error("Your browser does not support speech recognition");
       return;
     }
 

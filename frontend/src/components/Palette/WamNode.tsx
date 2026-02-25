@@ -136,7 +136,7 @@ function ArrowIcon({ kind }: { kind: "legacy" | "invocation" | "trust" }) {
         fontSize="8"
         fontWeight="500"
         fill="#111827"
-        fontFamily="system-ui, sans-serif"
+        fontFamily="Manrope, system-ui, sans-serif"
       >
         Trust
       </text>

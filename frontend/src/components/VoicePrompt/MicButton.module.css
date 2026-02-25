@@ -12,11 +12,11 @@
 }
 
 .micButton.default {
-  background-color: #4f46e5;
+  background-color: #6c4dff;
 }
 
 .micButton.default:hover {
-  background-color: #4f46e5; 
+  background-color: #6c4dff; 
 }
 
 .micButton.listening {

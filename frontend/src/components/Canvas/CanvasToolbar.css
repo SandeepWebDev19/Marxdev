@@ -33,8 +33,8 @@
 }
 
 .toolbar-btn.active {
-  background-color: #e0e7ff;
-  color: #4f46e5;
+  background-color: #ede9fe;
+  color: #6c4dff;
 }
 
 .toolbar-btn:disabled {
