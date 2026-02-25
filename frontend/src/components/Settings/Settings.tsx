@@ -369,16 +369,17 @@ export default function Settings() {
                         >
                             Delete Account
                         </button>
-                        <ConfirmModal
-                            isOpen={showDeleteModal}
-                            onClose={() => setShowDeleteModal(false)}
-                            onConfirm={handleDeleteConfirm}
-                            title="Delete Account"
-                            message="Are you sure? This action cannot be undone."
-                        />
                     </div>
                 </div>
             </div>
+
+            <ConfirmModal
+                isOpen={showDeleteModal}
+                onClose={() => setShowDeleteModal(false)}
+                onConfirm={handleDeleteConfirm}
+                title="Delete Account"
+                message="Are you sure? This action cannot be undone."
+            />
         </div>
     );
 }
