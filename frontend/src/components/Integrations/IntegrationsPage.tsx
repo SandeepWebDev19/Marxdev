@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import toast from "react-hot-toast";
@@ -50,6 +50,7 @@ export default function IntegrationsPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { token } = useAuth();
+  const toastShown = useRef(false);
 
   // State
   const [confluenceStatus, setConfluenceStatus] =
@@ -74,11 +75,15 @@ export default function IntegrationsPage() {
     const githubParam = searchParams.get("github");
     const errorParam = searchParams.get("error");
 
+    if (toastShown.current) return;
+
     if (confluenceParam === "connected") {
       toast.success("Confluence connected successfully!");
+      toastShown.current = true;
       navigate("/integrations", { replace: true });
     } else if (githubParam === "connected") {
       toast.success("GitHub connected successfully!");
+      toastShown.current = true;
       navigate("/integrations", { replace: true });
     } else if (errorParam) {
       const errorMessages: Record<string, string> = {
@@ -90,6 +95,7 @@ export default function IntegrationsPage() {
       toast.error(
         errorMessages[errorParam] || "Connection failed. Please try again.",
       );
+      toastShown.current = true;
       navigate("/integrations", { replace: true });
     }
   }, [searchParams, navigate]);

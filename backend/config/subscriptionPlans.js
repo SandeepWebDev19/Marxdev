@@ -6,7 +6,7 @@
 const SUBSCRIPTION_PLANS = {
   free: {
     name: "free",
-    displayName: "Free Tier",
+    displayName: "Free Plan",
     aiPromptsPerDay: 25,
     allowedExports: ["png", "json"],
     features: {

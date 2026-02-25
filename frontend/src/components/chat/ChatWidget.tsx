@@ -465,8 +465,8 @@ export default function ChatWidget({
                   {/* Show structured view for assistant messages with diagram data.        */}
                   {/* Bypass StructuredMessage for: 'explain' mode, clarification requests */}
                   {isAssistantWithPayload &&
-                    (m.payload as AiChatResponse)?.meta?.mode !== "explain" &&
-                    !(m.payload as AiChatResponse)?.meta?.needsClarification ? (
+                  (m.payload as AiChatResponse)?.meta?.mode !== "explain" &&
+                  !(m.payload as AiChatResponse)?.meta?.needsClarification ? (
                     <StructuredMessage
                       payload={m.payload as AiChatResponse}
                       onFixDiagram={
@@ -476,7 +476,7 @@ export default function ChatWidget({
                       }
                       onApplyDiagram={
                         lastAssistantPayload?.validation?.valid === true &&
-                          (lastAssistantPayload?.diagram?.nodes?.length ?? 0) > 0
+                        (lastAssistantPayload?.diagram?.nodes?.length ?? 0) > 0
                           ? () => onApplyDiagram(lastDiagram)
                           : undefined
                       }
@@ -538,7 +538,7 @@ export default function ChatWidget({
 
                 {!lastAssistantPayload.validation?.valid &&
                   (lastAssistantPayload.validation?.errors?.length ?? 0) >
-                  0 && (
+                    0 && (
                     <ul className="errors">
                       {lastAssistantPayload.validation?.errors?.map((e, i) => (
                         <li key={i}>{e}</li>
@@ -609,21 +609,54 @@ export default function ChatWidget({
                 title="Click to open"
               />
               <div className="pendingMeta">
-                <div className="pendingName">{pendingImage.filename ?? "diagram.png"}</div>
-                <div className="pendingHint">Add a note (optional), then press Send</div>
+                <div className="pendingName">
+                  {pendingImage.filename ?? "diagram.png"}
+                </div>
+                <div className="pendingHint">
+                  Add a note (optional), then press Send
+                </div>
               </div>
-              <button type="button" className="pendingRemove" onClick={() => setPendingImage(null)} aria-label="Remove">✕</button>
+              <button
+                type="button"
+                className="pendingRemove"
+                onClick={() => setPendingImage(null)}
+                aria-label="Remove"
+              >
+                ✕
+              </button>
             </div>
           )}
 
           {/* Unified pill */}
           <div className="chatInputPill">
             {/* Attach */}
-            <label className="pillIconBtn" title="Attach diagram image" aria-label="Attach diagram image">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <label
+              className="pillIconBtn"
+              title="Attach diagram image"
+              aria-label="Attach diagram image"
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
                 <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" />
               </svg>
-              <input type="file" className="fileInput" accept="image/*" onChange={(e) => { const f = e.target.files?.[0]; if (f) void onPickImage(f); e.currentTarget.value = ""; }} />
+              <input
+                type="file"
+                className="fileInput"
+                accept="image/*"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) void onPickImage(f);
+                  e.currentTarget.value = "";
+                }}
+              />
             </label>
 
             {/* Textarea */}
@@ -631,7 +664,12 @@ export default function ChatWidget({
               ref={textareaRef}
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void onSend(); } }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  void onSend();
+                }
+              }}
               placeholder="Type a message…"
               className="chatTextarea"
               rows={1}
@@ -641,16 +679,38 @@ export default function ChatWidget({
             <div className="pillActions">
               {/* Mic */}
               {user?.subscription?.plan === "premium" ? (
-                <MicButton onResult={(spoken) => { setInput(spoken); void onSend(); }} />
+                <MicButton
+                  onResult={(spoken) => {
+                    setInput(spoken);
+                    void onSend();
+                  }}
+                />
               ) : (
                 <button
                   type="button"
                   className="pillIconBtn"
                   title="Upgrade to Premium for Voice"
                   style={{ opacity: 0.5, cursor: "not-allowed" }}
-                  onClick={() => setUpgradeModalConfig({ isOpen: true, title: "Upgrade to Premium for Voice Prompt", message: "Speak directly to ArchiFlow! Voice assistants are exclusive to our Premium Plan.", feature: "Voice Prompt" })}
+                  onClick={() =>
+                    setUpgradeModalConfig({
+                      isOpen: true,
+                      title: "Upgrade to Premium for Voice Prompt",
+                      message:
+                        "Speak directly to ArchiFlow! Voice assistants are exclusive to our Premium Plan.",
+                      feature: "Voice Prompt",
+                    })
+                  }
                 >
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <svg
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
                     <path d="M12 2a3 3 0 0 1 3 3v7a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3z" />
                     <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
                     <line x1="12" y1="19" x2="12" y2="22" />
@@ -666,7 +726,16 @@ export default function ChatWidget({
                 type="button"
                 aria-label="Send message"
               >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
                   <line x1="22" y1="2" x2="11" y2="13" />
                   <polygon points="22 2 15 22 11 13 2 9 22 2" />
                 </svg>
