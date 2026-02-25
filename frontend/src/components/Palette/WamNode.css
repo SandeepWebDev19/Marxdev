@@ -43,7 +43,7 @@
   font-size: clamp(
     8px,
     1.2vw,
-    12px
+    8px
   ); /* Scales with viewport/container, max size smaller */
   font-weight: 500; /* Increased from 400 for better readability */
   line-height: 1.2; /* Better spacing */

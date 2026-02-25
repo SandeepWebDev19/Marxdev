@@ -187,9 +187,24 @@ const ITEMS: PaletteItem[] = [
   },
 
   // ----- Connections & Links -----
-  { type: "legacy", label: "Legacy Relationship", category: "links", icon: <div className="wap-line legacy" /> },
-  { type: "invocation", label: "Invocation", category: "links", icon: <div className="wap-line invocation" /> },
-  { type: "trust", label: "Trust Relationship", category: "links", icon: <div className="wap-line trust" /> },
+  {
+    type: "legacy",
+    label: "Legacy",
+    category: "links",
+    icon: <div className="wap-line legacy" />,
+  },
+  {
+    type: "invocation",
+    label: "Invocation",
+    category: "links",
+    icon: <div className="wap-line invocation" />,
+  },
+  {
+    type: "trust",
+    label: "Trust",
+    category: "links",
+    icon: <div className="wap-line trust" />,
+  },
 ];
 
 function group(items: PaletteItem[]) {
@@ -198,7 +213,11 @@ function group(items: PaletteItem[]) {
       acc[it.category].push(it);
       return acc;
     },
-    { core: [] as PaletteItem[], ai: [] as PaletteItem[], links: [] as PaletteItem[] }
+    {
+      core: [] as PaletteItem[],
+      ai: [] as PaletteItem[],
+      links: [] as PaletteItem[],
+    },
   );
 }
 
@@ -213,7 +232,10 @@ function Section({
 }) {
   const [open, setOpen] = useState(defaultOpen);
 
-  const onDragStart = (event: React.DragEvent<HTMLDivElement>, item: PaletteItem) => {
+  const onDragStart = (
+    event: React.DragEvent<HTMLDivElement>,
+    item: PaletteItem,
+  ) => {
     event.dataTransfer.setData("application/reactflow", item.type);
     event.dataTransfer.setData("wam/label", item.label);
     event.dataTransfer.effectAllowed = "move";
@@ -221,7 +243,11 @@ function Section({
 
   return (
     <div className="wap-section">
-      <button className="wap-header" onClick={() => setOpen((v) => !v)} type="button">
+      <button
+        className="wap-header"
+        onClick={() => setOpen((v) => !v)}
+        type="button"
+      >
         <span className={`wap-chevron ${open ? "open" : ""}`}>▾</span>
         <span className="wap-title">{title}</span>
       </button>
