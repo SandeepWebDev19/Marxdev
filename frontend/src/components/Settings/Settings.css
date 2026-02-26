@@ -40,7 +40,9 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 .settings-card:hover {
@@ -183,17 +185,17 @@
   letter-spacing: 0.5px;
 }
 
-.plan-label--free {
+.plan-label--developer {
   background: #f0f0f5;
   color: #555;
 }
 
-.plan-label--standard {
+.plan-label--professional {
   background: rgba(108, 77, 255, 0.1);
   color: #6c4dff;
 }
 
-.plan-label--premium {
+.plan-label--enterprise {
   background: linear-gradient(135deg, #6c4dff, #8c5bff);
   color: #fff;
 }

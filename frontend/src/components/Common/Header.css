@@ -210,17 +210,17 @@
   letter-spacing: 0.5px;
 }
 
-.plan-badge-small.free {
+.plan-badge-small.developer {
   background: #f3f4f6;
   color: #6b7280;
 }
 
-.plan-badge-small.standard {
+.plan-badge-small.professional {
   background: #eff6ff;
   color: #2563eb;
 }
 
-.plan-badge-small.premium {
+.plan-badge-small.enterprise {
   background: #f5f3ff;
   color: #7c3aed;
   border: 1px solid rgba(124, 58, 237, 0.2);

@@ -535,7 +535,7 @@ function ExportTab({
   const [filename, setFilename] = useState("diagram");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const isFreePlan = user?.subscription?.plan === "free";
+  const isFreePlan = user?.subscription?.plan === "developer";
   const restrictedFormats = ["csv", "xml", "turtle", "json-ld"];
 
   const triggerImport = () => {

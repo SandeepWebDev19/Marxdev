@@ -27,9 +27,9 @@ export function CanvasToolbar({
   onConfluencePublish,
 }: CanvasToolbarProps) {
   const { user } = useAuth();
-  const plan = user?.subscription?.plan || "free";
+  const plan = user?.subscription?.plan || "developer";
   const showConfluence =
-    onConfluencePublish && plan !== "free" && plan !== "standard";
+    onConfluencePublish && plan !== "developer" && plan !== "professional";
   return (
     <div className="canvas-toolbar">
       <button

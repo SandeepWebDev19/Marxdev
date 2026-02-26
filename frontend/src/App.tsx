@@ -71,7 +71,7 @@ function AppContent() {
   const { user } = useAuth();
 
   const handleCostEstimateClick = () => {
-    if (user?.subscription?.plan === "free") {
+    if (user?.subscription?.plan === "developer") {
       setUpgradeModalConfig({
         isOpen: true,
         title: "Upgrade the Plan to Access Cost Modeling",
@@ -85,7 +85,7 @@ function AppContent() {
   };
 
   const handleIntegrationsClick = () => {
-    if (user?.subscription?.plan !== "premium") {
+    if (user?.subscription?.plan !== "enterprise") {
       setUpgradeModalConfig({
         isOpen: true,
         title: "Upgrade to Premium for Integrations",
