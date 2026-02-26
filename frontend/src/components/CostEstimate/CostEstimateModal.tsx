@@ -23,31 +23,66 @@ function ChevronIcon({ isOpen }: { isOpen: boolean }) {
       stroke="currentColor"
       viewBox="0 0 24 24"
     >
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2}
+        d="M19 9l-7 7-7-7"
+      />
     </svg>
   );
 }
 
 function CheckIcon() {
   return (
-    <svg className="w-4 h-4 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+    <svg
+      className="w-4 h-4 text-green-500"
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2}
+        d="M5 13l4 4L19 7"
+      />
     </svg>
   );
 }
 
 function XIcon() {
   return (
-    <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+    <svg
+      className="w-4 h-4 text-gray-400"
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2}
+        d="M6 18L18 6M6 6l12 12"
+      />
     </svg>
   );
 }
 
 function CloseIcon() {
   return (
-    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+    <svg
+      className="w-5 h-5"
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2}
+        d="M6 18L18 6M6 6l12 12"
+      />
     </svg>
   );
 }
@@ -65,7 +100,12 @@ function EmptyState() {
   return (
     <div className="flex flex-col items-center justify-center py-16 text-center">
       <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4">
-        <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg
+          className="w-8 h-8 text-gray-400"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -74,7 +114,9 @@ function EmptyState() {
           />
         </svg>
       </div>
-      <h3 className="text-lg font-semibold text-gray-700 mb-2">No Components Found</h3>
+      <h3 className="text-lg font-semibold text-gray-700 mb-2">
+        No Components Found
+      </h3>
       <p className="text-gray-500 text-sm max-w-xs">
         Add some components to your diagram first to estimate costs.
       </p>
@@ -82,11 +124,22 @@ function EmptyState() {
   );
 }
 
-function ErrorState({ error, onRetry }: { error: string; onRetry: () => void }) {
+function ErrorState({
+  error,
+  onRetry,
+}: {
+  error: string;
+  onRetry: () => void;
+}) {
   return (
     <div className="flex flex-col items-center justify-center py-16 text-center">
       <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mb-4">
-        <svg className="w-8 h-8 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg
+          className="w-8 h-8 text-red-400"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -95,7 +148,9 @@ function ErrorState({ error, onRetry }: { error: string; onRetry: () => void }) 
           />
         </svg>
       </div>
-      <h3 className="text-lg font-semibold text-gray-700 mb-2">Estimation Failed</h3>
+      <h3 className="text-lg font-semibold text-gray-700 mb-2">
+        Estimation Failed
+      </h3>
       <p className="text-gray-500 text-sm max-w-xs mb-4">{error}</p>
       <button
         onClick={onRetry}
@@ -133,10 +188,15 @@ function CostCard({
           Recommended
         </span>
       )}
-      <p className={`text-2xl font-bold ${isHighlighted ? "text-purple-700" : "text-gray-800"}`}>
-        {formatCost(amount)}<span className="text-sm font-normal text-gray-500">/mo</span>
+      <p
+        className={`text-2xl font-bold ${isHighlighted ? "text-purple-700" : "text-gray-800"}`}
+      >
+        {formatCost(amount)}
+        <span className="text-sm font-normal text-gray-500">/mo</span>
       </p>
-      <p className={`text-sm mt-1 ${isHighlighted ? "text-purple-600" : "text-gray-500"}`}>
+      <p
+        className={`text-sm mt-1 ${isHighlighted ? "text-purple-600" : "text-gray-500"}`}
+      >
         {label}
       </p>
     </div>
@@ -177,7 +237,7 @@ function CollapsibleSection({
 function ComponentBreakdown({ components }: { components: ComponentCost[] }) {
   // Sort by medium cost descending
   const sortedComponents = [...components].sort(
-    (a, b) => b.finalCost.medium - a.finalCost.medium
+    (a, b) => b.finalCost.medium - a.finalCost.medium,
   );
 
   return (
@@ -185,17 +245,32 @@ function ComponentBreakdown({ components }: { components: ComponentCost[] }) {
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-gray-200">
-            <th className="text-left py-2 px-2 font-medium text-gray-600">Component</th>
-            <th className="text-left py-2 px-2 font-medium text-gray-600">Type</th>
-            <th className="text-right py-2 px-2 font-medium text-gray-600">Low</th>
-            <th className="text-right py-2 px-2 font-medium text-gray-600">Medium</th>
-            <th className="text-right py-2 px-2 font-medium text-gray-600">High</th>
-            <th className="text-left py-2 px-2 font-medium text-gray-600">Modifiers</th>
+            <th className="text-left py-2 px-2 font-medium text-gray-600">
+              Component
+            </th>
+            <th className="text-left py-2 px-2 font-medium text-gray-600">
+              Type
+            </th>
+            <th className="text-right py-2 px-2 font-medium text-gray-600">
+              Low
+            </th>
+            <th className="text-right py-2 px-2 font-medium text-gray-600">
+              Medium
+            </th>
+            <th className="text-right py-2 px-2 font-medium text-gray-600">
+              High
+            </th>
+            <th className="text-left py-2 px-2 font-medium text-gray-600">
+              Modifiers
+            </th>
           </tr>
         </thead>
         <tbody>
           {sortedComponents.map((component) => (
-            <tr key={component.id} className="border-b border-gray-100 hover:bg-gray-50">
+            <tr
+              key={component.id}
+              className="border-b border-gray-100 hover:bg-gray-50"
+            >
               <td className="py-2 px-2 font-medium text-gray-800">
                 {component.label || component.id}
               </td>
@@ -241,10 +316,14 @@ function ModifiersApplied({ modifiers }: { modifiers: ModifierDetail[] }) {
           key={modifier.name}
           className="flex items-start gap-3 p-3 rounded-lg bg-gray-50"
         >
-          <div className="mt-0.5">{modifier.applied ? <CheckIcon /> : <XIcon />}</div>
+          <div className="mt-0.5">
+            {modifier.applied ? <CheckIcon /> : <XIcon />}
+          </div>
           <div className="flex-1">
             <div className="flex items-center justify-between">
-              <span className="font-medium text-gray-800 capitalize">{modifier.name}</span>
+              <span className="font-medium text-gray-800 capitalize">
+                {modifier.name}
+              </span>
               {modifier.applied && (
                 <span className="text-sm font-medium text-green-600">
                   +{formatCost(modifier.addedCost)}
@@ -269,14 +348,20 @@ function ResultsDisplay({ result }: { result: CostEstimateResult }) {
         </h3>
         <div className="flex gap-3">
           <CostCard label="Low" amount={result.totalCost.low} />
-          <CostCard label="Medium" amount={result.totalCost.medium} isHighlighted />
+          <CostCard
+            label="Medium"
+            amount={result.totalCost.medium}
+            isHighlighted
+          />
           <CostCard label="High" amount={result.totalCost.high} />
         </div>
       </div>
 
       {/* Component Breakdown */}
       {result.components.length > 0 && (
-        <CollapsibleSection title={`Component Breakdown (${result.components.length})`}>
+        <CollapsibleSection
+          title={`Component Breakdown (${result.components.length})`}
+        >
           <ComponentBreakdown components={result.components} />
         </CollapsibleSection>
       )}
@@ -317,7 +402,9 @@ export default function CostEstimateModal({
       setResult(data);
       setState("success");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "An unexpected error occurred");
+      setError(
+        err instanceof Error ? err.message : "An unexpected error occurred",
+      );
       setState("error");
     }
   }, [getDiagramJSONLD]);
@@ -373,19 +460,21 @@ export default function CostEstimateModal({
         <div className="p-6 overflow-y-auto max-h-[calc(90vh-180px)]">
           {state === "loading" && <LoadingSpinner />}
           {state === "empty" && <EmptyState />}
-          {state === "error" && <ErrorState error={error} onRetry={fetchEstimate} />}
+          {state === "error" && (
+            <ErrorState error={error} onRetry={fetchEstimate} />
+          )}
           {state === "success" && result && <ResultsDisplay result={result} />}
         </div>
 
         {/* Footer */}
         <div className="px-6 py-4 border-t border-gray-100 bg-gray-50">
           <p className="text-xs text-gray-500 mb-3">
-            Estimates are based on typical cloud hosting costs and may vary significantly based on
-            provider, region, and actual usage.
+            Estimates are based on typical cloud hosting costs and may vary
+            significantly based on provider, region, and actual usage.
           </p>
           <button
             onClick={onClose}
-            className="w-full px-4 py-2.5 bg-gray-800 text-white text-sm font-medium rounded-lg hover:bg-gray-900 transition-colors"
+            className="w-full px-4 py-2.5 bg-purple-600 border-none text-white text-sm font-medium rounded-lg hover:bg-purple-700 transition-colors"
           >
             Close
           </button>
