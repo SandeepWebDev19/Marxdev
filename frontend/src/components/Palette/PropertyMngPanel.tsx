@@ -266,8 +266,10 @@ function ElementTab({ selected }: { selected: SelectedItem | null }) {
           <select
             value={protocol}
             onChange={(e) => {
-              setProtocol(e.target.value);
-              selected.setProp?.("protocol", e.target.value);
+              const newProtocol = e.target.value;
+              setProtocol(newProtocol);
+              selected.setProp?.("protocol", newProtocol);
+              selected.setProp?.("encrypted", newProtocol === "HTTPS");
             }}
             className="ppSelect"
           >
