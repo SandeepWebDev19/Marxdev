@@ -428,6 +428,50 @@
       "defaultTier": "medium",
       "modifiers": {}
     },
+    "aiApplication": {
+      "description": "AI-powered application interface. Cost is user-defined.",
+      "tiers": {
+        "low": { "cost": 0, "label": "User-Defined", "description": "Set your own monthly cost for this AI application" },
+        "medium": { "cost": 0, "label": "User-Defined", "description": "Set your own monthly cost for this AI application" },
+        "high": { "cost": 0, "label": "User-Defined", "description": "Set your own monthly cost for this AI application" }
+      },
+      "defaultTier": "medium",
+      "modifiers": {},
+      "userDefined": true
+    },
+    "aiService": {
+      "description": "AI-driven backend service (e.g., inference API, recommendation engine). Cost is user-defined.",
+      "tiers": {
+        "low": { "cost": 0, "label": "User-Defined", "description": "Set your own monthly cost for this AI service" },
+        "medium": { "cost": 0, "label": "User-Defined", "description": "Set your own monthly cost for this AI service" },
+        "high": { "cost": 0, "label": "User-Defined", "description": "Set your own monthly cost for this AI service" }
+      },
+      "defaultTier": "medium",
+      "modifiers": {},
+      "userDefined": true
+    },
+    "aiProcess": {
+      "description": "Batch or scheduled AI processing (e.g., model training, data pipeline). Cost is user-defined.",
+      "tiers": {
+        "low": { "cost": 0, "label": "User-Defined", "description": "Set your own monthly cost for this AI process" },
+        "medium": { "cost": 0, "label": "User-Defined", "description": "Set your own monthly cost for this AI process" },
+        "high": { "cost": 0, "label": "User-Defined", "description": "Set your own monthly cost for this AI process" }
+      },
+      "defaultTier": "medium",
+      "modifiers": {},
+      "userDefined": true
+    },
+    "dataset": {
+      "description": "Data storage for AI/ML models (e.g., training data, feature store). Cost is user-defined.",
+      "tiers": {
+        "low": { "cost": 0, "label": "User-Defined", "description": "Set your own monthly cost for this dataset" },
+        "medium": { "cost": 0, "label": "User-Defined", "description": "Set your own monthly cost for this dataset" },
+        "high": { "cost": 0, "label": "User-Defined", "description": "Set your own monthly cost for this dataset" }
+      },
+      "defaultTier": "medium",
+      "modifiers": {},
+      "userDefined": true
+    },
     "securityRealm": {
       "description": "Security realm (organizational boundary). Note: Realms are organizational boundaries; cost comes from infrastructure overhead and what components reside inside them.",
       "tiers": {

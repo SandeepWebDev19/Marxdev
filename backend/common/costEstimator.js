@@ -446,6 +446,21 @@ function computeProcessUnitCost(usage, unitPrices) {
 }
 
 /**
+ * Computes usage-based cost for a user-defined AI component
+ * (aiApplication, aiService, aiProcess, dataset)
+ * @param {Object} usage - Merged usage values
+ * @returns {{ cost: number, details: string }}
+ */
+function computeUserDefinedCost(usage) {
+  const { monthlyCost } = usage;
+  const total = round(monthlyCost || 0);
+  const details = total > 0
+    ? `User-defined cost: €${total}/month`
+    : "No cost set — enter your expected monthly cost";
+  return { cost: total, details };
+}
+
+/**
  * Computes usage-based cost for a securityRealm component
  * @param {Object} usage - Merged usage values
  * @param {Object} unitPrices - Unit prices from pricingReference
@@ -553,6 +568,11 @@ function computeComponentUsageCost(component, usage, pricingReference) {
       return computeProcessUnitCost(usage, unitPrices);
     case "securityRealm":
       return computeSecurityRealmCost(usage, unitPrices);
+    case "aiApplication":
+    case "aiService":
+    case "aiProcess":
+    case "dataset":
+      return computeUserDefinedCost(usage);
     default:
       return { cost: tierCosts.medium, details: `Unknown type "${component.type}", using medium tier: €${tierCosts.medium}` };
   }

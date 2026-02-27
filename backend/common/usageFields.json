@@ -44,6 +44,30 @@
       ],
       "costFormula": "If alwaysRunning: cpuCores * pricePerVCPU * 730 + memoryGB * pricePerGB * 730. If scheduled: computeHoursPerMonth * (cpuCores * pricePerVCPU + memoryGB * pricePerGB)"
     },
+    "aiApplication": {
+      "fields": [
+        { "key": "monthlyCost", "label": "Monthly cost (user-defined)", "type": "number", "unit": "EUR/month", "default": 0, "min": 0, "step": 10 }
+      ],
+      "costFormula": "User-defined: enter your expected monthly cost for this AI application."
+    },
+    "aiService": {
+      "fields": [
+        { "key": "monthlyCost", "label": "Monthly cost (user-defined)", "type": "number", "unit": "EUR/month", "default": 0, "min": 0, "step": 10 }
+      ],
+      "costFormula": "User-defined: enter your expected monthly cost for this AI service (e.g., API fees, inference costs)."
+    },
+    "aiProcess": {
+      "fields": [
+        { "key": "monthlyCost", "label": "Monthly cost (user-defined)", "type": "number", "unit": "EUR/month", "default": 0, "min": 0, "step": 10 }
+      ],
+      "costFormula": "User-defined: enter your expected monthly cost for this AI process (e.g., training, batch processing)."
+    },
+    "dataset": {
+      "fields": [
+        { "key": "monthlyCost", "label": "Monthly cost (user-defined)", "type": "number", "unit": "EUR/month", "default": 0, "min": 0, "step": 10 }
+      ],
+      "costFormula": "User-defined: enter your expected monthly cost for this dataset (e.g., storage, data transfer)."
+    },
     "securityRealm": {
       "fields": [
         { "key": "dedicatedVPC", "label": "Dedicated VPC/Network", "type": "boolean", "default": false },

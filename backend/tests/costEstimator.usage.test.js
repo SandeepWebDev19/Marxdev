@@ -3,17 +3,17 @@
  * Run with: node backend/common/costEstimator.usage.test.js
  */
 
-const { parseDiagram } = require("./diagramParser");
-const { estimateCost, estimateCostWithUsage } = require("./costEstimator");
-const pricingReference = require("./pricingReference.json");
-const usageFields = require("./usageFields.json");
+const { parseDiagram } = require("../common/diagramParser");
+const { estimateCost, estimateCostWithUsage } = require("../common/costEstimator");
+const pricingReference = require("../common/pricingReference.json");
+const usageFields = require("../common/usageFields.json");
 const {
   parser_model5_mixedComponents,
   parser_model8_fullFederation,
   cost_simpleRealm,
   cost_mixedComponents,
   cost_fullFederation,
-} = require("../tests/fixtures");
+} = require("./fixtures");
 
 let testsPassed = 0;
 let testsFailed = 0;

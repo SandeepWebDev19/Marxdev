@@ -9,6 +9,11 @@ const NODE_TYPES = [
   "wam:dataProvider",
   "wam:identityProvider",
   "wam:processUnit",
+  // WAM-AI extensions
+  "wam:aiApplication",
+  "wam:aiService",
+  "wam:aiProcess",
+  "wam:dataset",
 ];
 
 const EDGE_TYPES = ["wam:invocation", "wam:trust", "wam:legacyConnection"];
