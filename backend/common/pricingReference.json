@@ -7,7 +7,7 @@
     "service": {
       "description": "Web service or API endpoint",
       "tiers": {
-        "low": {
+        "small": {
           "cost": 3.58,
           "label": "Serverless / Lambda",
           "description": "Low traffic, serverless function (e.g. AWS Lambda, Azure Functions)",
@@ -32,7 +32,7 @@
             }
           }
         },
-        "medium": {
+        "production": {
           "cost": 32.62,
           "label": "Container / Small VM",
           "description": "Moderate traffic, containerized or small VM (e.g. ECS Fargate, App Service B1)",
@@ -57,7 +57,7 @@
             }
           }
         },
-        "high": {
+        "enterprise": {
           "cost": 164.74,
           "label": "Dedicated Server",
           "description": "High traffic, dedicated compute with auto-scaling (e.g. EC2 c5.xlarge, Azure D4s)",
@@ -96,7 +96,7 @@
     "application": {
       "description": "Web frontend or portal application",
       "tiers": {
-        "low": {
+        "small": {
           "cost": 2.30,
           "label": "Static Hosting",
           "description": "Static site hosting (e.g. S3 + CloudFront, GitHub Pages)",
@@ -121,7 +121,7 @@
             }
           }
         },
-        "medium": {
+        "production": {
           "cost": 16.99,
           "label": "Managed App Hosting",
           "description": "Managed platform hosting (e.g. Vercel, Netlify, Azure Static Web Apps)",
@@ -146,7 +146,7 @@
             }
           }
         },
-        "high": {
+        "enterprise": {
           "cost": 136.78,
           "label": "Dedicated Web Server",
           "description": "Dedicated web server with CDN (e.g. EC2 + CloudFront, Azure App Service Premium)",
@@ -178,7 +178,7 @@
     "dataProvider": {
       "description": "Database or data store",
       "tiers": {
-        "low": {
+        "small": {
           "cost": 8.43,
           "label": "Small Managed DB",
           "description": "Small managed database (e.g. RDS db.t3.micro, MongoDB Atlas free tier)",
@@ -203,7 +203,7 @@
             }
           }
         },
-        "medium": {
+        "production": {
           "cost": 78.50,
           "label": "Production Managed DB",
           "description": "Production managed database (e.g. RDS db.t3.medium, Azure SQL Basic)",
@@ -228,7 +228,7 @@
             }
           }
         },
-        "high": {
+        "enterprise": {
           "cost": 456.94,
           "label": "Multi-AZ Database Cluster",
           "description": "Large multi-AZ database cluster (e.g. RDS Multi-AZ, Aurora, Cosmos DB)",
@@ -267,7 +267,7 @@
     "identityProvider": {
       "description": "Identity and authentication service",
       "tiers": {
-        "low": {
+        "small": {
           "cost": 0,
           "label": "Managed Auth Free Tier",
           "description": "Managed auth service free tier (e.g. Auth0 Free, AWS Cognito small scale)",
