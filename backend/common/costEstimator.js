@@ -3,7 +3,7 @@
  * Takes parsed diagram output and pricing reference to produce cost breakdowns.
  */
 
-const FALLBACK_TIER_COSTS = { low: 10, medium: 50, high: 200 };
+const FALLBACK_TIER_COSTS = { low: 9.20, medium: 46.00, high: 184.00 };
 
 /**
  * Rounds a number to 2 decimal places
@@ -289,7 +289,7 @@ function estimateCost(parsedDiagram, pricingReference) {
         diagramConnectionCount: 0,
         estimatedAt: new Date().toISOString(),
         pricingVersion: pricingReference?.version || "unknown",
-        currency: pricingReference?.currency || "USD",
+        currency: pricingReference?.currency || "EUR",
         billingPeriod: pricingReference?.billingPeriod || "monthly",
       },
       errors: [error.message],
@@ -297,4 +297,398 @@ function estimateCost(parsedDiagram, pricingReference) {
   }
 }
 
-module.exports = { estimateCost };
+/**
+ * Merges user overrides with defaults for a given type
+ * @param {string} category - "components" or "connections"
+ * @param {string} type - Component/connection type
+ * @param {Object} overrides - User-provided overrides (may be partial)
+ * @param {Object} usageFields - The usageFields reference
+ * @returns {Object} - Merged values with defaults filled in
+ */
+function mergeWithDefaults(category, type, overrides, usageFields) {
+  const typeFields = usageFields[category]?.[type]?.fields;
+  if (!typeFields) return overrides || {};
+
+  const merged = {};
+  for (const field of typeFields) {
+    if (overrides && overrides[field.key] !== undefined) {
+      // Clamp negative numbers to 0 for numeric fields
+      const val = overrides[field.key];
+      if (field.type === "number" && typeof val === "number" && val < 0) {
+        merged[field.key] = 0;
+      } else {
+        merged[field.key] = val;
+      }
+    } else {
+      merged[field.key] = field.default;
+    }
+  }
+  return merged;
+}
+
+/**
+ * Computes usage-based cost for a service component
+ * @param {Object} usage - Merged usage values
+ * @param {Object} unitPrices - Unit prices from pricingReference
+ * @param {Object} tierCosts - Tier costs from pricingReference for this type
+ * @returns {{ cost: number, details: string }}
+ */
+function computeServiceCost(usage, unitPrices, tierCosts) {
+  const { requestsPerMonth, avgResponseTimeMs, memoryMB, instanceCount } = usage;
+  const sp = unitPrices.service.serverless;
+
+  // Serverless path: when instanceCount is 1 (default)
+  if (instanceCount <= 1) {
+    const requestCost = (requestsPerMonth / 1000000) * sp.pricePerMillionRequests;
+    const computeSeconds = (requestsPerMonth * avgResponseTimeMs) / 1000;
+    const gbSeconds = computeSeconds * (memoryMB / 1024);
+    const computeCost = gbSeconds * sp.pricePerGBSecond;
+    const total = round(requestCost + computeCost);
+    const details = `${(requestsPerMonth / 1000).toFixed(0)}K requests × €${sp.pricePerMillionRequests}/1M = €${round(requestCost)} + ${(requestsPerMonth / 1000).toFixed(0)}K × ${avgResponseTimeMs}ms × ${memoryMB}MB × €${sp.pricePerGBSecond}/GB-s = €${round(computeCost)}. Total: €${total}`;
+    return { cost: total, details };
+  }
+
+  // Container/VM path: when instanceCount > 1
+  const perInstance = tierCosts.medium;
+  const total = round(instanceCount * perInstance);
+  const details = `${instanceCount} instances × €${round(perInstance)}/instance = €${total}`;
+  return { cost: total, details };
+}
+
+/**
+ * Computes usage-based cost for an application component
+ * @param {Object} usage - Merged usage values
+ * @param {Object} unitPrices - Unit prices from pricingReference
+ * @param {Object} tierCosts - Tier costs from pricingReference for this type
+ * @returns {{ cost: number, details: string }}
+ */
+function computeApplicationCost(usage, unitPrices, tierCosts) {
+  const { bandwidthGB, storageGB } = usage;
+  const ap = unitPrices.application;
+  const baseCost = tierCosts.low;
+  const bwCost = bandwidthGB * ap.bandwidthPerGB;
+  const storageCost = storageGB * ap.storagePerGB;
+  const total = round(baseCost + bwCost + storageCost);
+  const details = `Base hosting: €${round(baseCost)} + ${bandwidthGB}GB bandwidth × €${ap.bandwidthPerGB}/GB = €${round(bwCost)} + ${storageGB}GB storage × €${ap.storagePerGB}/GB = €${round(storageCost)}. Total: €${total}`;
+  return { cost: total, details };
+}
+
+/**
+ * Computes usage-based cost for a dataProvider component
+ * @param {Object} usage - Merged usage values
+ * @param {Object} unitPrices - Unit prices from pricingReference
+ * @param {Object} tierCosts - Tier costs from pricingReference for this type
+ * @returns {{ cost: number, details: string }}
+ */
+function computeDataProviderCost(usage, unitPrices, tierCosts) {
+  const { storageGB, backupEnabled, multiAZ } = usage;
+  const dp = unitPrices.dataProvider;
+  const baseCost = tierCosts.medium;
+  const storageCost = storageGB * dp.storagePerGB;
+  const backupCost = backupEnabled ? storageGB * dp.backupPerGB : 0;
+  const multiAZCost = multiAZ ? baseCost : 0;
+  const total = round(baseCost + storageCost + backupCost + multiAZCost);
+
+  const parts = [`Base: €${round(baseCost)}`, `${storageGB}GB × €${dp.storagePerGB}/GB = €${round(storageCost)}`];
+  if (backupEnabled) parts.push(`Backup: ${storageGB}GB × €${dp.backupPerGB}/GB = €${round(backupCost)}`);
+  if (multiAZ) parts.push(`Multi-AZ: +€${round(multiAZCost)}`);
+  const details = parts.join(" + ") + `. Total: €${total}`;
+  return { cost: total, details };
+}
+
+/**
+ * Computes usage-based cost for an identityProvider component
+ * @param {Object} usage - Merged usage values
+ * @param {Object} unitPrices - Unit prices from pricingReference
+ * @returns {{ cost: number, details: string }}
+ */
+function computeIdentityProviderCost(usage, unitPrices) {
+  const { monthlyActiveUsers, mfaEnabled } = usage;
+  const ip = unitPrices.identityProvider;
+  const billableMAUs = Math.max(0, monthlyActiveUsers - ip.freeMAUs);
+  const mauCost = billableMAUs * ip.pricePerMAU;
+  const mfaCost = mfaEnabled ? monthlyActiveUsers * ip.mfaPerMAU : 0;
+  const total = round(mauCost + mfaCost);
+
+  const parts = [];
+  if (monthlyActiveUsers <= ip.freeMAUs) {
+    parts.push(`${monthlyActiveUsers} MAUs within free tier (${ip.freeMAUs} free)`);
+  } else {
+    parts.push(`${billableMAUs} billable MAUs × €${ip.pricePerMAU}/MAU = €${round(mauCost)}`);
+  }
+  if (mfaEnabled) parts.push(`MFA: ${monthlyActiveUsers} MAUs × €${ip.mfaPerMAU}/MAU = €${round(mfaCost)}`);
+  const details = parts.join(" + ") + `. Total: €${total}`;
+  return { cost: total, details };
+}
+
+/**
+ * Computes usage-based cost for a processUnit component
+ * @param {Object} usage - Merged usage values
+ * @param {Object} unitPrices - Unit prices from pricingReference
+ * @returns {{ cost: number, details: string }}
+ */
+function computeProcessUnitCost(usage, unitPrices) {
+  const { computeHoursPerMonth, memoryGB, cpuCores, alwaysRunning } = usage;
+  const pu = unitPrices.processUnit;
+
+  if (alwaysRunning) {
+    const cpuCost = cpuCores * pu.pricePerVCPUHour * pu.hoursPerMonth;
+    const memCost = memoryGB * pu.pricePerGBHour * pu.hoursPerMonth;
+    const total = round(cpuCost + memCost);
+    const details = `Always-on: ${cpuCores} vCPU × €${pu.pricePerVCPUHour}/hr × ${pu.hoursPerMonth}h = €${round(cpuCost)} + ${memoryGB}GB × €${pu.pricePerGBHour}/hr × ${pu.hoursPerMonth}h = €${round(memCost)}. Total: €${total}`;
+    return { cost: total, details };
+  }
+
+  const hourlyRate = cpuCores * pu.pricePerVCPUHour + memoryGB * pu.pricePerGBHour;
+  const total = round(computeHoursPerMonth * hourlyRate);
+  const details = `Scheduled: ${computeHoursPerMonth}h × (${cpuCores} vCPU × €${pu.pricePerVCPUHour} + ${memoryGB}GB × €${pu.pricePerGBHour}) = €${total}`;
+  return { cost: total, details };
+}
+
+/**
+ * Computes usage-based cost for a securityRealm component
+ * @param {Object} usage - Merged usage values
+ * @param {Object} unitPrices - Unit prices from pricingReference
+ * @returns {{ cost: number, details: string }}
+ */
+function computeSecurityRealmCost(usage, unitPrices) {
+  const { dedicatedVPC, networkPeering } = usage;
+  const sr = unitPrices.securityRealm;
+  const vpcCost = dedicatedVPC ? sr.vpcCost : 0;
+  const peeringCost = networkPeering ? sr.peeringCostPerConnection : 0;
+  const total = round(vpcCost + peeringCost);
+
+  const parts = [];
+  if (dedicatedVPC) parts.push(`VPC: €${sr.vpcCost}`);
+  if (networkPeering) parts.push(`Peering: €${sr.peeringCostPerConnection}`);
+  if (parts.length === 0) parts.push("No dedicated infrastructure");
+  const details = parts.join(" + ") + `. Total: €${total}`;
+  return { cost: total, details };
+}
+
+/**
+ * Computes usage-based cost for an invocation connection
+ * @param {Object} usage - Merged usage values
+ * @param {Object} unitPrices - Unit prices from pricingReference
+ * @returns {{ cost: number, details: string }}
+ */
+function computeInvocationCost(usage, unitPrices) {
+  const { requestsPerMonth, avgPayloadKB, needsApiGateway } = usage;
+  const cp = unitPrices.connections.invocation;
+  const dataTransferGB = (requestsPerMonth * avgPayloadKB) / 1048576;
+  const transferCost = dataTransferGB * cp.dataTransferPerGB;
+  let gatewayCost = 0;
+  if (needsApiGateway) {
+    gatewayCost = cp.apiGatewayBaseCost + (requestsPerMonth / 1000000) * cp.apiGatewayPerMillion;
+  }
+  const total = round(transferCost + gatewayCost);
+
+  const parts = [`${round(dataTransferGB)}GB transfer × €${cp.dataTransferPerGB}/GB = €${round(transferCost)}`];
+  if (needsApiGateway) {
+    parts.push(`API Gateway: €${cp.apiGatewayBaseCost} base + ${(requestsPerMonth / 1000000).toFixed(2)}M × €${cp.apiGatewayPerMillion} = €${round(gatewayCost)}`);
+  }
+  const details = parts.join(" + ") + `. Total: €${total}`;
+  return { cost: total, details };
+}
+
+/**
+ * Computes usage-based cost for a trust connection
+ * @param {Object} usage - Merged usage values
+ * @param {Object} unitPrices - Unit prices from pricingReference
+ * @returns {{ cost: number, details: string }}
+ */
+function computeTrustCost(usage, unitPrices) {
+  const { certificateManaged } = usage;
+  const tp = unitPrices.connections.trust;
+  const certCost = certificateManaged ? tp.managedCertCost : 0;
+  const total = round(certCost + tp.federationBaseCost);
+  const details = `${certificateManaged ? "Managed cert" : "Self-signed"}: €${certCost} + federation: €${tp.federationBaseCost}. Total: €${total}`;
+  return { cost: total, details };
+}
+
+/**
+ * Computes usage-based cost for a legacy connection
+ * @param {Object} usage - Merged usage values
+ * @param {Object} unitPrices - Unit prices from pricingReference
+ * @returns {{ cost: number, details: string }}
+ */
+function computeLegacyConnectionCost(usage, unitPrices) {
+  const { adapterRequired, dataVolumeGB } = usage;
+  const lp = unitPrices.connections.legacyConnection;
+  const adapterCost = adapterRequired ? lp.adapterBaseCost : 0;
+  const transferCost = dataVolumeGB * lp.transferPricePerGB;
+  const total = round(adapterCost + transferCost);
+  const details = `${adapterRequired ? "Adapter" : "No adapter"}: €${adapterCost} + ${dataVolumeGB}GB × €${lp.transferPricePerGB}/GB = €${round(transferCost)}. Total: €${total}`;
+  return { cost: total, details };
+}
+
+/**
+ * Computes the usage-based cost for a single component
+ * @param {Object} component - Parsed component { id, type, label, properties }
+ * @param {Object} usage - Merged usage values for this component
+ * @param {Object} pricingReference - The full pricing reference
+ * @returns {{ cost: number, details: string }}
+ */
+function computeComponentUsageCost(component, usage, pricingReference) {
+  const unitPrices = pricingReference.unitPrices;
+  const componentPricing = pricingReference.components[component.type];
+  const tierCosts = componentPricing
+    ? {
+        low: componentPricing.tiers.low.cost,
+        medium: componentPricing.tiers.medium.cost,
+        high: componentPricing.tiers.high.cost,
+      }
+    : { ...FALLBACK_TIER_COSTS };
+
+  switch (component.type) {
+    case "service":
+      return computeServiceCost(usage, unitPrices, tierCosts);
+    case "application":
+      return computeApplicationCost(usage, unitPrices, tierCosts);
+    case "dataProvider":
+      return computeDataProviderCost(usage, unitPrices, tierCosts);
+    case "identityProvider":
+      return computeIdentityProviderCost(usage, unitPrices);
+    case "processUnit":
+      return computeProcessUnitCost(usage, unitPrices);
+    case "securityRealm":
+      return computeSecurityRealmCost(usage, unitPrices);
+    default:
+      return { cost: tierCosts.medium, details: `Unknown type "${component.type}", using medium tier: €${tierCosts.medium}` };
+  }
+}
+
+/**
+ * Computes the usage-based cost for a single connection
+ * @param {Object} connection - Parsed connection { id, type, from, to, properties }
+ * @param {Object} usage - Merged usage values for this connection
+ * @param {Object} pricingReference - The full pricing reference
+ * @returns {{ cost: number, details: string }}
+ */
+function computeConnectionUsageCost(connection, usage, pricingReference) {
+  const unitPrices = pricingReference.unitPrices;
+
+  switch (connection.type) {
+    case "invocation":
+      return computeInvocationCost(usage, unitPrices);
+    case "trust":
+      return computeTrustCost(usage, unitPrices);
+    case "legacyConnection":
+      return computeLegacyConnectionCost(usage, unitPrices);
+    default:
+      return { cost: 0, details: `Unknown connection type "${connection.type}", no cost` };
+  }
+}
+
+/**
+ * Estimates costs using user-provided usage overrides for precise calculations.
+ * Unlike estimateCost() which returns low/medium/high tiers, this returns a single
+ * precise cost based on actual usage values.
+ *
+ * @param {Object} parsedDiagram - Output from parseDiagram() in diagramParser.js
+ * @param {Object} pricingReference - Parsed JSON from pricingReference.json (must include unitPrices)
+ * @param {Object} usageOverrides - User overrides { components: { id: { field: value } }, connections: { id: { field: value } } }
+ * @returns {Object} - Usage-based cost estimation result
+ */
+function estimateCostWithUsage(parsedDiagram, pricingReference, usageOverrides) {
+  const usageFields = require("./usageFields.json");
+  const warnings = [];
+
+  try {
+    if (!parsedDiagram) throw new Error("parsedDiagram is required");
+    if (!pricingReference) throw new Error("pricingReference is required");
+    if (!pricingReference.unitPrices) throw new Error("pricingReference.unitPrices is required");
+
+    const overrides = usageOverrides || { components: {}, connections: {} };
+    const componentOverrides = overrides.components || {};
+    const connectionOverrides = overrides.connections || {};
+
+    const { components, connections } = parsedDiagram;
+
+    let totalEstimate = 0;
+    const componentBreakdown = [];
+    const connectionBreakdown = [];
+
+    // Process components
+    for (const component of components) {
+      const userOverrides = componentOverrides[component.id] || {};
+      const mergedUsage = mergeWithDefaults("components", component.type, userOverrides, usageFields);
+      const { cost, details } = computeComponentUsageCost(component, mergedUsage, pricingReference);
+
+      componentBreakdown.push({
+        id: component.id,
+        label: component.label,
+        type: component.type,
+        cost: round(cost),
+        usageInputs: userOverrides,
+        costDetails: details,
+      });
+
+      totalEstimate += cost;
+    }
+
+    // Process connections
+    for (const connection of connections) {
+      const userOverrides = connectionOverrides[connection.id] || {};
+      const mergedUsage = mergeWithDefaults("connections", connection.type, userOverrides, usageFields);
+      const { cost, details } = computeConnectionUsageCost(connection, mergedUsage, pricingReference);
+
+      connectionBreakdown.push({
+        id: connection.id,
+        type: connection.type,
+        from: connection.from,
+        to: connection.to,
+        cost: round(cost),
+        usageInputs: userOverrides,
+        costDetails: details,
+      });
+
+      totalEstimate += cost;
+    }
+
+    // Compute diagram-wide modifiers (same as tier-based)
+    const modifierBreakdown = computeModifiers(parsedDiagram, pricingReference);
+    for (const modifier of modifierBreakdown) {
+      totalEstimate += modifier.cost;
+    }
+
+    totalEstimate = round(totalEstimate);
+
+    const result = {
+      totalEstimate,
+      componentBreakdown,
+      connectionBreakdown,
+      modifierBreakdown,
+      metadata: {
+        mode: "usage-based",
+        estimatedAt: new Date().toISOString(),
+        pricingVersion: pricingReference.version,
+        currency: pricingReference.currency,
+        billingPeriod: pricingReference.billingPeriod,
+      },
+    };
+
+    if (warnings.length > 0) {
+      result.warnings = warnings;
+    }
+
+    return result;
+  } catch (error) {
+    return {
+      totalEstimate: 0,
+      componentBreakdown: [],
+      connectionBreakdown: [],
+      modifierBreakdown: [],
+      metadata: {
+        mode: "usage-based",
+        estimatedAt: new Date().toISOString(),
+        pricingVersion: pricingReference?.version || "unknown",
+        currency: pricingReference?.currency || "EUR",
+        billingPeriod: pricingReference?.billingPeriod || "monthly",
+      },
+      errors: [error.message],
+    };
+  }
+}
+
+module.exports = { estimateCost, estimateCostWithUsage };
