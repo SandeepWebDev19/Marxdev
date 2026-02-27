@@ -243,16 +243,16 @@ console.log("\n--- Test: model_simpleRealm ---");
   assert(result.body.data !== undefined, "Response has data field");
   assert(result.body.data.totalEstimate !== undefined, "Response has totalEstimate");
   assert(
-    typeof result.body.data.totalEstimate.low === "number",
-    "totalEstimate.low is a number"
+    typeof result.body.data.totalEstimate.small === "number",
+    "totalEstimate.small is a number"
   );
   assert(
-    typeof result.body.data.totalEstimate.medium === "number",
-    "totalEstimate.medium is a number"
+    typeof result.body.data.totalEstimate.production === "number",
+    "totalEstimate.production is a number"
   );
   assert(
-    typeof result.body.data.totalEstimate.high === "number",
-    "totalEstimate.high is a number"
+    typeof result.body.data.totalEstimate.enterprise === "number",
+    "totalEstimate.enterprise is a number"
   );
   assert(
     Array.isArray(result.body.data.componentBreakdown),
@@ -272,7 +272,7 @@ console.log("\n--- Test: model_simpleRealm ---");
     "metadata.currency is USD"
   );
 
-  console.log(`  Total estimate: $${result.body.data.totalEstimate.low} - $${result.body.data.totalEstimate.high}`);
+  console.log(`  Total estimate: $${result.body.data.totalEstimate.small} - $${result.body.data.totalEstimate.enterprise}`);
 }
 
 // Test 2: Full federation model
@@ -302,7 +302,7 @@ console.log("\n--- Test: model_fullFederation ---");
   assert(crossRealmMod !== undefined, "Has crossRealm modifier");
   assert(crossRealmMod.applied === true, "crossRealm modifier is applied");
 
-  console.log(`  Total estimate: $${result.body.data.totalEstimate.low} - $${result.body.data.totalEstimate.high}`);
+  console.log(`  Total estimate: $${result.body.data.totalEstimate.small} - $${result.body.data.totalEstimate.enterprise}`);
 }
 
 // Test 3: null diagram
@@ -343,16 +343,16 @@ console.log("\n--- Test: empty @graph [] ---");
   assert(result.status === 200, "Returns status 200 for empty @graph");
   assert(result.body.success === true, "Response has success: true");
   assert(
-    result.body.data.totalEstimate.low === 0,
-    "totalEstimate.low is 0 for empty diagram"
+    result.body.data.totalEstimate.small === 0,
+    "totalEstimate.small is 0 for empty diagram"
   );
   assert(
-    result.body.data.totalEstimate.medium === 0,
-    "totalEstimate.medium is 0 for empty diagram"
+    result.body.data.totalEstimate.production === 0,
+    "totalEstimate.production is 0 for empty diagram"
   );
   assert(
-    result.body.data.totalEstimate.high === 0,
-    "totalEstimate.high is 0 for empty diagram"
+    result.body.data.totalEstimate.enterprise === 0,
+    "totalEstimate.enterprise is 0 for empty diagram"
   );
   assert(
     result.body.data.componentBreakdown.length === 0,
@@ -394,10 +394,10 @@ console.log("\n--- Test: response structure validation ---");
 
   // Check totalEstimate structure
   assert(
-    "low" in data.totalEstimate &&
-      "medium" in data.totalEstimate &&
-      "high" in data.totalEstimate,
-    "totalEstimate has low, medium, high"
+    "small" in data.totalEstimate &&
+      "production" in data.totalEstimate &&
+      "enterprise" in data.totalEstimate,
+    "totalEstimate has small, production, enterprise"
   );
 
   // Check componentBreakdown item structure

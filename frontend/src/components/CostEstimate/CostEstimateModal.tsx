@@ -249,7 +249,7 @@ function CollapsibleSection({
 function ComponentBreakdown({ components }: { components: ComponentCost[] }) {
   // Sort by medium cost descending
   const sortedComponents = [...components].sort(
-    (a, b) => b.finalCost.medium - a.finalCost.medium,
+    (a, b) => b.finalCost.production - a.finalCost.production,
   );
 
   return (
@@ -264,13 +264,13 @@ function ComponentBreakdown({ components }: { components: ComponentCost[] }) {
               Type
             </th>
             <th className="text-right py-2 px-2 font-medium text-gray-600">
-              Low
+              Small
             </th>
             <th className="text-right py-2 px-2 font-medium text-gray-600">
-              Medium
+              Production
             </th>
             <th className="text-right py-2 px-2 font-medium text-gray-600">
-              High
+              Enterprise
             </th>
             <th className="text-left py-2 px-2 font-medium text-gray-600">
               Modifiers
@@ -288,13 +288,13 @@ function ComponentBreakdown({ components }: { components: ComponentCost[] }) {
               </td>
               <td className="py-2 px-2 text-gray-600">{component.type}</td>
               <td className="py-2 px-2 text-right text-gray-600">
-                {formatCost(component.finalCost.low)}
+                {formatCost(component.finalCost.small)}
               </td>
               <td className="py-2 px-2 text-right font-medium text-purple-700">
-                {formatCost(component.finalCost.medium)}
+                {formatCost(component.finalCost.production)}
               </td>
               <td className="py-2 px-2 text-right text-gray-600">
-                {formatCost(component.finalCost.high)}
+                {formatCost(component.finalCost.enterprise)}
               </td>
               <td className="py-2 px-2">
                 {component.modifiers.length > 0 ? (
@@ -647,7 +647,7 @@ function RefineEstimateSection({
                 id={comp.id}
                 label={comp.label || comp.id}
                 type={comp.type}
-                currentCost={usageComp?.cost ?? comp.finalCost.medium}
+                currentCost={usageComp?.cost ?? comp.finalCost.production}
                 fields={typeFields.fields}
                 values={usageInputs[comp.id] || {}}
                 onFieldChange={onFieldChange}
@@ -752,14 +752,14 @@ function ResultsDisplay({
           {usageResult ? "Tier-Based Estimate" : "Monthly Estimate"}
         </h3>
         <div className="flex gap-3">
-          <CostCard label="Low" amount={result.totalCost.low} dimmed={!!usageResult} />
+          <CostCard label="Small" amount={result.totalCost.small} dimmed={!!usageResult} />
           <CostCard
-            label="Medium"
-            amount={result.totalCost.medium}
+            label="Production"
+            amount={result.totalCost.production}
             isHighlighted
             dimmed={!!usageResult}
           />
-          <CostCard label="High" amount={result.totalCost.high} dimmed={!!usageResult} />
+          <CostCard label="Enterprise" amount={result.totalCost.enterprise} dimmed={!!usageResult} />
         </div>
       </div>
 

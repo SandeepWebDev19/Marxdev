@@ -3,7 +3,7 @@
  * Takes parsed diagram output and pricing reference to produce cost breakdowns.
  */
 
-const FALLBACK_TIER_COSTS = { low: 9.20, medium: 46.00, high: 184.00 };
+const FALLBACK_TIER_COSTS = { small: 9.20, production: 46.00, enterprise: 184.00 };
 
 /**
  * Rounds a number to 2 decimal places
@@ -34,9 +34,9 @@ function getComponentPricing(type, pricingReference) {
   }
 
   const tierCosts = {
-    low: componentPricing.tiers.low.cost,
-    medium: componentPricing.tiers.medium.cost,
-    high: componentPricing.tiers.high.cost,
+    small: componentPricing.tiers.small.cost,
+    production: componentPricing.tiers.production.cost,
+    enterprise: componentPricing.tiers.enterprise.cost,
   };
 
   return {
@@ -48,7 +48,7 @@ function getComponentPricing(type, pricingReference) {
 
 /**
  * Applies component modifiers to tier costs
- * @param {Object} tierCosts - Base tier costs { low, medium, high }
+ * @param {Object} tierCosts - Base tier costs { small, production, enterprise }
  * @param {Object} componentProperties - Properties from the parsed component
  * @param {Object} modifiers - Modifiers from pricing reference
  * @returns {Object} - { adjustedCosts, appliedModifiers }
@@ -67,9 +67,9 @@ function applyComponentModifiers(tierCosts, componentProperties, modifiers) {
   }
 
   const adjustedCosts = {
-    low: round(tierCosts.low * multiplier),
-    medium: round(tierCosts.medium * multiplier),
-    high: round(tierCosts.high * multiplier),
+    small: round(tierCosts.small * multiplier),
+    production: round(tierCosts.production * multiplier),
+    enterprise: round(tierCosts.enterprise * multiplier),
   };
 
   return { adjustedCosts, appliedModifiers };
@@ -185,7 +185,7 @@ function estimateCost(parsedDiagram, pricingReference) {
     const { components, connections, summary } = parsedDiagram;
 
     // Initialize totals
-    const totalEstimate = { low: 0, medium: 0, high: 0 };
+    const totalEstimate = { small: 0, production: 0, enterprise: 0 };
     const componentBreakdown = [];
     const connectionBreakdown = [];
 
@@ -209,12 +209,12 @@ function estimateCost(parsedDiagram, pricingReference) {
         type: component.type,
         tierCosts: adjustedCosts,
         appliedModifiers,
-        defaultEstimate: adjustedCosts.medium,
+        defaultEstimate: adjustedCosts.production,
       });
 
-      totalEstimate.low += adjustedCosts.low;
-      totalEstimate.medium += adjustedCosts.medium;
-      totalEstimate.high += adjustedCosts.high;
+      totalEstimate.small += adjustedCosts.small;
+      totalEstimate.production += adjustedCosts.production;
+      totalEstimate.enterprise += adjustedCosts.enterprise;
     }
 
     // Process connections
@@ -235,9 +235,9 @@ function estimateCost(parsedDiagram, pricingReference) {
       });
 
       // Connection costs are the same for all tiers
-      totalEstimate.low += cost;
-      totalEstimate.medium += cost;
-      totalEstimate.high += cost;
+      totalEstimate.small += cost;
+      totalEstimate.production += cost;
+      totalEstimate.enterprise += cost;
     }
 
     // Compute diagram-wide modifiers
@@ -245,15 +245,15 @@ function estimateCost(parsedDiagram, pricingReference) {
 
     // Add modifier costs to totals
     for (const modifier of modifierBreakdown) {
-      totalEstimate.low += modifier.cost;
-      totalEstimate.medium += modifier.cost;
-      totalEstimate.high += modifier.cost;
+      totalEstimate.small += modifier.cost;
+      totalEstimate.production += modifier.cost;
+      totalEstimate.enterprise += modifier.cost;
     }
 
     // Round totals
-    totalEstimate.low = round(totalEstimate.low);
-    totalEstimate.medium = round(totalEstimate.medium);
-    totalEstimate.high = round(totalEstimate.high);
+    totalEstimate.small = round(totalEstimate.small);
+    totalEstimate.production = round(totalEstimate.production);
+    totalEstimate.enterprise = round(totalEstimate.enterprise);
 
     // Build result
     const result = {
@@ -280,7 +280,7 @@ function estimateCost(parsedDiagram, pricingReference) {
   } catch (error) {
     // Return partial result with errors
     return {
-      totalEstimate: { low: 0, medium: 0, high: 0 },
+      totalEstimate: { small: 0, production: 0, enterprise: 0 },
       componentBreakdown: [],
       connectionBreakdown: [],
       modifierBreakdown: [],
@@ -349,7 +349,7 @@ function computeServiceCost(usage, unitPrices, tierCosts) {
   }
 
   // Container/VM path: when instanceCount > 1
-  const perInstance = tierCosts.medium;
+  const perInstance = tierCosts.production;
   const total = round(instanceCount * perInstance);
   const details = `${instanceCount} instances × €${round(perInstance)}/instance = €${total}`;
   return { cost: total, details };
@@ -365,7 +365,7 @@ function computeServiceCost(usage, unitPrices, tierCosts) {
 function computeApplicationCost(usage, unitPrices, tierCosts) {
   const { bandwidthGB, storageGB } = usage;
   const ap = unitPrices.application;
-  const baseCost = tierCosts.low;
+  const baseCost = tierCosts.small;
   const bwCost = bandwidthGB * ap.bandwidthPerGB;
   const storageCost = storageGB * ap.storagePerGB;
   const total = round(baseCost + bwCost + storageCost);
@@ -383,7 +383,7 @@ function computeApplicationCost(usage, unitPrices, tierCosts) {
 function computeDataProviderCost(usage, unitPrices, tierCosts) {
   const { storageGB, backupEnabled, multiAZ } = usage;
   const dp = unitPrices.dataProvider;
-  const baseCost = tierCosts.medium;
+  const baseCost = tierCosts.production;
   const storageCost = storageGB * dp.storagePerGB;
   const backupCost = backupEnabled ? storageGB * dp.backupPerGB : 0;
   const multiAZCost = multiAZ ? baseCost : 0;
@@ -549,9 +549,9 @@ function computeComponentUsageCost(component, usage, pricingReference) {
   const componentPricing = pricingReference.components[component.type];
   const tierCosts = componentPricing
     ? {
-        low: componentPricing.tiers.low.cost,
-        medium: componentPricing.tiers.medium.cost,
-        high: componentPricing.tiers.high.cost,
+        small: componentPricing.tiers.small.cost,
+        production: componentPricing.tiers.production.cost,
+        enterprise: componentPricing.tiers.enterprise.cost,
       }
     : { ...FALLBACK_TIER_COSTS };
 
@@ -574,7 +574,7 @@ function computeComponentUsageCost(component, usage, pricingReference) {
     case "dataset":
       return computeUserDefinedCost(usage);
     default:
-      return { cost: tierCosts.medium, details: `Unknown type "${component.type}", using medium tier: €${tierCosts.medium}` };
+      return { cost: tierCosts.production, details: `Unknown type "${component.type}", using production tier: €${tierCosts.production}` };
   }
 }
 

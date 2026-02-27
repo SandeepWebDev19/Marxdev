@@ -199,12 +199,12 @@ console.log("========================================");
     const result = estimateCost(parsed, pricingReference);
 
     assert(
-      result.totalEstimate.low < result.totalEstimate.medium,
-      `[${name}] low < medium (€${result.totalEstimate.low} < €${result.totalEstimate.medium})`
+      result.totalEstimate.small < result.totalEstimate.production,
+      `[${name}] low < medium (€${result.totalEstimate.small} < €${result.totalEstimate.production})`
     );
     assert(
-      result.totalEstimate.medium < result.totalEstimate.high,
-      `[${name}] medium < high (€${result.totalEstimate.medium} < €${result.totalEstimate.high})`
+      result.totalEstimate.production < result.totalEstimate.enterprise,
+      `[${name}] medium < high (€${result.totalEstimate.production} < €${result.totalEstimate.enterprise})`
     );
     assert(
       result.componentBreakdown.length === parsed.summary.totalComponents,

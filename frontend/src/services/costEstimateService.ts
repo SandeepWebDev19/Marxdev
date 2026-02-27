@@ -12,15 +12,15 @@ export type ComponentCost = {
   label: string;
   type: string;
   baseCost: {
-    low: number;
-    medium: number;
-    high: number;
+    small: number;
+    production: number;
+    enterprise: number;
   };
   modifiers: string[];
   finalCost: {
-    low: number;
-    medium: number;
-    high: number;
+    small: number;
+    production: number;
+    enterprise: number;
   };
 };
 
@@ -33,9 +33,9 @@ export type ModifierDetail = {
 
 export type CostEstimateResult = {
   totalCost: {
-    low: number;
-    medium: number;
-    high: number;
+    small: number;
+    production: number;
+    enterprise: number;
   };
   components: ComponentCost[];
   modifiers: ModifierDetail[];
@@ -139,11 +139,11 @@ export async function fetchCostEstimate(diagram: object): Promise<CostEstimateRe
   return {
     totalCost: data.totalEstimate,
     components: (data.componentBreakdown ?? []).map(
-      (c: { id: string; label: string; type: string; tierCosts: { low: number; medium: number; high: number }; appliedModifiers: string[]; defaultEstimate: number }) => ({
+      (c: { id: string; label: string; type: string; tierCosts: { small: number; production: number; enterprise: number }; appliedModifiers: string[]; defaultEstimate: number }) => ({
         id: c.id,
         label: c.label,
         type: c.type,
-        baseCost: { low: c.defaultEstimate, medium: c.defaultEstimate, high: c.defaultEstimate },
+        baseCost: { small: c.defaultEstimate, production: c.defaultEstimate, enterprise: c.defaultEstimate },
         modifiers: c.appliedModifiers ?? [],
         finalCost: c.tierCosts,
       })
