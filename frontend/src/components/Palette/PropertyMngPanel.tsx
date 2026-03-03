@@ -14,9 +14,13 @@ type SelectedItem = {
   label?: string;
   description?: string;
   props?: Record<string, any>;
+  sourceHandle?: string;
+  targetHandle?: string;
   setLabel?: (label: string) => void;
   setDescription?: (desc: string) => void;
   setProp?: (key: string, value: any) => void;
+  setSourceHandle?: (handle: string) => void;
+  setTargetHandle?: (handle: string) => void;
 };
 
 type ModelSnapshot = {
@@ -260,24 +264,63 @@ function ElementTab({ selected }: { selected: SelectedItem | null }) {
           </>
         )}
 
-      {selected.kind === "link" && selected.linkType === "invocation" && (
-        <div className="ppSection">
-          <label className="ppLabel">Protocol</label>
-          <select
-            value={protocol}
-            onChange={(e) => {
-              const newProtocol = e.target.value;
-              setProtocol(newProtocol);
-              selected.setProp?.("protocol", newProtocol);
-              selected.setProp?.("encrypted", newProtocol === "HTTPS");
-            }}
-            className="ppSelect"
-          >
-            <option value="HTTP">HTTP</option>
-            <option value="HTTPS">HTTPS</option>
-            <option value="SOAP">SOAP</option>
-          </select>
-        </div>
+      {selected.kind === "link" && (
+        <>
+          <div className="ppSection">
+            <label className="ppLabel">Source Side</label>
+            <select
+              value={selected.sourceHandle ?? "sRight"}
+              onChange={(e) => selected.setSourceHandle?.(e.target.value)}
+              className="ppSelect"
+            >
+              <option value="sTop">Top</option>
+              <option value="sRight">Right</option>
+              <option value="sBottom">Bottom</option>
+              <option value="sLeft">Left</option>
+              <option value="sTL">Top-Left Corner</option>
+              <option value="sTR">Top-Right Corner</option>
+              <option value="sBL">Bottom-Left Corner</option>
+              <option value="sBR">Bottom-Right Corner</option>
+            </select>
+          </div>
+          <div className="ppSection">
+            <label className="ppLabel">Target Side</label>
+            <select
+              value={selected.targetHandle ?? "tLeft"}
+              onChange={(e) => selected.setTargetHandle?.(e.target.value)}
+              className="ppSelect"
+            >
+              <option value="tTop">Top</option>
+              <option value="tRight">Right</option>
+              <option value="tBottom">Bottom</option>
+              <option value="tLeft">Left</option>
+              <option value="tTL">Top-Left Corner</option>
+              <option value="tTR">Top-Right Corner</option>
+              <option value="tBL">Bottom-Left Corner</option>
+              <option value="tBR">Bottom-Right Corner</option>
+            </select>
+          </div>
+
+          {selected.linkType === "invocation" && (
+            <div className="ppSection">
+              <label className="ppLabel">Protocol</label>
+              <select
+                value={protocol}
+                onChange={(e) => {
+                  const newProtocol = e.target.value;
+                  setProtocol(newProtocol);
+                  selected.setProp?.("protocol", newProtocol);
+                  selected.setProp?.("encrypted", newProtocol === "HTTPS");
+                }}
+                className="ppSelect"
+              >
+                <option value="HTTP">HTTP</option>
+                <option value="HTTPS">HTTPS</option>
+                <option value="SOAP">SOAP</option>
+              </select>
+            </div>
+          )}
+        </>
       )}
     </div>
   );
