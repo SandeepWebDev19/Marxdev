@@ -517,7 +517,7 @@ function DiagramTab({
         <div style={{ marginTop: "12px" }}>
           <label className="ppLabel">Comment</label>
           <textarea
-            placeholder="Describe your diagram"
+            placeholder="Your comments"
             value={diagramDescription}
             onChange={(e) => setDiagramDescription(e.target.value)}
             className="ppInput"
