@@ -515,7 +515,7 @@ function DiagramTab({
         </div>
 
         <div style={{ marginTop: "12px" }}>
-          <label className="ppLabel">Description</label>
+          <label className="ppLabel">Comment</label>
           <textarea
             placeholder="Describe your diagram"
             value={diagramDescription}
