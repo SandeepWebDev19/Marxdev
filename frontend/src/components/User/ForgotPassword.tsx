@@ -3,6 +3,7 @@ import axios from "axios";
 import "./ForgotPassword.css";
 import illustration from "../../assets/forgetpw_img.png";
 import { Link, useNavigate } from "react-router-dom";
+import toast from "react-hot-toast";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
@@ -15,8 +16,6 @@ const ForgotPassword: React.FC = () => {
 
   const [otpSent, setOtpSent] = useState(false);
 
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
 
   const navigate = useNavigate();
@@ -31,11 +30,9 @@ const ForgotPassword: React.FC = () => {
   // STEP 1 – request OTP
   const handleRequestOtp = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError("");
-    setSuccess("");
 
     if (!email) {
-      setError("Please enter your email address.");
+      toast.error("Please enter your email address.");
       return;
     }
 
@@ -52,14 +49,12 @@ const ForgotPassword: React.FC = () => {
         setOtp("");
         setNewPassword("");
         setConfirmPassword("");
-
-        setSuccess("OTP sent to your email");
-        setTimeout(() => setSuccess(""), 3000);
+        toast.success("OTP sent to your email");
       } else {
-        setError(res.data.error || "Could not send OTP.");
+        toast.error(res.data.error || "Could not send OTP.");
       }
     } catch (err: any) {
-      setError(err.response?.data?.error || "Could not send OTP.");
+      toast.error(err.response?.data?.error || "Could not send OTP.");
     } finally {
       setLoading(false);
     }
@@ -68,21 +63,19 @@ const ForgotPassword: React.FC = () => {
   // STEP 2 – reset password using OTP
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError("");
-    setSuccess("");
 
     if (!otp) {
-      setError("Please enter the OTP you received.");
+      toast.error("Please enter the OTP you received.");
       return;
     }
 
     if (newPassword.length < 5) {
-      setError("Password must be at least 5 characters.");
+      toast.error("Password must be at least 5 characters.");
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      setError("Passwords do not match.");
+      toast.error("Passwords do not match.");
       return;
     }
 
@@ -99,17 +92,13 @@ const ForgotPassword: React.FC = () => {
       );
 
       if (res.data.success) {
-        setSuccess("Password updated successfully");
-
-        setTimeout(() => {
-          setSuccess("");
-          navigate("/login");
-        }, 2000);
+        toast.success("Password updated successfully");
+        setTimeout(() => navigate("/login"), 2000);
       } else {
-        setError(res.data.error || "Could not reset password.");
+        toast.error(res.data.error || "Could not reset password.");
       }
     } catch (err: any) {
-      setError(err.response?.data?.error || "Could not reset password.");
+      toast.error(err.response?.data?.error || "Could not reset password.");
     } finally {
       setLoading(false);
     }
@@ -173,9 +162,6 @@ const ForgotPassword: React.FC = () => {
                 />
               </>
             )}
-
-            {error && <p className="error">{error}</p>}
-            {success && <p className="success">{success}</p>}
 
             <div className="form-actions">
               <button className="login-btn" type="submit" disabled={loading}>

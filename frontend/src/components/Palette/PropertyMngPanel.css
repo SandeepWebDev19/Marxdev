@@ -44,8 +44,8 @@
 
 .ppInput:focus,
 .ppSelect:focus {
-  border-color: rgba(99, 102, 241, 0.6);
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+  border-color: rgba(108, 77, 255, 0.6);
+  box-shadow: 0 0 0 3px rgba(108, 77, 255, 0.15);
 }
 
 .ppRow {
@@ -134,8 +134,8 @@
 
 .ppInput:focus,
 .ppSelect:focus {
-  border-color: rgba(99, 102, 241, 0.6);
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+  border-color: rgba(108, 77, 255, 0.6);
+  box-shadow: 0 0 0 3px rgba(108, 77, 255, 0.15);
 }
 
 .ppRow {
@@ -279,14 +279,14 @@
 
 .ppInput:hover,
 .ppSelect:hover {
-  border-color: rgba(99, 102, 241, 0.4);
+  border-color: rgba(108, 77, 255, 0.4);
   background: #f9fafb;
 }
 
 .ppInput:focus,
 .ppSelect:focus {
-  border-color: rgba(99, 102, 241, 0.8);
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+  border-color: rgba(108, 77, 255, 0.8);
+  box-shadow: 0 0 0 3px rgba(108, 77, 255, 0.12);
   background: #ffffff;
 }
 
@@ -342,15 +342,15 @@
 }
 
 .ppBtn.primary {
-  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
-  border-color: rgba(99, 102, 241, 0.3);
+  background: linear-gradient(135deg, #8c5bff 0%, #6c4dff 100%);
+  border-color: rgba(108, 77, 255, 0.3);
   color: #ffffff;
   font-weight: 700;
 }
 
 .ppBtn.primary:hover {
-  background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
-  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+  background: linear-gradient(135deg, #6c4dff 0%, #5a3fd4 100%);
+  box-shadow: 0 4px 12px rgba(108, 77, 255, 0.3);
 }
 
 /* Read-Only Field */
@@ -410,7 +410,7 @@
 }
 
 .ppTab.active {
-  color: #6366f1;
+  color: #8c5bff;
 }
 
 .ppTab.active::after {
@@ -420,7 +420,7 @@
   left: 0;
   right: 0;
   height: 2px;
-  background: linear-gradient(90deg, #6366f1 0%, #4f46e5 100%);
+  background: linear-gradient(90deg, #8c5bff 0%, #6c4dff 100%);
 }
 
 /* Slider */
@@ -441,31 +441,31 @@
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+  background: linear-gradient(135deg, #8c5bff 0%, #6c4dff 100%);
   cursor: pointer;
-  box-shadow: 0 2px 6px rgba(99, 102, 241, 0.4);
+  box-shadow: 0 2px 6px rgba(108, 77, 255, 0.4);
   transition: all 0.2s ease;
 }
 
 .ppSlider::-webkit-slider-thumb:hover {
   transform: scale(1.15);
-  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.5);
+  box-shadow: 0 4px 12px rgba(108, 77, 255, 0.5);
 }
 
 .ppSlider::-moz-range-thumb {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+  background: linear-gradient(135deg, #8c5bff 0%, #6c4dff 100%);
   cursor: pointer;
   border: none;
-  box-shadow: 0 2px 6px rgba(99, 102, 241, 0.4);
+  box-shadow: 0 2px 6px rgba(108, 77, 255, 0.4);
   transition: all 0.2s ease;
 }
 
 .ppSlider::-moz-range-thumb:hover {
   transform: scale(1.15);
-  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.5);
+  box-shadow: 0 4px 12px rgba(108, 77, 255, 0.5);
 }
 
 /* Close Button */
@@ -502,7 +502,7 @@
   position: fixed;
   right: 16px;
   top: 16px;
-  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+  background: linear-gradient(135deg, #8c5bff 0%, #6c4dff 100%);
   color: #ffffff;
   border: none;
   padding: 10px 16px;
@@ -510,14 +510,14 @@
   cursor: pointer;
   font-weight: 700;
   font-size: 14px;
-  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+  box-shadow: 0 4px 12px rgba(108, 77, 255, 0.3);
   transition: all 0.2s ease;
   z-index: 40;
 }
 
 .ppPanelToggle:hover {
-  background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
-  box-shadow: 0 6px 16px rgba(99, 102, 241, 0.4);
+  background: linear-gradient(135deg, #6c4dff 0%, #5a3fd4 100%);
+  box-shadow: 0 6px 16px rgba(108, 77, 255, 0.4);
   transform: translateY(-2px);
 }
 
@@ -528,7 +528,7 @@
   top: 0;
   bottom: 0;
   width: 4px;
-  background: rgba(99, 102, 241, 0.2);
+  background: rgba(108, 77, 255, 0.2);
   cursor: col-resize;
   transition: all 0.2s ease;
   z-index: 50;
@@ -536,12 +536,12 @@
 }
 
 .ppResizeHandle:hover {
-  background: #6366f1;
+  background: #8c5bff;
   width: 6px;
 }
 
 .ppResizeHandle:active {
-  background: #4f46e5;
+  background: #6c4dff;
 }
 
 /* Scrollbar Styling */
@@ -784,7 +784,7 @@
 
 /* Focus State */
 :focus-visible {
-  outline: 2px solid rgba(42, 45, 212, 0.6);
+  outline: 2px solid rgba(108, 77, 255, 0.6);
   outline-offset: 2px;
 }
 

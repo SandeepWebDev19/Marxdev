@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useAuth } from "../../context/AuthContext";
+import toast from "react-hot-toast";
 import "./PricingPage.css";
 import axios from "axios";
 
@@ -108,7 +109,6 @@ export default function PricingPage() {
   const [plans, setPlans] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [upgradingFor, setUpgradingFor] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     fetchPlans();
@@ -122,7 +122,7 @@ export default function PricingPage() {
       }
     } catch (err) {
       console.error("Failed to fetch plans", err);
-      setError("Failed to load subscription plans.");
+      toast.error("Failed to load subscription plans.");
     } finally {
       setLoading(false);
     }
@@ -131,7 +131,6 @@ export default function PricingPage() {
   const handleUpgrade = async (planName: string) => {
     if (!token) return;
     setUpgradingFor(planName);
-    setError(null);
 
     try {
       const res = await axios.put(
@@ -144,7 +143,7 @@ export default function PricingPage() {
         // Success feedback handled by refreshed UI
       }
     } catch (err: any) {
-      setError(err.response?.data?.error || "Failed to update plan.");
+      toast.error(err.response?.data?.error || "Failed to update plan.");
     } finally {
       setUpgradingFor(null);
     }
@@ -165,7 +164,6 @@ export default function PricingPage() {
       <div className="pricing-header">
         <h1>Simple, Transparent Pricing</h1>
         <p>Choose the plan that fits your architecture design needs.</p>
-        {error && <div className="pricing-error">{error}</div>}
       </div>
 
       <div className="plans-grid">
@@ -176,7 +174,7 @@ export default function PricingPage() {
             { text: "Cost Modeling", included: p.features.costModeling },
             { text: "Voice Commands", included: p.features.voiceDiagram },
             {
-              text: "Jira/GitHub Integration",
+              text: "Confluence/GitHub Integration",
               included: p.features.integrations,
             },
           ];

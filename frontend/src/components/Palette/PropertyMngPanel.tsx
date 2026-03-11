@@ -1,7 +1,9 @@
 import { useState, useRef, useEffect, useMemo } from "react";
 import { toPng } from "html-to-image";
+import toast from "react-hot-toast";
 import "./PropertyMngPanel.css";
 import { buildExportJSONLD } from "../../utils/exportJSONLD";
+import { buildExportJSON, buildExportTurtle } from "../../utils/exportFormats";
 import { useAuth } from "../../context/AuthContext";
 
 type SelectedItem = {
@@ -30,7 +32,6 @@ interface PropertyMngPanelProps {
   onImport?: (diagram: any) => void;
 }
 
-type SnackbarState = { message: string; type: "success" | "error" } | null;
 type NotifyFn = (message: string, type?: "success" | "error") => void;
 
 // Utility Functions
@@ -71,133 +72,6 @@ function downloadText(
   a.download = filename;
   a.click();
   URL.revokeObjectURL(url);
-}
-
-function ttlEscape(s: string): string {
-  return String(s)
-    .replace(/\\/g, "\\\\")
-    .replace(/"/g, '\\"')
-    .replace(/\n/g, "\\n");
-}
-
-function buildExportJSON(model: ModelSnapshot): Record<string, any> {
-  return {
-    version: 1,
-    exportedAt: new Date().toISOString(),
-    nodes: model.nodes
-      .filter((n) => n?.type === "wam")
-      .map((n) => ({
-        id: n.id,
-        type: n.data?.wamType ?? "unknown",
-        label: n.data?.label ?? "",
-        description: n.data?.description ?? "",
-        props: n.data?.props ?? {},
-        position: n.position,
-      })),
-    edges: model.edges.map((e) => ({
-      id: e.id,
-      type: e.data?.linkType ?? "link",
-      from: e.source,
-      to: e.target,
-      description: e.data?.description ?? "",
-      props: e.data?.props ?? {},
-    })),
-  };
-}
-
-function buildExportTurtle(model: ModelSnapshot): string {
-  const BASE = "https://tucid/cpm/";
-  const wamNS = `${BASE}wam#`;
-  const exNS = `${BASE}diagram#`;
-
-  const lines: string[] = [];
-  lines.push(`@prefix wam: <${wamNS}> .`);
-  lines.push(`@prefix ex: <${exNS}> .`);
-  lines.push(`@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .`);
-  lines.push(`@prefix dct: <http://purl.org/dc/terms/> .`);
-  lines.push("");
-
-  for (const n of model.nodes.filter((x) => x?.type === "wam")) {
-    const id = `ex:${n.id}`;
-    const wamType = n.data?.wamType ?? "Unknown";
-    const label = n.data?.label ?? "";
-    const description = n.data?.description ?? "";
-    const props = n.data?.props ?? {};
-
-    lines.push(`${id} a wam:${wamType} ;`);
-    if (label) lines.push(`  rdfs:label "${ttlEscape(label)}" ;`);
-    if (description)
-      lines.push(`  dct:description "${ttlEscape(description)}" ;`);
-
-    for (const [k, v] of Object.entries(props)) {
-      if (v === undefined || v === null || v === "") continue;
-      const lit =
-        typeof v === "boolean" || typeof v === "number"
-          ? `"${String(v)}"`
-          : `"${ttlEscape(String(v))}"`;
-      lines.push(`  wam:${k} ${lit} ;`);
-    }
-
-    lines[lines.length - 1] = lines[lines.length - 1].replace(/;$/, ".");
-    lines.push("");
-  }
-
-  for (const e of model.edges) {
-    const edgeId = `ex:${e.id}`;
-    const s = `ex:${e.source}`;
-    const t = `ex:${e.target}`;
-    const linkType = e.data?.linkType ?? "link";
-    const description = e.data?.description ?? "";
-    const props = e.data?.props ?? {};
-
-    lines.push(`${edgeId} a wam:${linkType} ;`);
-    lines.push(`  wam:from ${s} ;`);
-    lines.push(`  wam:to ${t} ;`);
-    if (description)
-      lines.push(`  dct:description "${ttlEscape(description)}" ;`);
-
-    for (const [k, v] of Object.entries(props)) {
-      if (v === undefined || v === null || v === "") continue;
-      const lit =
-        typeof v === "boolean" || typeof v === "number"
-          ? `"${String(v)}"`
-          : `"${ttlEscape(String(v))}"`;
-      lines.push(`  wam:${k} ${lit} ;`);
-    }
-
-    lines[lines.length - 1] = lines[lines.length - 1].replace(/;$/, ".");
-    lines.push("");
-  }
-
-  return lines.join("\n");
-}
-
-// Minimal Snackbar UI (no external libs)
-function Snackbar({
-  value,
-  onClose,
-}: {
-  value: SnackbarState;
-  onClose: () => void;
-}) {
-  if (!value) return null;
-
-  const isSuccess = value.type === "success";
-
-  return (
-    <div
-      role="status"
-      aria-live="polite"
-      className={`ppSnackbar ${isSuccess ? "success" : "error"}`}
-      onClick={onClose}
-      title="Click to dismiss"
-    >
-      <span className="ppSnackbarMsg">{value.message}</span>
-      <button className="ppSnackbarClose" onClick={onClose} aria-label="Close">
-        ✕
-      </button>
-    </div>
-  );
 }
 
 // Element Tab Component
@@ -252,7 +126,7 @@ function ElementTab({ selected }: { selected: SelectedItem | null }) {
     <div>
       {selected.kind === "wam" && (
         <div className="ppSection">
-          <label className="ppLabel">Label</label>
+          <label className="ppLabel">Label *</label>
           <input
             type="text"
             placeholder="Write a label"
@@ -284,8 +158,7 @@ function ElementTab({ selected }: { selected: SelectedItem | null }) {
           style={{ height: "100px" }}
         />
         <p className="ppHint">
-          Required: Explain role, responsibility, and interactions (ENFIELD
-          Descriptive Language).
+          Explain role, responsibility, and interactions.
         </p>
       </div>
 
@@ -385,24 +258,6 @@ function ElementTab({ selected }: { selected: SelectedItem | null }) {
               </>
             )}
           </>
-        )}
-
-      {selected.kind === "wam" &&
-        (selected.wamType === "service" ||
-          selected.wamType === "aiService") && (
-          <div className="ppSection">
-            <label className="ppLabel">Endpoint</label>
-            <input
-              type="text"
-              placeholder="https://api.example.com/..."
-              value={endpoint}
-              onChange={(e) => {
-                setEndpoint(e.target.value);
-                selected.setProp?.("endpoint", e.target.value);
-              }}
-              className="ppInput"
-            />
-          </div>
         )}
 
       {selected.kind === "link" && selected.linkType === "invocation" && (
@@ -626,17 +481,6 @@ function DiagramTab({
         </div>
 
         <div style={{ marginTop: "12px" }}>
-          <label className="ppLabel">Tags</label>
-          <input
-            type="text"
-            placeholder="Separate with commas"
-            value={tags}
-            onChange={(e) => setTags(e.target.value)}
-            className="ppInput"
-          />
-        </div>
-
-        <div style={{ marginTop: "12px" }}>
           <label className="ppLabel">Diagram Type</label>
           <select
             value={diagramType}
@@ -644,9 +488,6 @@ function DiagramTab({
             className="ppSelect"
           >
             <option>Architecture Diagram</option>
-            <option>Flow Diagram</option>
-            <option>Component Diagram</option>
-            <option>Sequence Diagram</option>
           </select>
         </div>
       </div>
@@ -897,6 +738,14 @@ function ExportTab({
           </option>
           <option value="png">PNG</option>
         </select>
+        {isFreePlan && (
+          <div
+            className="ppHint"
+            style={{ marginTop: "6px", color: "#a855f7" }}
+          >
+            🔒 Upgrade to unlock advanced formats.
+          </div>
+        )}
       </div>
 
       <div className="ppSection">
@@ -940,7 +789,7 @@ function ExportTab({
         style={{
           marginTop: "16px",
           padding: "12px",
-          background: "rgba(99, 102, 241, 0.1)",
+          background: "rgba(108, 77, 255, 0.1)",
         }}
       >
         <strong>Formats:</strong>
@@ -981,16 +830,13 @@ export default function PropertyMngPanel({
     "element",
   );
   const panelRef = useRef<HTMLDivElement>(null);
-  const [snackbar, setSnackbar] = useState<SnackbarState>(null);
-
-  useEffect(() => {
-    if (!snackbar) return;
-    const t = window.setTimeout(() => setSnackbar(null), 4000);
-    return () => window.clearTimeout(t);
-  }, [snackbar]);
 
   const notify: NotifyFn = (message, type = "success") => {
-    setSnackbar({ message, type });
+    if (type === "error") {
+      toast.error(message);
+    } else {
+      toast.success(message);
+    }
   };
 
   return (
@@ -1032,8 +878,6 @@ export default function PropertyMngPanel({
           <ExportTab model={model} notify={notify} onImport={onImport} />
         )}
       </div>
-
-      <Snackbar value={snackbar} onClose={() => setSnackbar(null)} />
     </div>
   );
 }

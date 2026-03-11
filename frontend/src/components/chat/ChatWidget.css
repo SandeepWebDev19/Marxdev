@@ -1,97 +1,146 @@
+/* ── Design tokens ─────────────────────────────────────────────────────────── */
+
 :root {
-  --brand: #4f46e5;
+  --brand: #6c4dff;
+  --brand-dark: #5a3fd4;
+  --brand-light: #8c5bff;
   --text: #0f172a;
-  --muted: #64748b;
+  --text-muted: #64748b;
   --panel: #ffffff;
-  --border: rgba(0, 0, 0, 0.08);
-  --shadow: 0 18px 55px rgba(0, 0, 0, 0.18);
-  --radius: 18px;
-  --font:
-    ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-    Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+  --surface: #f8fafc;
+  --border: rgba(0, 0, 0, 0.07);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.22), 0 4px 16px rgba(0, 0, 0, 0.1);
+  --radius: 20px;
+  --font: 'Manrope', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
+/* ── Overlay ────────────────────────────────────────────────────────────────── */
 .chatOverlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.25);
+  background: rgba(15, 23, 42, 0.35);
+  backdrop-filter: blur(4px);
   display: flex;
   align-items: flex-end;
   justify-content: flex-end;
-  padding: 18px;
+  padding: 20px;
   z-index: 99999;
   font-family: var(--font);
   color: var(--text);
 }
 
+/* ── Panel ──────────────────────────────────────────────────────────────────── */
 .chatPanel {
-  width: min(520px, 92vw);
-  height: min(720px, 88vh);
+  width: min(500px, 92vw);
+  height: min(700px, 88vh);
   background: var(--panel);
   border-radius: var(--radius);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-lg);
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  animation: chatSlideUp 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
-/* Safety: prevent any image inside panel from overflowing */
+@keyframes chatSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 .chatPanel img {
   max-width: 100%;
 }
 
+/* ── Header ─────────────────────────────────────────────────────────────────── */
 .chatHeader {
-  padding: 20px 24px;
-  border-bottom: none;
+  padding: 14px 18px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  background: linear-gradient(135deg, #8b9cff 0%, #a78bfa 50%, #c084fc 100%);
-  color: white;
-  box-shadow: 0 2px 12px rgba(139, 156, 255, 0.2);
+  background: linear-gradient(135deg, #6c4dff 0%, #7c3aed 55%, #a855f7 100%);
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.chatHeader::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.12) 0%, transparent 60%);
+  pointer-events: none;
+}
+
+/* Decorative blobs */
+.chatHeader::before {
+  content: '';
+  position: absolute;
+  width: 180px;
+  height: 180px;
+  right: -40px;
+  top: -60px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 50%;
+  pointer-events: none;
 }
 
 .chatTitle {
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 700;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   letter-spacing: -0.02em;
+  color: white;
+  position: relative;
+  z-index: 1;
 }
 
 .chatTitleIcon {
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   object-fit: contain;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.2);
+  padding: 3px;
 }
 
 .chatHeaderRight {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 10px;
+  position: relative;
+  z-index: 1;
 }
 
+/* Usage badge */
 .ai-usage-badge {
-  background: rgba(139, 156, 255, 0.12);
-  color: #6366f1;
+  background: rgba(255, 255, 255, 0.15);
+  color: rgba(255, 255, 255, 0.95);
   padding: 4px 10px;
   border-radius: 20px;
   font-size: 11px;
-  font-weight: 700;
-  border: 1px solid rgba(139, 156, 255, 0.2);
+  font-weight: 600;
+  border: 1px solid rgba(255, 255, 255, 0.2);
   white-space: nowrap;
   cursor: default;
-  transition: all 0.2s ease;
+  transition: background 0.2s;
 }
 
 .ai-usage-badge:hover {
-  background: rgba(139, 156, 255, 0.2);
-  transform: translateY(-1px);
+  background: rgba(255, 255, 255, 0.22);
 }
 
 .usage-infinity {
@@ -100,46 +149,70 @@
   vertical-align: middle;
 }
 
+/* Show details toggle */
 .chatToggle {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.9);
+  gap: 7px;
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.85);
   user-select: none;
+  cursor: pointer;
 }
 
+/* Close button */
 .chatClose {
   border: none;
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.18);
   cursor: pointer;
-  font-size: 18px;
+  font-size: 16px;
   line-height: 1;
   color: white;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.2s;
+  transition: background 0.2s, transform 0.15s;
 }
 
 .chatClose:hover {
-  background: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.28);
+  transform: scale(1.08);
 }
 
+/* ── Messages area ───────────────────────────────────────────────────────────── */
 .chatMessages {
   flex: 1;
   overflow-y: auto;
-  padding: 16px 14px;
-  background: #f6f7fb;
+  padding: 18px 16px;
+  background: #f4f5f9;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  scroll-behavior: smooth;
 }
 
+/* Custom scrollbar */
+.chatMessages::-webkit-scrollbar {
+  width: 5px;
+}
+
+.chatMessages::-webkit-scrollbar-thumb {
+  background: rgba(108, 77, 255, 0.2);
+  border-radius: 99px;
+}
+
+.chatMessages::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ── Message rows / bubbles ─────────────────────────────────────────────────── */
 .chatRow {
   display: flex;
   width: 100%;
-  margin: 10px 0;
+  margin: 4px 0;
 }
 
 .chatRow.left {
@@ -150,48 +223,80 @@
   justify-content: flex-end;
 }
 
-/* Bubbles */
 .bubble {
-  max-width: 78%;
+  max-width: 80%;
   width: fit-content;
-  border-radius: 16px;
-  padding: 12px 14px;
+  border-radius: 18px;
+  padding: 11px 14px;
   overflow: hidden;
   align-self: flex-start;
-  line-height: 1.45;
-  font-size: 14px;
+  line-height: 1.55;
+  font-size: 13.5px;
   word-break: break-word;
+  position: relative;
 }
 
+/* User bubble — rich indigo gradient */
 .bubble.user {
-  background: rgba(79, 70, 229, 0.92);
+  background: linear-gradient(135deg, #8c5bff 0%, #6c4dff 100%);
   color: #fff;
-  border: 1px solid rgba(79, 70, 229, 0.12);
-  border-top-right-radius: 10px;
-  box-shadow: 0 6px 18px rgba(79, 70, 229, 0.18);
+  border-bottom-right-radius: 5px;
+  box-shadow: 0 4px 14px rgba(108, 77, 255, 0.3);
 }
 
+/* AI bubble — crisp white card */
 .bubble.assistant {
   background: #fff;
-  border: 1px solid var(--border);
+  border: 1px solid rgba(0, 0, 0, 0.07);
   color: var(--text);
-  border-top-left-radius: 10px;
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+  border-bottom-left-radius: 5px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
 }
 
-/* Message text (keeps \n line breaks readable) */
+/* Text inside bubbles */
 .chatText {
   white-space: pre-wrap;
   word-break: break-word;
-  line-height: 1.5;
+  line-height: 1.6;
 }
 
-/* Rich text rendering (if used anywhere) */
 .chatRichText .chatLine {
   white-space: pre-wrap;
 }
 
-/* Fix / Apply buttons area */
+.chatTextMuted {
+  opacity: 0.65;
+  font-size: 13px;
+}
+
+/* Image in chat */
+.chatImageWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(300px, 60vw);
+  max-width: 100%;
+}
+
+.chatImage {
+  display: block;
+  width: 100%;
+  max-height: 170px;
+  height: auto;
+  object-fit: contain;
+  border-radius: 12px;
+  cursor: pointer;
+  background: #f1f5f9;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.chatImageCaption {
+  font-size: 12px;
+  opacity: 0.7;
+  word-break: break-word;
+}
+
+/* ── Action / fix buttons ───────────────────────────────────────────────────── */
 .chatFixRow {
   margin: 10px 0 2px;
   display: flex;
@@ -199,150 +304,283 @@
 }
 
 .fixBtn {
-  border: 1px solid rgba(79, 70, 229, 0.35);
-  border-radius: 12px;
-  padding: 10px 14px;
-  cursor: pointer;
-  background: var(--brand);
-  color: white;
-  font-weight: 800;
-  box-shadow: 0 8px 20px rgba(79, 70, 229, 0.18);
-}
-
-.fixBtn:hover {
-  filter: brightness(0.97);
-}
-
-.fixBtn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-/* Optional secondary style (use className="fixBtn fixBtnSecondary") */
-.fixBtnSecondary {
-  background: #111827;
-  border: 1px solid rgba(17, 24, 39, 0.2);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
-}
-
-/* Image preview (no overflow, nice thumbnail) */
-.chatImageWrap {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  width: min(320px, 62vw);
-  max-width: 100%;
-  margin: 0;
-}
-
-.chatImage {
-  display: block;
-  width: 100%;
-  max-width: 100%;
-  max-height: 180px;
-  height: auto;
-  object-fit: contain;
-  border-radius: 12px;
-  cursor: pointer;
-  background: #fff;
-  border: 1px solid rgba(0, 0, 0, 0.1);
-}
-
-.chatImageCaption {
-  font-size: 12px;
-  opacity: 0.75;
-  word-break: break-word;
-}
-
-.chatTextMuted {
-  opacity: 0.7;
-  font-size: 13px;
-}
-
-/* Input bar */
-.chatInputBar {
-  border-top: 1px solid var(--border);
-  padding: 10px 12px;
-  display: flex;
-  align-items: flex-end;
-  gap: 10px;
-  background: #fff;
-  flex-wrap: wrap;
-  /* ✅ allows pending preview to go on top row */
-}
-
-.attachBtn {
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  border-radius: 12px;
-  background: rgba(15, 23, 42, 0.06);
-  cursor: pointer;
-  user-select: none;
-  flex: 0 0 auto;
-}
-
-.attachBtn:hover {
-  background: rgba(15, 23, 42, 0.09);
-}
-
-.fileInput {
-  display: none;
-}
-
-.chatTextarea {
-  width: 100%;
-  resize: none;
-  border: 1px solid rgba(0, 0, 0, 0.1);
-  border-radius: 16px;
-  padding: 10px 12px;
-  outline: none;
-  font: inherit;
-  line-height: 1.35;
-  min-height: 40px;
-  max-height: 120px;
-  overflow-y: auto;
-  background: #fff;
-  flex: 1 1 auto;
-  /* ✅ expands properly */
-  width: auto;
-  /* ✅ don’t force full width in a wrapped flex row */
-  min-width: 220px;
-}
-
-.chatTextarea:focus {
-  border-color: rgba(79, 70, 229, 0.55);
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
-}
-
-.sendBtn {
-  border-radius: 14px;
-  padding: 0 14px;
   border: none;
+  border-radius: 11px;
+  padding: 9px 16px;
   cursor: pointer;
   background: var(--brand);
   color: white;
   font-weight: 700;
-  box-shadow: 0 2px 10px rgba(79, 70, 229, 0.18);
-  height: 40px;
+  font-size: 13px;
+  box-shadow: 0 4px 14px rgba(108, 77, 255, 0.25);
+  transition: all 0.18s ease;
+}
+
+.fixBtn:hover {
+  background: var(--brand-dark);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(108, 77, 255, 0.32);
+}
+
+.fixBtn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.fixBtnSecondary {
+  background: #1e293b;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+}
+
+.fixBtnSecondary:hover {
+  background: #0f172a;
+}
+
+/* Action buttons (apply / explain row) */
+.actionButtons {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.actionBtn {
+  flex: 1;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: none;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  font-family: var(--font);
+}
+
+.actionBtn.primary {
+  background: var(--brand);
+  color: white;
+  box-shadow: 0 4px 14px rgba(108, 77, 255, 0.28);
+}
+
+.actionBtn.primary:hover {
+  background: var(--brand-dark);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(108, 77, 255, 0.35);
+}
+
+.actionBtn.secondary {
+  background: white;
+  color: var(--text);
+  border: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.actionBtn.secondary:hover {
+  background: #f8fafc;
+}
+
+.actionBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+/* ── Input bar ──────────────────────────────────────────────────────────────── */
+.chatInputBar {
+  border-top: 1px solid var(--border);
+  padding: 10px 12px;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* The visible pill */
+.chatInputPill {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  background: #f1f5f9;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 26px;
+  padding: 6px 6px 6px 4px;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+
+.chatInputPill:focus-within {
+  border-color: #818cf8;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(108, 77, 255, 0.1);
+}
+
+/* Icon buttons inside the pill (attach + mic fallback) */
+.pillIconBtn {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  user-select: none;
+  color: #94a3b8;
+  flex: 0 0 auto;
+  align-self: flex-end;
+  margin-bottom: 1px;
+  transition: color 0.18s, background 0.18s, transform 0.15s;
+  padding: 0;
+}
+
+.pillIconBtn:hover {
+  color: var(--brand);
+  background: rgba(108, 77, 255, 0.08);
+  transform: scale(1.1);
+}
+
+/* Hide the real file input */
+.fileInput {
+  display: none;
+}
+
+/* Completely transparent textarea inside the pill */
+.chatTextarea {
+  flex: 1 1 auto;
+  min-width: 0;
+  resize: none;
+  border: none;
+  background: transparent;
+  outline: none;
+  font-family: var(--font);
+  font-size: 13.5px;
+  line-height: 1.5;
+  min-height: 24px;
+  max-height: 110px;
+  overflow-y: auto;
+  color: var(--text);
+  padding: 7px 6px;
+  align-self: center;
+}
+
+.chatTextarea::placeholder {
+  color: #94a3b8;
+}
+
+/* Right-side actions cluster */
+.pillActions {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  flex: 0 0 auto;
+  align-self: flex-end;
+  padding-bottom: 1px;
+}
+
+/* Send button — circular gradient */
+.pillSendBtn {
+  width: 34px;
+  height: 34px;
+  border: none;
+  background: linear-gradient(135deg, #8c5bff 0%, #6c4dff 100%);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: white;
+  transition: all 0.18s ease;
+  box-shadow: 0 3px 10px rgba(108, 77, 255, 0.35);
   flex: 0 0 auto;
 }
 
-.sendBtn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+.pillSendBtn:hover {
+  background: linear-gradient(135deg, #6c4dff 0%, #5a3fd4 100%);
+  transform: scale(1.1);
+  box-shadow: 0 5px 14px rgba(108, 77, 255, 0.45);
 }
 
-/* Details panel */
+.pillSendBtn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* Keep old sendBtn/attachBtn as no-ops in case anything references them */
+.sendBtn {
+  display: none;
+}
+
+.attachBtn {
+  display: none;
+}
+
+/* ── Pending image preview ───────────────────────────────────────────────────── */
+.pendingImageBar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #f1f5f9;
+  border-radius: 12px;
+  padding: 8px 12px;
+  margin: 0 0 8px 0;
+  border: 1px solid #e2e8f0;
+}
+
+.pendingThumb {
+  width: 42px;
+  height: 42px;
+  border-radius: 9px;
+  object-fit: cover;
+  cursor: pointer;
+  background: #e2e8f0;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.pendingMeta {
+  flex: 1;
+  min-width: 0;
+}
+
+.pendingName {
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text);
+}
+
+.pendingHint {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pendingRemove {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 16px;
+  opacity: 0.7;
+  transition: opacity 0.15s;
+  padding: 2px;
+}
+
+.pendingRemove:hover {
+  opacity: 1;
+}
+
+/* ── Details panel ────────────────────────────────────────────────────────────── */
 .detailsPanel {
-  margin-top: 12px;
-  background: white;
+  margin-top: 10px;
+  background: #fff;
   border: 1px solid var(--border);
   border-radius: 14px;
-  padding: 12px;
+  padding: 13px;
   font-size: 12px;
-  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+  box-shadow: 0 6px 24px rgba(15, 23, 42, 0.06);
 }
 
 .detailsTitle {
@@ -362,7 +600,7 @@
 .sectionTitleSmall {
   font-weight: 800;
   margin-bottom: 6px;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .status {
@@ -388,22 +626,22 @@
 .rawJson {
   margin: 0;
   padding: 10px;
-  border-radius: 12px;
-  background: #0b1020;
-  color: #e5e7eb;
+  border-radius: 10px;
+  background: #0f172a;
+  color: #e2e8f0;
   overflow-x: auto;
-  max-height: 220px;
-  border: 1px solid #0b1020;
+  max-height: 210px;
+  font-size: 11px;
 }
 
-/* Clarification wizard */
+/* ── Clarification panel ─────────────────────────────────────────────────────── */
 .clarifyPanel {
-  margin: 12px 0;
-  padding: 12px;
+  margin: 10px 0;
+  padding: 13px;
   border-radius: 14px;
   background: #fff;
   border: 1px solid var(--border);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 
 .clarifyHeader {
@@ -414,127 +652,99 @@
 }
 
 .clarifyTitle {
-  font-weight: 900;
+  font-weight: 800;
+  font-size: 14px;
 }
 
 .clarifyStep {
   font-size: 12px;
-  opacity: 0.7;
+  opacity: 0.6;
 }
 
 .clarifyQuestion {
   font-weight: 700;
   margin: 8px 0 10px;
+  font-size: 13.5px;
 }
 
 .clarifyInput {
   width: 100%;
-  border-radius: 12px;
-  border: 1px solid rgba(0, 0, 0, 0.12);
-  padding: 10px 12px;
+  border-radius: 11px;
+  border: 1.5px solid #e2e8f0;
+  padding: 9px 12px;
   resize: none;
-  font-family: inherit;
+  font-family: var(--font);
+  font-size: 13px;
+  transition: border-color 0.2s;
+}
+
+.clarifyInput:focus {
+  outline: none;
+  border-color: var(--brand-light);
+  box-shadow: 0 0 0 3px rgba(108, 77, 255, 0.1);
 }
 
 .clarifyActions {
   display: flex;
   justify-content: flex-end;
-  gap: 10px;
+  gap: 9px;
   margin-top: 10px;
 }
 
 .clarifyBtn {
-  border-radius: 12px;
-  padding: 9px 12px;
+  border-radius: 11px;
+  padding: 8px 14px;
   border: 1px solid rgba(0, 0, 0, 0.1);
   background: #fff;
   cursor: pointer;
   font-weight: 700;
+  font-size: 13px;
+  font-family: var(--font);
+  transition: all 0.15s;
+}
+
+.clarifyBtn:hover {
+  background: #f8fafc;
 }
 
 .clarifyBtn.primary {
-  background: rgba(79, 70, 229, 0.92);
+  background: var(--brand);
   color: #fff;
-  border-color: rgba(79, 70, 229, 0.25);
+  border-color: transparent;
+  box-shadow: 0 4px 12px rgba(108, 77, 255, 0.22);
+}
+
+.clarifyBtn.primary:hover {
+  background: var(--brand-dark);
 }
 
 .clarifyHint {
-  margin-top: 10px;
+  margin-top: 9px;
   font-size: 12px;
-  opacity: 0.7;
+  opacity: 0.65;
 }
 
-/* Scrollbar polish */
-.chatMessages::-webkit-scrollbar {
-  width: 10px;
-}
-
-.chatMessages::-webkit-scrollbar-thumb {
-  background: rgba(15, 23, 42, 0.15);
-  border-radius: 10px;
-}
-
-.chatMessages::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-/* Optional: pending image preview (only if your TSX uses pendingImageBar) */
-.pendingImageBar {
-  width: 100%;
+/* ── Clarification questions list ─────────────────────────────────────────────── */
+.clarifyQuestionList {
+  margin: 8px 0 0 0;
+  padding-left: 20px;
   display: flex;
-  align-items: center;
-  gap: 10px;
-  background: #f5f5f7;
-  border-radius: 12px;
-  padding: 8px 10px;
-  margin: 0 0 8px 0;
-  /* ✅ space below preview */
+  flex-direction: column;
+  gap: 5px;
 }
 
-.pendingThumb {
-  width: 44px;
-  height: 44px;
-  border-radius: 10px;
-  object-fit: cover;
-  cursor: pointer;
-  background: #e5e7eb;
-  border: 1px solid rgba(0, 0, 0, 0.1);
+.clarifyQuestionList li {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--text);
+  font-weight: 500;
 }
 
-.pendingMeta {
-  flex: 1;
-  min-width: 0;
-}
-
-.pendingName {
-  font-size: 13px;
-  font-weight: 700;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.pendingHint {
-  font-size: 12px;
-  opacity: 0.75;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.pendingRemove {
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  font-size: 16px;
-  opacity: 0.8;
-}
-
-/* Collapsible Section Styles */
+/* ── Collapsible sections (Zones / Relationships) ─────────────────────────────── */
 .collapsibleSection {
-  margin: 12px 0;
+  margin: 10px 0;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 14px;
   background: #fff;
   overflow: hidden;
 }
@@ -543,20 +753,20 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 14px;
+  padding: 11px 14px;
   cursor: pointer;
   user-select: none;
-  transition: background 0.15s ease;
+  transition: background 0.15s;
 }
 
 .collapsibleHeader:hover {
-  background: rgba(0, 0, 0, 0.02);
+  background: #f8fafc;
 }
 
 .collapsibleHeaderLeft {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   flex: 1;
 }
 
@@ -567,7 +777,7 @@
 
 .collapsibleTitle {
   font-weight: 700;
-  font-size: 14px;
+  font-size: 13.5px;
   color: var(--text);
 }
 
@@ -587,8 +797,8 @@
 
 .collapsibleChevron {
   font-size: 14px;
-  transition: transform 0.2s ease;
-  color: var(--muted);
+  transition: transform 0.22s;
+  color: var(--text-muted);
 }
 
 .collapsibleChevron.open {
@@ -596,14 +806,14 @@
 }
 
 .collapsibleContent {
-  padding: 0 14px 14px 14px;
+  padding: 0 14px 14px;
   font-size: 13px;
   line-height: 1.6;
 }
 
 .ruleItem {
-  padding: 8px 0;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+  padding: 7px 0;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.04);
 }
 
 .ruleItem:last-child {
@@ -612,20 +822,151 @@
 
 .ruleLabel {
   font-weight: 600;
-  color: var(--muted);
-  font-size: 12px;
-  margin-bottom: 4px;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  margin-bottom: 3px;
 }
 
 .ruleText {
   color: var(--text);
 }
 
-/* Diagram Summary Card */
+/* ── Violation cards ─────────────────────────────────────────────────────────── */
+.violationSection {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 10px 0;
+}
+
+.violationCard {
+  background: #fff;
+  border: 1.5px solid #fca5a5;
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 2px 10px rgba(239, 68, 68, 0.07);
+}
+
+.violationCardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.violationBadge {
+  background: #ef4444;
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 20px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.violationNum {
+  font-size: 12px;
+  font-weight: 600;
+  color: #9ca3af;
+}
+
+.violationWhat {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1e1b4b;
+  line-height: 1.55;
+}
+
+.violationElements {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.violationElementLabel {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: #9ca3af;
+}
+
+.violationElementRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.violationChip {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 8px;
+}
+
+.violationChipFrom {
+  background: #fee2e2;
+  color: #b91c1c;
+  border: 1px solid #fca5a5;
+}
+
+.violationChipTo {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fde68a;
+}
+
+.violationArrow {
+  font-size: 11px;
+  color: #6b7280;
+  font-style: italic;
+}
+
+/* Fix box */
+.violationFix {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 10px;
+  padding: 9px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.violationFixRule {
+  font-size: 11px;
+  color: #065f46;
+  background: #d1fae5;
+  border: 1px solid #6ee7b7;
+  border-radius: 7px;
+  padding: 3px 9px;
+  margin-bottom: 3px;
+  font-weight: 600;
+}
+
+.violationFixLabel {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #92400e;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.violationFixText {
+  font-size: 12.5px;
+  color: #78350f;
+  line-height: 1.55;
+}
+
+/* ── Diagram summary ──────────────────────────────────────────────────────────── */
 .diagramSummary {
-  margin: 12px 0;
+  margin: 10px 0;
   padding: 12px;
-  background: #f8f9fa;
+  background: #f8fafc;
   border: 1px solid var(--border);
   border-radius: 12px;
 }
@@ -634,7 +975,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 6px 0;
+  margin: 5px 0;
   font-size: 13px;
 }
 
@@ -646,52 +987,7 @@
   color: var(--text);
 }
 
-/* Action Buttons */
-.actionButtons {
-  display: flex;
-  gap: 10px;
-  margin: 12px 0;
-}
-
-.actionBtn {
-  flex: 1;
-  padding: 12px 16px;
-  border-radius: 12px;
-  border: none;
-  font-weight: 700;
-  font-size: 14px;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.actionBtn.primary {
-  background: var(--brand);
-  color: white;
-  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
-}
-
-.actionBtn.primary:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(79, 70, 229, 0.3);
-}
-
-.actionBtn.secondary {
-  background: white;
-  color: var(--text);
-  border: 1px solid var(--border);
-}
-
-.actionBtn.secondary:hover {
-  background: rgba(0, 0, 0, 0.02);
-}
-
-.actionBtn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  transform: none !important;
-}
-
-/* Warning Banner */
+/* ── Warning banner ──────────────────────────────────────────────────────────── */
 .warningBanner {
   display: flex;
   align-items: flex-start;
@@ -700,7 +996,7 @@
   background: #fef3c7;
   border: 1px solid #fbbf24;
   border-radius: 12px;
-  margin: 12px 0;
+  margin: 10px 0;
 }
 
 .warningIcon {
@@ -715,9 +1011,9 @@
 
 .warningTitle {
   font-weight: 700;
-  font-size: 14px;
+  font-size: 13.5px;
   color: #92400e;
-  margin-bottom: 4px;
+  margin-bottom: 3px;
 }
 
 .warningText {

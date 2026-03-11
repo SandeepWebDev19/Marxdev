@@ -1,6 +1,134 @@
 import { useState } from "react";
 import type { AiChatResponse } from "./chatApi";
 
+// ── WAM knowledge ─────────────────────────────────────────────────────────
+const WAM = {
+    app: ["application", "aiapplication"],
+    service: ["service", "aiservice"],
+    data: ["dataprovider", "dataset", "processingunit", "aiprocess"],
+    realm: ["realm", "securityrealm"],
+    idp: ["identityprovider"],
+};
+const is = (n: string, cats: string[]) => cats.some(c => n.toLowerCase() === c);
+const isAppOrSvc = (n: string) => is(n, [...WAM.app, ...WAM.service]);
+
+/** One-line description of what IS allowed for this edge type */
+function getRule(edgeType: string): string {
+    const e = edgeType.toLowerCase();
+    if (e === "invocation")
+        return "Invocation: Application or AIApplication or Service or AIService → Service or AIService";
+    if (e === "legacy")
+        return "Legacy: Application, AIApplication, Service, or AIService → DataProvider, Dataset, ProcessingUnit, or AIProcess";
+    if (e === "trust")
+        return "Trust: Security Realm → Security Realm";
+    if (e === "contains")
+        return "Contains: Security Realm must contain its nodes";
+    return "";
+}
+
+/** Specific action to fix this particular violation */
+function getFix(from: string, to: string, edgeType: string, raw: string): string {
+    const edge = edgeType.toLowerCase();
+    const f = from.toLowerCase();
+    const t = to.toLowerCase();
+
+    // Dangling / unknown node edge
+    if (raw.toLowerCase().includes("unknown node") || raw.toLowerCase().includes("references unknown"))
+        return "Delete this connection — one of its endpoints no longer exists on the canvas.";
+
+    if (edge === "invocation") {
+        const fromOk = is(f, [...WAM.app, ...WAM.service]);
+        const toOk = is(t, WAM.service);
+        if (!fromOk && toOk)
+            return `Change ${from} to an Application or Service, or switch this to a Legacy connection.`;
+        if (fromOk && !toOk && is(t, WAM.data))
+            return `Switch this to a Legacy connection — that's the correct way to reach ${to}.`;
+        if (fromOk && !toOk)
+            return `Change ${to} to a Service, or change the connection type.`;
+        if (is(f, WAM.app) && is(t, WAM.app))
+            return `The target must be a Service, not another Application. Change ${to} to a Service.`;
+        if (!fromOk && !toOk)
+            return `Replace ${from} and ${to} with Application/Service types, or use a different connection type.`;
+    }
+
+    if (edge === "legacy") {
+        const fromOk = is(f, [...WAM.app, ...WAM.service]);
+        const toOk = is(t, WAM.data);
+        // Reversed: source is a data node and target is an app/service
+        if (!fromOk && is(f, WAM.data) && isAppOrSvc(t))
+            return `The arrow is backwards — reverse it: connect ${to} → ${from} instead.`;
+        if (!fromOk)
+            return `${from} cannot initiate a Legacy connection. Change ${from} to an Application, AIApplication, Service, or AIService.`;
+        if (!toOk)
+            return `${to} cannot be the target of Legacy. Change ${to} to a DataProvider, Dataset, ProcessingUnit, or AIProcess.`;
+    }
+
+    if (edge === "trust")
+        return `Make both ${from} and ${to} Security Realms, or change the connection type.`;
+
+    if (raw.toLowerCase().includes("must be contained"))
+        return `Drag ${from || "this element"} inside a Security Realm on the canvas.`;
+    if (raw.toLowerCase().includes("must contain at least one"))
+        return "Add at least one node inside this Security Realm.";
+    if (raw.toLowerCase().includes("identityprovider"))
+        return `Remove the ${edgeType} connection to/from Identity Provider (Contains edges are allowed).`;
+
+    return "Update the connection type or element types to match the allowed rule above.";
+}
+// ─────────────────────────────────────────────────────────────────────────────
+
+// ── Violation formatter ─────────────────────────────────────────────────────
+type ParsedViolation = {
+    title: string;
+    what: string;
+    from: string;
+    to: string;
+    edgeType: string;
+    rule: string;   // what IS allowed
+    fix: string;    // specific action to take
+};
+
+function formatViolation(raw: string): ParsedViolation {
+    // Handle dangling edge early
+    if (raw.toLowerCase().includes("unknown node") || raw.toLowerCase().includes("references unknown")) {
+        return {
+            title: "Disconnected edge",
+            what: "A connection points to an element that no longer exists.",
+            from: "", to: "", edgeType: "",
+            rule: "",
+            fix: "Delete this connection — one of its endpoints no longer exists on the canvas.",
+        };
+    }
+
+    // Extract (got SOURCE -> TARGET)
+    const gotMatch = raw.match(/\(got\s+([\w]+)\s*->\s*([\w]+)\)/i);
+    const edgeMatch = raw.match(/^([\w]+)\s+(?:cannot|must)/i);
+
+    if (gotMatch) {
+        const from = gotMatch[1];
+        const to = gotMatch[2];
+        const edgeType = edgeMatch ? edgeMatch[1] : "connection";
+        return {
+            title: `Invalid ${edgeType} connection`,
+            what: `${from} used ${edgeType} to reach ${to} — this isn't allowed.`,
+            from, to, edgeType,
+            rule: getRule(edgeType),
+            fix: getFix(from, to, edgeType, raw),
+        };
+    }
+
+    // Generic fallback
+    const cleaned = raw.replace(/->/g, "to").replace(/<-/g, "from").replace(/\s+/g, " ").trim();
+    return {
+        title: "Rule violation",
+        what: cleaned,
+        from: "", to: "", edgeType: "",
+        rule: "",
+        fix: getFix("", "", "", raw),
+    };
+}
+// ─────────────────────────────────────────────────────────────────────────────
+
 type StructuredMessageProps = {
     payload: AiChatResponse;
     onFixDiagram?: () => void;
@@ -16,7 +144,6 @@ export default function StructuredMessage({
     onExplain,
     isFixing,
 }: StructuredMessageProps) {
-    const [violationsOpen, setViolationsOpen] = useState(true);
     const [boundariesOpen, setBoundariesOpen] = useState(false);
     const [relationshipsOpen, setRelationshipsOpen] = useState(false);
 
@@ -113,30 +240,43 @@ export default function StructuredMessage({
 
             {/* Violations Section */}
             {hasViolations && (
-                <div className="collapsibleSection">
-                    <div
-                        className="collapsibleHeader"
-                        onClick={() => setViolationsOpen(!violationsOpen)}
-                    >
-                        <div className="collapsibleHeaderLeft">
-                            <span className="collapsibleIcon">⚠️</span>
-                            <span className="collapsibleTitle">Violations</span>
-                            <span className="collapsibleBadge">{validation.errors.length}</span>
-                        </div>
-                        <span className={`collapsibleChevron ${violationsOpen ? "open" : ""}`}>
-                            ▼
-                        </span>
-                    </div>
-                    {violationsOpen && (
-                        <div className="collapsibleContent">
-                            {validation.errors.map((error: string, i: number) => (
-                                <div key={i} className="ruleItem">
-                                    <div className="ruleLabel">Rule:</div>
-                                    <div className="ruleText">{error}</div>
+                <div className="violationSection">
+                    {validation.errors.map((error: string, i: number) => {
+                        const v = formatViolation(error);
+                        return (
+                            <div key={i} className="violationCard">
+                                {/* Header row */}
+                                <div className="violationCardHeader">
+                                    <span className="violationBadge">⚠ Violation</span>
+                                    <span className="violationNum">#{i + 1}</span>
                                 </div>
-                            ))}
-                        </div>
-                    )}
+
+                                {/* What went wrong */}
+                                <div className="violationWhat">{v.what}</div>
+
+                                {/* Violated elements */}
+                                {v.from && v.to && (
+                                    <div className="violationElements">
+                                        <span className="violationElementLabel">Elements involved</span>
+                                        <div className="violationElementRow">
+                                            <span className="violationChip violationChipFrom">{v.from}</span>
+                                            <span className="violationArrow">used {v.edgeType} to reach</span>
+                                            <span className="violationChip violationChipTo">{v.to}</span>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* How to fix */}
+                                <div className="violationFix">
+                                    {v.rule && (
+                                        <div className="violationFixRule">✅ Allowed: {v.rule}</div>
+                                    )}
+                                    <div className="violationFixLabel">💡 Fix</div>
+                                    <div className="violationFixText">{v.fix}</div>
+                                </div>
+                            </div>
+                        );
+                    })}
                 </div>
             )}
 
@@ -149,7 +289,7 @@ export default function StructuredMessage({
                     >
                         <div className="collapsibleHeaderLeft">
                             <span className="collapsibleIcon">🔒</span>
-                            <span className="collapsibleTitle">Security Boundaries</span>
+                            <span className="collapsibleTitle">Zones</span>
                             <span className="collapsibleBadge success">{realms.length}</span>
                         </div>
                         <span className={`collapsibleChevron ${boundariesOpen ? "open" : ""}`}>

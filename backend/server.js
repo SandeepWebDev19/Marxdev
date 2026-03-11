@@ -4,7 +4,7 @@ const aiRoutes = require("./models/ai/ai.routes.js");
 const wamRoutes = require("./models/wam/wam.routes.js");
 const costEstimateRoutes = require("./routes/costEstimate");
 const diagramRoutes = require("./routes/diagrams");
-const authRoutes=require("./routes/auth");
+const authRoutes = require("./routes/auth");
 
 require("dotenv").config();
 require("./common/database")();
@@ -19,9 +19,11 @@ app.use(express.urlencoded({ limit: "50mb" }));
 
 //listen for request
 const PORT = process.env.PORT || 5001;
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-});
+if (process.env.NODE_ENV !== "test") {
+  app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+  });
+}
 
 //Mount Routes
 app.use("/api/auth", authRoutes);
@@ -31,3 +33,5 @@ app.use("/api/cost", costEstimateRoutes);
 app.use("/api", diagramRoutes);
 app.use("/api/integrations", require("./routes/integrations"));
 app.use("/api/subscription", require("./routes/subscription"));
+
+module.exports = app;

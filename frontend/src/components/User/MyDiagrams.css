@@ -2,13 +2,6 @@
 .myDiagramsPage {
   min-height: 100vh;
   background: linear-gradient(160deg, #faf9ff 0%, #f3f0ff 40%, #ede9fe 100%);
-  font-family:
-    "Inter",
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    Roboto,
-    sans-serif;
   padding-top: 0;
 }
 

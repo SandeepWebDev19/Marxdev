@@ -16,13 +16,7 @@
   margin: 0;
   padding: 0;
   text-align: center;
-  font-family:
-    ui-sans-serif,
-    system-ui,
-    -apple-system,
-    Segoe UI,
-    Roboto,
-    Arial;
+  font-family: inherit;
   transform-origin: center;
 }
 
@@ -46,13 +40,18 @@
 }
 
 .wamLabel {
-  font-size: clamp(8px, 1.2vw, 14px); /* Scales with viewport/container */
+  font-size: clamp(
+    8px,
+    1.2vw,
+    8px
+  ); /* Scales with viewport/container, max size smaller */
   font-weight: 500; /* Increased from 400 for better readability */
   line-height: 1.2; /* Better spacing */
   padding: 0px;
   max-width: 90%; /* Prevent overflow */
-  white-space: nowrap;
-  overflow: hidden;
+  white-space: normal;
+  word-wrap: break-word;
+  text-align: center;
   margin-top: -7px;
 }
 .wamLabel.isRealmLabel {

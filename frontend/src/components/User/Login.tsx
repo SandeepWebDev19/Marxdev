@@ -4,6 +4,7 @@ import "./Login.css";
 import illustration from "../../assets/login-illustration.png";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import toast from "react-hot-toast";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
@@ -13,8 +14,6 @@ const Login: React.FC = () => {
 
   const [showPassword, setShowPassword] = useState(false);
 
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
 
   const navigate = useNavigate();
@@ -22,13 +21,10 @@ const Login: React.FC = () => {
   const { login } = useAuth();
 
   // Get the page user was trying to access before being redirected to login
-  const from = (location.state as any)?.from?.pathname || "/my-diagrams";
+  const from = (location.state as any)?.from?.pathname || "/maincanvas";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    setError("");
-    setSuccess("");
 
     try {
       setLoading(true);
@@ -41,13 +37,13 @@ const Login: React.FC = () => {
       if (res.data.success) {
         // Use auth context to login and fetch user data
         await login(res.data.authtoken);
-        setSuccess("Logged in successfully 🎉");
+        toast.success("Logged in successfully");
         setTimeout(() => navigate(from, { replace: true }), 300);
       } else {
-        setError("Invalid credentials");
+        toast.error("Invalid credentials");
       }
     } catch (err: any) {
-      setError(err.response?.data?.error || "Login failed");
+      toast.error(err.response?.data?.error || "Login failed");
     } finally {
       setLoading(false);
     }
@@ -100,9 +96,6 @@ const Login: React.FC = () => {
                 {showPassword ? "🙈" : "👁"}
               </button>
             </div>
-
-            {error && <p className="error">{error}</p>}
-            {success && <p className="success">{success}</p>}
 
             <div className="form-actions">
               <button className="login-btn" type="submit" disabled={loading}>

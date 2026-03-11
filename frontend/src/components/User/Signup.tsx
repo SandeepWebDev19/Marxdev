@@ -4,6 +4,7 @@ import "./Signup.css";
 import illustration from "../../assets/Signup_img.png";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import toast from "react-hot-toast";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
@@ -18,8 +19,6 @@ const Signup: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
 
   const navigate = useNavigate();
@@ -27,19 +26,16 @@ const Signup: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setError("");
-    setSuccess("");
-
     if (!agree) {
-      setError("Please accept the terms and privacy policies.");
+      toast.error("Please accept the terms and privacy policies.");
       return;
     }
     if (password !== confirmPassword) {
-      setError("Passwords do not match.");
+      toast.error("Passwords do not match.");
       return;
     }
     if (password.length < 5) {
-      setError("Password must be at least 5 characters.");
+      toast.error("Password must be at least 5 characters.");
       return;
     }
 
@@ -56,17 +52,17 @@ const Signup: React.FC = () => {
       if (res.data.success) {
         // Use auth context to login and fetch user data
         await login(res.data.authtoken);
-        setSuccess("Account created successfully! Redirecting...");
+        toast.success("Account created successfully! Redirecting...");
         setTimeout(() => navigate("/", { replace: true }), 500);
       } else {
-        setError(res.data.error || "Signup failed.");
+        toast.error(res.data.error || "Signup failed.");
       }
     } catch (err: any) {
       const msg =
         err.response?.data?.error ||
         err.response?.data?.errors?.[0]?.msg ||
         "Signup failed.";
-      setError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -195,9 +191,6 @@ const Signup: React.FC = () => {
                   </span>
                 </label>
               </div>
-
-              {error && <p className="signup-error">{error}</p>}
-              {success && <p className="signup-success">{success}</p>}
 
               <div className="signup-actions">
                 <button className="signup-btn" type="submit" disabled={loading}>

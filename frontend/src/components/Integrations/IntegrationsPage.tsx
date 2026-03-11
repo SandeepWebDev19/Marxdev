@@ -1,6 +1,7 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import toast from "react-hot-toast";
 import "./IntegrationsPage.css";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
@@ -49,16 +50,13 @@ export default function IntegrationsPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { token } = useAuth();
+  const toastShown = useRef(false);
 
   // State
   const [confluenceStatus, setConfluenceStatus] =
     useState<ConfluenceStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [connecting, setConnecting] = useState(false);
-  const [message, setMessage] = useState<{
-    type: "success" | "error";
-    text: string;
-  } | null>(null);
 
   // Confluence Spaces & Pages
   const [spaces, setSpaces] = useState<ConfluenceSpace[]>([]);
@@ -77,14 +75,15 @@ export default function IntegrationsPage() {
     const githubParam = searchParams.get("github");
     const errorParam = searchParams.get("error");
 
+    if (toastShown.current) return;
+
     if (confluenceParam === "connected") {
-      setMessage({
-        type: "success",
-        text: "Confluence connected successfully!",
-      });
+      toast.success("Confluence connected successfully!");
+      toastShown.current = true;
       navigate("/integrations", { replace: true });
     } else if (githubParam === "connected") {
-      setMessage({ type: "success", text: "GitHub connected successfully!" });
+      toast.success("GitHub connected successfully!");
+      toastShown.current = true;
       navigate("/integrations", { replace: true });
     } else if (errorParam) {
       const errorMessages: Record<string, string> = {
@@ -93,11 +92,10 @@ export default function IntegrationsPage() {
         missing_params: "Invalid callback. Please try again.",
         no_token: "Failed to get access token. Please try again.",
       };
-      setMessage({
-        type: "error",
-        text:
-          errorMessages[errorParam] || "Connection failed. Please try again.",
-      });
+      toast.error(
+        errorMessages[errorParam] || "Connection failed. Please try again.",
+      );
+      toastShown.current = true;
       navigate("/integrations", { replace: true });
     }
   }, [searchParams, navigate]);
@@ -184,18 +182,12 @@ export default function IntegrationsPage() {
       if (data.authUrl) {
         window.location.href = data.authUrl;
       } else {
-        setMessage({
-          type: "error",
-          text: data.error || "Failed to start Confluence connection.",
-        });
+        toast.error(data.error || "Failed to start Confluence connection.");
         setConnecting(false);
       }
     } catch (error) {
       console.error("Connect error:", error);
-      setMessage({
-        type: "error",
-        text: "Failed to connect to Confluence.",
-      });
+      toast.error("Failed to connect to Confluence.");
       setConnecting(false);
     }
   };
@@ -218,17 +210,11 @@ export default function IntegrationsPage() {
         setConfluenceStatus({ connected: false });
         setSpaces([]);
         setPages([]);
-        setMessage({
-          type: "success",
-          text: "Confluence disconnected successfully.",
-        });
+        toast.success("Confluence disconnected successfully.");
       }
     } catch (error) {
       console.error("Disconnect error:", error);
-      setMessage({
-        type: "error",
-        text: "Failed to disconnect Confluence.",
-      });
+      toast.error("Failed to disconnect Confluence.");
     }
   };
 
@@ -292,15 +278,12 @@ export default function IntegrationsPage() {
       if (data.authUrl) {
         window.location.href = data.authUrl;
       } else {
-        setMessage({
-          type: "error",
-          text: data.error || "Failed to start GitHub connection.",
-        });
+        toast.error(data.error || "Failed to start GitHub connection.");
         setConnectingGithub(false);
       }
     } catch (error) {
       console.error("Connect error:", error);
-      setMessage({ type: "error", text: "Failed to connect to GitHub." });
+      toast.error("Failed to connect to GitHub.");
       setConnectingGithub(false);
     }
   };
@@ -322,14 +305,11 @@ export default function IntegrationsPage() {
       if (data.success) {
         setGithubStatus({ connected: false });
         setGithubRepos([]);
-        setMessage({
-          type: "success",
-          text: "GitHub disconnected successfully.",
-        });
+        toast.success("GitHub disconnected successfully.");
       }
     } catch (error) {
       console.error("Disconnect error:", error);
-      setMessage({ type: "error", text: "Failed to disconnect GitHub." });
+      toast.error("Failed to disconnect GitHub.");
     }
   };
 
@@ -367,16 +347,6 @@ export default function IntegrationsPage() {
             workflow
           </p>
         </div>
-
-        {/* Message */}
-        {message && (
-          <div className={`integration-message ${message.type}`}>
-            {message.type === "success" ? "✅" : "⚠️"} {message.text}
-            <button className="message-close" onClick={() => setMessage(null)}>
-              ×
-            </button>
-          </div>
-        )}
 
         {/* Integration Cards */}
         <div className="integrations-grid">
@@ -474,7 +444,6 @@ export default function IntegrationsPage() {
                   </p>
                   <ul className="features-list">
                     <li>✓ Publish diagrams as Confluence pages</li>
-                    <li>✓ Attach exports to existing pages</li>
                     <li>✓ Create architecture documentation</li>
                     <li>✓ Browse spaces and pages</li>
                   </ul>
@@ -572,9 +541,8 @@ export default function IntegrationsPage() {
                   </p>
                   <ul className="features-list">
                     <li>✓ View your repositories in ArchiFlow</li>
-                    <li>✓ Store diagrams in repos (coming)</li>
-                    <li>✓ Version control architectures (coming)</li>
-                    <li>✓ Create issues from diagrams (coming)</li>
+                    <li>✓ Store diagrams in repos</li>
+                    <li>✓ Version control architectures</li>
                   </ul>
                   <button
                     className="connect-button"
