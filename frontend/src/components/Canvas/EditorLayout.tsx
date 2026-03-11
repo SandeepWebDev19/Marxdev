@@ -84,7 +84,10 @@ function toWamPayload(model: ReactFlowModel) {
   const nodeIds = new Set(nodes.map((n: any) => n.id));
 
   const edges = (model.edges ?? [])
-    .filter((e: any) => nodeIds.has(String(e.source)) && nodeIds.has(String(e.target)))
+    .filter(
+      (e: any) =>
+        nodeIds.has(String(e.source)) && nodeIds.has(String(e.target)),
+    )
     .map((e: any) => {
       const linkType = e?.data?.linkType ?? "legacy";
       return {
@@ -159,7 +162,7 @@ export default function EditorLayout({
 
   // Subscription check
   const { user } = useAuth();
-  const isPremium = user?.subscription?.plan === "premium";
+  const isPremium = user?.subscription?.plan === "enterprise";
 
   // Open cost estimate modal when nonce changes
   useEffect(() => {

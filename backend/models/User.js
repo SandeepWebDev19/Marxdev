@@ -55,8 +55,8 @@ const UserSchema = new mongoose.Schema({
   subscription: {
     plan: {
       type: String,
-      enum: ["free", "standard", "premium"],
-      default: "free",
+      enum: ["developer", "professional", "enterprise"],
+      default: "developer",
     },
     upgradedAt: { type: Date, default: null },
   },

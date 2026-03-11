@@ -20,7 +20,7 @@ router.get("/plans", (_req, res) => {
 router.get("/my-plan", fetchuser, async (req, res) => {
   try {
     const user = await User.findById(req.user.id).select("subscription");
-    const planName = user?.subscription?.plan || "free";
+    const planName = user?.subscription?.plan || "developer";
     const plan = getPlan(planName);
     res.json({
       success: true,
@@ -44,13 +44,11 @@ router.get("/my-plan", fetchuser, async (req, res) => {
 router.put("/upgrade", fetchuser, async (req, res) => {
   const { plan } = req.body;
 
-  if (!["free", "standard", "premium"].includes(plan)) {
-    return res
-      .status(400)
-      .json({
-        success: false,
-        error: "Invalid plan. Choose free, standard, or premium.",
-      });
+  if (!["developer", "professional", "enterprise"].includes(plan)) {
+    return res.status(400).json({
+      success: false,
+      error: "Invalid plan. Choose developer, professional, or enterprise.",
+    });
   }
 
   try {
@@ -59,14 +57,12 @@ router.put("/upgrade", fetchuser, async (req, res) => {
       return res.status(404).json({ success: false, error: "User not found" });
     }
 
-    const currentPlan = user.subscription?.plan || "free";
+    const currentPlan = user.subscription?.plan || "developer";
     if (currentPlan === plan) {
-      return res
-        .status(400)
-        .json({
-          success: false,
-          error: `You are already on the ${plan} plan.`,
-        });
+      return res.status(400).json({
+        success: false,
+        error: `You are already on the ${plan} plan.`,
+      });
     }
 
     user.subscription = {

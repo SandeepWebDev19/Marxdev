@@ -16,7 +16,7 @@ router.get("/usage", fetchuser, async (req, res) => {
     );
     if (!user) return res.status(404).json({ error: "User not found" });
 
-    const planName = user.subscription?.plan || "free";
+    const planName = user.subscription?.plan || "developer";
     const limit = getAIPromptsLimit(planName);
 
     const today = new Date().setHours(0, 0, 0, 0);

@@ -10,10 +10,10 @@ const checkAiUsage = async (req, res, next) => {
     const user = await User.findById(req.user.id);
     if (!user) return res.status(404).json({ error: "User not found" });
 
-    const planName = user.subscription?.plan || "free";
+    const planName = user.subscription?.plan || "developer";
     const limit = getAIPromptsLimit(planName);
 
-    // Unlimited for premium
+    // Unlimited for enterprise
     if (limit === Infinity) {
       return next();
     }

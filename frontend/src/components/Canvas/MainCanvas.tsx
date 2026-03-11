@@ -26,6 +26,7 @@ import { CanvasToolbar } from "./CanvasToolbar";
 import "reactflow/dist/style.css";
 
 import WamNode, { type WamNodeData } from "../Palette/WamNode";
+import EditableEdge from "./EditableEdge";
 import "../Palette/WamNode.css";
 import "./MainCanvas.css";
 import type { WamElementType } from "../Palette/WamPalette";
@@ -55,8 +56,12 @@ export type SelectedItem =
       linkType: LinkTool;
       description: string;
       props: Record<string, any>;
+      sourceHandle?: string;
+      targetHandle?: string;
       setDescription: (v: string) => void;
       setProp: (k: string, v: any) => void;
+      setSourceHandle: (handle: string) => void;
+      setTargetHandle: (handle: string) => void;
     };
 
 // ---- expected AI diagram shape (matches your ChatWidget usage) ----
@@ -98,10 +103,8 @@ type MainCanvasProps = {
 const initialNodes: Node[] = [];
 const initialEdges: Edge[] = [];
 
-
 // Registered custom components
 // const nodeTypes = { wam: WamNode }; // used via useMemo below
-
 
 /** Default machine-readable descriptive language for nodes */
 function defaultPropsFor(wamType: WamElementType): Record<string, any> {
@@ -200,7 +203,7 @@ function makeEdge(
     target,
     sourceHandle: sourceHandle ?? undefined,
     targetHandle: targetHandle ?? undefined,
-    type: "smoothstep",
+    type: "editable",
 
     markerEnd: isInvocation
       ? { type: MarkerType.ArrowClosed, color: "#111827" }
@@ -220,6 +223,7 @@ function makeEdge(
       linkType,
       description: "",
       props: defaultEdgePropsFor(linkType),
+      waypoints: [],
     },
 
     className: `edge-${linkType}`,
@@ -910,6 +914,7 @@ function CanvasInner({
   }, [nodes, edges, onModelChange]);
 
   const nodeTypesInner = useMemo(() => ({ wam: WamNode }), []);
+  const edgeTypesInner = useMemo(() => ({ editable: EditableEdge }), []);
 
   useEffect(() => {
     if (!externalDiagram) return;
@@ -962,6 +967,14 @@ function CanvasInner({
       takeSnapshot();
 
       setEdges((eds) => {
+        // Prevent duplicate edges between same two nodes
+        const alreadyConnected = eds.some(
+          (x) =>
+            (x.source === params.source && x.target === params.target) ||
+            (x.source === params.target && x.target === params.source),
+        );
+        if (alreadyConnected) return eds;
+
         const parallelCount = eds.filter(
           (x) =>
             (x.source === params.source && x.target === params.target) ||
@@ -1146,12 +1159,46 @@ function CanvasInner({
         }
 
         if (node.id !== pendingLink.sourceId) {
-          setEdges((eds) =>
-            addEdge(
-              makeEdge(pendingLink.linkType, pendingLink.sourceId!, node.id),
+          setEdges((eds) => {
+            // 3) Prevent duplicate edges between same two nodes
+            const alreadyConnected = eds.some(
+              (e) =>
+                (e.source === pendingLink.sourceId && e.target === node.id) ||
+                (e.source === node.id && e.target === pendingLink.sourceId),
+            );
+            if (alreadyConnected) return eds;
+
+            // 1) Side-to-side: pick handles based on relative positions
+            const srcNode = nodes.find((n) => n.id === pendingLink.sourceId);
+            const tgtNode = node;
+            const srcPos = srcNode ? absPosOf(srcNode, nodes) : { x: 0, y: 0 };
+            const tgtPos = absPosOf(tgtNode, nodes);
+
+            // 2) Count edges already leaving source / arriving at target
+            //    so pickHandlesForEdge distributes to different handle spots
+            const sourceIdx = eds.filter(
+              (e) => e.source === pendingLink.sourceId,
+            ).length;
+            const targetIdx = eds.filter((e) => e.target === node.id).length;
+
+            const { sourceHandle, targetHandle } = pickHandlesForEdge(
+              srcPos,
+              tgtPos,
+              sourceIdx,
+              targetIdx,
+            );
+
+            return addEdge(
+              makeEdge(
+                pendingLink.linkType,
+                pendingLink.sourceId!,
+                node.id,
+                sourceHandle,
+                targetHandle,
+              ),
               eds,
-            ),
-          );
+            );
+          });
         }
 
         setPendingLink(null);
@@ -1220,7 +1267,7 @@ function CanvasInner({
         onSelectionChange?.(null);
       }
     },
-    [pendingLink, onSelectionChange, setEdges, setNodes],
+    [pendingLink, onSelectionChange, setEdges, setNodes, nodes],
   );
 
   const onEdgeClick = useCallback(
@@ -1239,6 +1286,8 @@ function CanvasInner({
         linkType,
         description,
         props,
+        sourceHandle: edge.sourceHandle ?? undefined,
+        targetHandle: edge.targetHandle ?? undefined,
 
         setDescription: (v) =>
           setEdges((eds) =>
@@ -1264,6 +1313,20 @@ function CanvasInner({
                     },
                   }
                 : e,
+            ),
+          ),
+
+        setSourceHandle: (handle) =>
+          setEdges((eds) =>
+            eds.map((e) =>
+              e.id === edge.id ? { ...e, sourceHandle: handle } : e,
+            ),
+          ),
+
+        setTargetHandle: (handle) =>
+          setEdges((eds) =>
+            eds.map((e) =>
+              e.id === edge.id ? { ...e, targetHandle: handle } : e,
             ),
           ),
       });
@@ -1350,6 +1413,7 @@ function CanvasInner({
         nodes={nodesWithUi}
         edges={edges}
         nodeTypes={nodeTypesInner}
+        edgeTypes={edgeTypesInner}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}

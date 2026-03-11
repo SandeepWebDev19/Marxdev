@@ -4,10 +4,10 @@
  */
 
 const SUBSCRIPTION_PLANS = {
-  free: {
-    name: "free",
-    displayName: "Free Plan",
-    aiPromptsPerDay: 25,
+  developer: {
+    name: "developer",
+    displayName: "Developer Plan",
+    aiPromptsPerDay: 15,
     allowedExports: ["png", "json"],
     features: {
       manualDrawing: true,
@@ -15,14 +15,15 @@ const SUBSCRIPTION_PLANS = {
       costModeling: false,
       voiceDiagram: false,
       integrations: false,
+      onCallSupport: false,
     },
     price: 0,
     currency: "EUR",
   },
-  standard: {
-    name: "standard",
-    displayName: "Standard Plan",
-    aiPromptsPerDay: 500,
+  professional: {
+    name: "professional",
+    displayName: "Professional Plan",
+    aiPromptsPerDay: 75,
     allowedExports: ["png", "json", "csv", "xml", "turtle", "json-ld"],
     features: {
       manualDrawing: true,
@@ -30,13 +31,14 @@ const SUBSCRIPTION_PLANS = {
       costModeling: true,
       voiceDiagram: false,
       integrations: false,
+      onCallSupport: false,
     },
-    price: 9.99,
+    price: 14.99,
     currency: "EUR",
   },
-  premium: {
-    name: "premium",
-    displayName: "Premium Plan",
+  enterprise: {
+    name: "enterprise",
+    displayName: "Enterprise Plan",
     aiPromptsPerDay: Infinity, // Unlimited
     allowedExports: ["png", "json", "csv", "xml", "turtle", "json-ld"],
     features: {
@@ -45,8 +47,9 @@ const SUBSCRIPTION_PLANS = {
       costModeling: true,
       voiceDiagram: true,
       integrations: true,
+      onCallSupport: true,
     },
-    price: 29.99,
+    price: "Custom",
     currency: "EUR",
     availableIntegrations: ["jira", "github", "trello", "slack"],
   },
@@ -54,11 +57,11 @@ const SUBSCRIPTION_PLANS = {
 
 /**
  * Get plan by name
- * @param {string} planName - 'free', 'standard', or 'premium'
+ * @param {string} planName - 'developer', 'professional', or 'enterprise'
  * @returns {Object} Plan configuration
  */
 function getPlan(planName) {
-  return SUBSCRIPTION_PLANS[planName] || SUBSCRIPTION_PLANS.free;
+  return SUBSCRIPTION_PLANS[planName] || SUBSCRIPTION_PLANS.developer;
 }
 
 /**

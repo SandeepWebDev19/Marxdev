@@ -1,10 +1,15 @@
 // backend/routes/costEstimate.js
 
 const express = require("express");
+const fs = require("fs");
+const path = require("path");
 const router = express.Router();
 const { parseDiagram } = require("../common/diagramParser");
-const { estimateCost } = require("../common/costEstimator");
+const { estimateCost, estimateCostWithUsage } = require("../common/costEstimator");
 const pricingReference = require("../common/pricingReference.json");
+const { updatePrices } = require("../jobs/priceFetcher");
+
+const PRICING_FILE = path.join(__dirname, "..", "common", "pricingReference.json");
 
 /**
  * POST /estimate
@@ -53,10 +58,22 @@ router.post("/estimate", async (req, res) => {
       });
     }
 
+    // Check if usage overrides are provided
+    const usageOverrides = req.body?.usageOverrides;
+    const hasUsageOverrides =
+      usageOverrides &&
+      typeof usageOverrides === "object" &&
+      ((usageOverrides.components && Object.keys(usageOverrides.components).length > 0) ||
+        (usageOverrides.connections && Object.keys(usageOverrides.connections).length > 0));
+
     // Estimate costs
     let costResult;
     try {
-      costResult = estimateCost(parsedResult, pricingReference);
+      if (hasUsageOverrides) {
+        costResult = estimateCostWithUsage(parsedResult, pricingReference, usageOverrides);
+      } else {
+        costResult = estimateCost(parsedResult, pricingReference);
+      }
     } catch (estimateErr) {
       return res.status(500).json({
         success: false,
@@ -92,14 +109,68 @@ router.post("/estimate", async (req, res) => {
 });
 
 /**
+ * GET /usage-fields
+ * Returns the usage field definitions so the frontend knows what inputs to show per component/connection type.
+ */
+router.get("/usage-fields", (req, res) => {
+  try {
+    const usageFieldsPath = path.join(__dirname, "..", "common", "usageFields.json");
+    const raw = fs.readFileSync(usageFieldsPath, "utf-8");
+    const usageFields = JSON.parse(raw);
+    return res.json({
+      success: true,
+      data: usageFields,
+    });
+  } catch (err) {
+    console.error("Failed to read usage fields:", err.message);
+    return res.status(500).json({
+      success: false,
+      error: "Failed to load usage field definitions",
+    });
+  }
+});
+
+/**
  * GET /pricing
  * Returns the current pricing reference for frontend display.
+ * Reads fresh from disk so it reflects any updates from the price fetcher.
  */
 router.get("/pricing", (req, res) => {
-  return res.json({
-    success: true,
-    data: pricingReference,
-  });
+  try {
+    const raw = fs.readFileSync(PRICING_FILE, "utf-8");
+    const freshPricing = JSON.parse(raw);
+    return res.json({
+      success: true,
+      data: freshPricing,
+    });
+  } catch (err) {
+    // Fall back to cached require'd version if disk read fails
+    console.error("Failed to read fresh pricing file:", err.message);
+    return res.json({
+      success: true,
+      data: pricingReference,
+    });
+  }
+});
+
+/**
+ * POST /update-prices
+ * Manually triggers a price update from cloud providers.
+ */
+router.post("/update-prices", async (req, res) => {
+  try {
+    const summary = await updatePrices();
+    return res.json({
+      success: true,
+      data: summary,
+    });
+  } catch (err) {
+    console.error("Price update error:", err?.message || err);
+    return res.status(500).json({
+      success: false,
+      error: `Price update failed: ${err?.message || "Unknown error"}`,
+    });
+  }
 });
 
 module.exports = router;

@@ -25,3 +25,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Price fetcher backup
+backend/common/pricingReference.backup.json

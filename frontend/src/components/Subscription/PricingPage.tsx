@@ -14,7 +14,7 @@ interface PlanFeature {
 interface PlanCardProps {
   name: string;
   displayName: string;
-  price: number;
+  price: number | string;
   currency: string;
   aiLimit: string | number;
   exports: string[];
@@ -36,14 +36,14 @@ const PlanCard: React.FC<PlanCardProps> = ({
   onUpgrade,
   loading,
 }) => {
-  const isPremium = name === "premium";
-  const isStandard = name === "standard";
+  const isEnterprise = name === "enterprise";
+  const isProfessional = name === "professional";
 
   return (
     <div
-      className={`plan-card ${isPremium ? "premium" : ""} ${isCurrent ? "current" : ""}`}
+      className={`plan-card ${isEnterprise ? "premium" : ""} ${isCurrent ? "current" : ""}`}
     >
-      {isPremium && <div className="plan-badge">Most Advanced</div>}
+      {isEnterprise && <div className="plan-badge">Most Advanced</div>}
       <h3 className="plan-name">{displayName}</h3>
       <div className="plan-price">
         <span className="amount">
@@ -88,7 +88,7 @@ const PlanCard: React.FC<PlanCardProps> = ({
       </div>
 
       <button
-        className={`plan-btn ${isPremium ? "btn-premium" : isStandard ? "btn-standard" : "btn-free"}`}
+        className={`plan-btn ${isEnterprise ? "btn-premium" : isProfessional ? "btn-standard" : "btn-free"}`}
         onClick={() => onUpgrade(name)}
         disabled={isCurrent || loading}
       >
@@ -157,7 +157,7 @@ export default function PricingPage() {
     );
   }
 
-  const userPlan = user?.subscription?.plan || "free";
+  const userPlan = user?.subscription?.plan || "developer";
 
   return (
     <div className="pricing-container">
@@ -176,6 +176,10 @@ export default function PricingPage() {
             {
               text: "Confluence/GitHub Integration",
               included: p.features.integrations,
+            },
+            {
+              text: "On-Call Support",
+              included: p.features.onCallSupport,
             },
           ];
 

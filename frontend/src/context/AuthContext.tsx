@@ -16,7 +16,7 @@ export type User = {
   email: string;
   location?: string;
   subscription?: {
-    plan: "free" | "standard" | "premium";
+    plan: "developer" | "professional" | "enterprise";
     upgradedAt?: string;
   };
 };

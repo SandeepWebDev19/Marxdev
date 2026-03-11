@@ -42,9 +42,9 @@ function runTestsForModel(modelName, model) {
   const result = estimateCost(parsed, pricingReference);
 
   console.log(`\nCost estimation result:`);
-  console.log(`  Total Estimate (Low):    $${result.totalEstimate.low}`);
-  console.log(`  Total Estimate (Medium): $${result.totalEstimate.medium}`);
-  console.log(`  Total Estimate (High):   $${result.totalEstimate.high}`);
+  console.log(`  Total Estimate (Low):    $${result.totalEstimate.small}`);
+  console.log(`  Total Estimate (Medium): $${result.totalEstimate.production}`);
+  console.log(`  Total Estimate (High):   $${result.totalEstimate.enterprise}`);
 
   console.log(`\nComponent Breakdown:`);
   for (const comp of result.componentBreakdown) {
@@ -77,12 +77,12 @@ function runTestsForModel(modelName, model) {
 
   // Tier ordering: low < medium < high
   assert(
-    result.totalEstimate.low < result.totalEstimate.medium,
-    "totalEstimate.low < totalEstimate.medium"
+    result.totalEstimate.small < result.totalEstimate.production,
+    "totalEstimate.small < totalEstimate.production"
   );
   assert(
-    result.totalEstimate.medium < result.totalEstimate.high,
-    "totalEstimate.medium < totalEstimate.high"
+    result.totalEstimate.production < result.totalEstimate.enterprise,
+    "totalEstimate.production < totalEstimate.enterprise"
   );
 
   // Component breakdown count matches
@@ -111,27 +111,27 @@ function runTestsForModel(modelName, model) {
 
   // All cost values are numbers and not NaN
   assert(
-    typeof result.totalEstimate.low === "number" && !isNaN(result.totalEstimate.low),
-    "totalEstimate.low is a valid number"
+    typeof result.totalEstimate.small === "number" && !isNaN(result.totalEstimate.small),
+    "totalEstimate.small is a valid number"
   );
   assert(
-    typeof result.totalEstimate.medium === "number" && !isNaN(result.totalEstimate.medium),
-    "totalEstimate.medium is a valid number"
+    typeof result.totalEstimate.production === "number" && !isNaN(result.totalEstimate.production),
+    "totalEstimate.production is a valid number"
   );
   assert(
-    typeof result.totalEstimate.high === "number" && !isNaN(result.totalEstimate.high),
-    "totalEstimate.high is a valid number"
+    typeof result.totalEstimate.enterprise === "number" && !isNaN(result.totalEstimate.enterprise),
+    "totalEstimate.enterprise is a valid number"
   );
 
   // Check all component costs are valid numbers
   const allComponentCostsValid = result.componentBreakdown.every(
     (comp) =>
-      typeof comp.tierCosts.low === "number" &&
-      !isNaN(comp.tierCosts.low) &&
-      typeof comp.tierCosts.medium === "number" &&
-      !isNaN(comp.tierCosts.medium) &&
-      typeof comp.tierCosts.high === "number" &&
-      !isNaN(comp.tierCosts.high) &&
+      typeof comp.tierCosts.small === "number" &&
+      !isNaN(comp.tierCosts.small) &&
+      typeof comp.tierCosts.production === "number" &&
+      !isNaN(comp.tierCosts.production) &&
+      typeof comp.tierCosts.enterprise === "number" &&
+      !isNaN(comp.tierCosts.enterprise) &&
       typeof comp.defaultEstimate === "number" &&
       !isNaN(comp.defaultEstimate)
   );

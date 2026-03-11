@@ -678,7 +678,7 @@ export default function ChatWidget({
             {/* Right actions */}
             <div className="pillActions">
               {/* Mic */}
-              {user?.subscription?.plan === "premium" ? (
+              {user?.subscription?.plan === "enterprise" ? (
                 <MicButton
                   onResult={(spoken) => {
                     setInput(spoken);
