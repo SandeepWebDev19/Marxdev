@@ -117,7 +117,7 @@ const Login: React.FC = () => {
           <div className="hero-wrap">
             <img
               src={illustration}
-              alt="Girl working on laptop"
+              alt="ArchiFlow WAM architecture diagram"
               className="hero"
             />
           </div>

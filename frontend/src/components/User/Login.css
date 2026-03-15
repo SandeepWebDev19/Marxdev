@@ -311,8 +311,8 @@
 
 /* illustration sizing + positioning */
 .authPage .hero-wrap {
-  width: min(90%, 560px);
-  max-height: min(85vh, 600px);
+  width: min(95%, 720px);
+  max-height: min(90vh, 750px);
   position: relative;
   z-index: 2;
   display: flex;
@@ -326,7 +326,7 @@
 .authPage .hero {
   width: 100%;
   height: auto;
-  max-height: min(85vh, 600px);
+  max-height: min(90vh, 750px);
   display: block;
   object-fit: contain;
 
@@ -379,8 +379,7 @@
   }
 
   .authPage .hero-wrap {
-    max-width: 340px;
-    /* Reduced from 460px */
+    max-width: 480px;
   }
 }
 
@@ -425,8 +424,7 @@
   }
 
   .authPage .hero-wrap {
-    max-width: 280px;
-    /* Reduced from 400px */
+    max-width: 380px;
     transform: translateX(-12px);
   }
 }
@@ -471,12 +469,12 @@
   }
 
   .authPage .hero-wrap {
-    max-width: 450px;
-    max-height: 75vh;
+    max-width: 580px;
+    max-height: 80vh;
   }
 
   .authPage .hero {
-    max-height: 75vh;
+    max-height: 80vh;
     object-fit: contain;
   }
 }
@@ -521,12 +519,12 @@
   }
 
   .authPage .hero-wrap {
-    max-width: 380px;
-    max-height: 65vh;
+    max-width: 460px;
+    max-height: 75vh;
   }
 
   .authPage .hero {
-    max-height: 65vh;
+    max-height: 75vh;
     object-fit: contain;
   }
 }
@@ -559,7 +557,7 @@
   }
 
   .authPage .hero-wrap {
-    max-width: 360px;
+    max-width: 460px;
     transform: none;
   }
 }
