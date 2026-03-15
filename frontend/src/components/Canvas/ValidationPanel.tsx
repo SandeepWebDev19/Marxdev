@@ -124,10 +124,12 @@ function bestFix(from: string, to: string, edgeType: string, raw: string): strin
       return `Trust can only connect Security Realms. Change the connection type, or make both ${from} and ${to} Security Realms.`;
   }
 
-  if (raw.toLowerCase().includes("must be contained"))
-    return `Move ${from || "this element"} inside a Security Realm on the canvas.`;
-  if (raw.toLowerCase().includes("must contain at least one"))
-    return "Add at least one node inside the Security Realm.";
+  // Case 1: the whole diagram has no Realm at all
+  if (raw.toLowerCase().includes("must contain at least one realm") || raw.toLowerCase().includes("at least one realm"))
+    return "Add a Security Realm element to the canvas — every WAM diagram requires at least one.";
+  // Case 2: an element exists outside any Realm
+  if (raw.toLowerCase().includes("must be contained") || raw.toLowerCase().includes("must contain at least one"))
+    return `Move ${from || "this element"} inside a Security Realm on the canvas (drag it into the realm boundary).`;
   if (raw.toLowerCase().includes("identityprovider"))
     return `Identity Provider must not be connected with ${edgeType || "this edge type"}. Remove this connection (Contains edges are fine).`;
 
