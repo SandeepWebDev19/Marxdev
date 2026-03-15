@@ -1,10 +1,8 @@
 const User = require("../models/User");
 const { getAIPromptsLimit } = require("../config/subscriptionPlans");
 
-/**
- * Middleware to check and increment AI usage
- * Resets the count if it's a new day
- */
+// check and increment ai prompt usage
+// resets daily
 const checkAiUsage = async (req, res, next) => {
   try {
     const user = await User.findById(req.user.id);
@@ -13,7 +11,7 @@ const checkAiUsage = async (req, res, next) => {
     const planName = user.subscription?.plan || "developer";
     const limit = getAIPromptsLimit(planName);
 
-    // Unlimited for enterprise
+    // unlimited for enterprise users
     if (limit === Infinity) {
       return next();
     }
@@ -25,7 +23,7 @@ const checkAiUsage = async (req, res, next) => {
 
     let promptsUsed = user.aiUsage?.promptsUsedToday || 0;
 
-    // Reset if it's a new day
+    // reset count daily
     if (lastPromptDate !== today) {
       promptsUsed = 0;
     }
@@ -39,14 +37,14 @@ const checkAiUsage = async (req, res, next) => {
       });
     }
 
-    // Increment and save
+    // increment used prompts
     user.aiUsage = {
       promptsUsedToday: promptsUsed + 1,
       lastPromptDate: new Date(),
     };
     await user.save();
 
-    // Add usage info to request for optional response info
+    // attach usage to req for the client
     req.aiUsage = {
       used: promptsUsed + 1,
       limit,

@@ -1,13 +1,14 @@
-// frontend/src/components/chat/chatApi.ts
-
+// basic units for the diagram canvas
 export type WamNode = { id: string; type: string; name?: string };
 export type WamEdge = { type: string; from: string; to: string };
 
+// what we keep in the chat history
 export type ChatMessage = {
   role: "user" | "assistant";
   content: string;
 };
 
+// the shape we expect back from our backend ai service
 export type AiChatResponse = {
   reply: string;
   meta?: Record<string, unknown>;
@@ -16,9 +17,10 @@ export type AiChatResponse = {
   validation?: { valid: boolean; errors: string[] };
 };
 
+// hook up to the backend, fall back to localhost if env goes missing
 const API_BASE =
   (import.meta.env.VITE_API_BASE as string | undefined) ??
-  "http://localhost:5000"; // fallback
+  "http://localhost:5000";
 
 type SendChatPayload = {
   messages: ChatMessage[];
@@ -28,6 +30,7 @@ type SendChatPayload = {
   };
 };
 
+// standard text-based chat message
 export async function sendChatMessage(payload: SendChatPayload): Promise<AiChatResponse> {
   const token = localStorage.getItem("auth-token");
   const res = await fetch(`${API_BASE}/api/ai/chat`, {
@@ -47,6 +50,7 @@ export async function sendChatMessage(payload: SendChatPayload): Promise<AiChatR
   return res.json();
 }
 
+// asks the ai to fix rule violations on the current diagram
 export async function repairDiagram(payload: {
   userPrompt: string;
   diagram: { nodes: WamNode[]; edges: WamEdge[] };
@@ -70,6 +74,7 @@ export async function repairDiagram(payload: {
   return res.json();
 }
 
+// uploads a screenshot for the vision model to process into a diagram
 export async function sendImageToDiagram(payload: {
   imageDataUrl: string;
   userPrompt?: string;

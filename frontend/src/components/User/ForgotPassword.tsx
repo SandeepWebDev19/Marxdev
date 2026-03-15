@@ -119,7 +119,7 @@ const ForgotPassword: React.FC = () => {
             onSubmit={otpSent ? handleResetPassword : handleRequestOtp}
             autoComplete="off"   // stop browser from going wild
           >
-            {/* Email always shown; you can keep it prefilled */}
+            {/* Email always shown; Can keep it prefilled */}
             <label>Email</label>
             <input
               type="email"
@@ -130,7 +130,7 @@ const ForgotPassword: React.FC = () => {
               disabled={otpSent}      // lock email after OTP sent
             />
 
-            {/* Only show this section AFTER OTP is sent */}
+            {/* Show this section AFTER OTP is sent */}
             {otpSent && (
               <>
                 <label>OTP code</label>

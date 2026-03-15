@@ -3,9 +3,7 @@
 const openaiProvider = require("./providers/openai.provider");
 const { validateDiagram } = require("../wam/wam.validator");
 
-/* -------------------------
-   JSON parsing (strict)
--------------------------- */
+// strict json parsing block
 
 function parseJsonStrict(rawText) {
   if (!rawText || typeof rawText !== "string") {
@@ -14,7 +12,7 @@ function parseJsonStrict(rawText) {
 
   let text = rawText.trim();
 
-  // Strip accidental code fences
+  // strip accidental code fences in case the llm spits them out
   if (text.startsWith("```")) {
     text = text.replace(/^```[a-zA-Z]*\n?/, "").replace(/```$/, "").trim();
   }
@@ -43,9 +41,7 @@ function hasEnoughNodes(diagram) {
   return nonRealm.length >= 2;
 }
 
-/* -------------------------
-   Extra safety: sanity-check (prevents false "valid")
--------------------------- */
+// secondary safety checks to prevent false positive validations
 
 function sanityCheckDiagram(diagram) {
   const errors = [];
@@ -65,7 +61,7 @@ function sanityCheckDiagram(diagram) {
     if (!from || !to) continue;
 
     if (e.type === "Invocation") {
-      // Only add helpful hint if target is legacy-target (validator already catches the main rule)
+      // add a useful hint if the target is legacy so it doesn't just fail vaguely
       if (isLegacyTarget(to.type)) {
         errors.push(
           `Invocation cannot target ${to.type}. Use Legacy for data/process access (got ${from.type} -> ${to.type}).`
@@ -83,11 +79,7 @@ function sanityCheckDiagram(diagram) {
   return errors;
 }
 
-/**
- * Auto-fix obvious Legacy direction errors
- * Legacy must be: App/Service -> Data/Process
- * If we see: Data/Process -> App/Service, flip it
- */
+// auto correct backwards legacy edges from data/process to apps
 function autoFixLegacyDirections(diagram) {
   const nodes = Array.isArray(diagram?.nodes) ? diagram.nodes : [];
   const edges = Array.isArray(diagram?.edges) ? diagram.edges : [];
@@ -106,7 +98,7 @@ function autoFixLegacyDirections(diagram) {
     const to = byId.get(e.to);
     if (!from || !to) return e;
 
-    // If Legacy goes from Data/Process TO App/Service, flip it
+    // if legacy runs from data/process back to app/service, flip it
     if (isDataOrProcess(from.type) && isAppOrService(to.type)) {
       return { ...e, from: e.to, to: e.from };
     }
@@ -117,11 +109,7 @@ function autoFixLegacyDirections(diagram) {
   return { ...diagram, edges: fixedEdges };
 }
 
-/* -------------------------
-   Human-friendly explanation (NO markdown)
-   - NO node names (only types)
-   - Relationships combined (Invocation + Legacy + Trust together)
--------------------------- */
+// output simple text explanations, ditch markdown to keep it clean
 
 const TYPE_LABEL = {
   Realm: "Security realm",
@@ -170,7 +158,7 @@ function buildHumanExplanation(diagram) {
   const legacies = edges.filter((e) => e.type === "Legacy");
   const trusts = edges.filter((e) => e.type === "Trust");
 
-  // containment map
+  // map realms to contents
   const realmToChildren = new Map();
   const nestedRealmIds = new Set(); // Track realms that are inside other realms
   for (const e of contains) {
@@ -196,7 +184,7 @@ function buildHumanExplanation(diagram) {
       const childIds = realmToChildren.get(r.id) || [];
       const childNodes = childIds.map((id) => byId.get(id)).filter(Boolean);
 
-      // Separate nested realms from regular elements
+      // track nested realms separately
       const nestedRealms = childNodes.filter(n => n.type === "Realm");
       const regularElements = childNodes.filter(n => n.type !== "Realm");
 
@@ -216,7 +204,7 @@ function buildHumanExplanation(diagram) {
     });
   }
 
-  // Relationships (combined)
+  // relations block
   lines.push("");
   lines.push("🔗 Relationships");
 
@@ -248,7 +236,7 @@ function buildHumanExplanation(diagram) {
   if (relLines.length === 0) lines.push("   No relationships detected.");
   else lines.push(...relLines);
 
-  // Notes
+  // notes block
   const idps = nodes.filter((n) => n.type === "IdentityProvider");
   lines.push("");
   lines.push("📝 Notes");
@@ -292,9 +280,7 @@ function replyWithExplanation(baseReply, diagram, title = "Summary") {
   return `${baseReply}\n\n${title}\n${explanation}`;
 }
 
-/* -------------------------
-   Replies
--------------------------- */
+// formatting chat replies
 
 function buildReplyFromValidation(validation, diagram) {
   if (validation.valid) {
@@ -315,12 +301,9 @@ function buildReplyFromValidation(validation, diagram) {
   return replyWithExplanation(base, diagram, "Current diagram");
 }
 
-/**
- * Convert technical error messages to user-friendly ones
- * Remove technical details in parentheses like "(got Invocation: Service -> IdentityProvider)"
- */
+// drop technical details like internal mappings from validation errs
 function humanizeError(error) {
-  // Remove everything in parentheses at the end
+  // trim trailing parens
   const cleaned = error.replace(/\s*\(got [^)]+\)\s*\.?$/, "");
 
   // If the cleaned message ends with a period, keep it; otherwise add one
@@ -344,9 +327,7 @@ function buildReplyForImage(validation, diagram) {
   return replyWithExplanation(base, diagram, "What I extracted");
 }
 
-/* -------------------------
-   Main flows
--------------------------- */
+// ---- main service functions ----
 
 async function chat(messages, context = {}) {
   const lastUser = [...messages].reverse().find((m) => m?.role === "user")?.content ?? "";
@@ -357,12 +338,12 @@ async function chat(messages, context = {}) {
   const looksLikeExplain =
     typeof lastUser === "string" && /\b(explain|why|what|how|clarify|describe)\b/i.test(lastUser);
 
-  // If asking for explanation WITH a previous diagram, explain it
+  // explain existing diagram if asked to
   if (hasLastDiagram && looksLikeExplain) {
     return explain(lastUser, context.lastDiagram, context.lastValidation);
   }
 
-  // If asking for explanation WITHOUT a diagram (standalone), return helpful message
+  // if they ask to explain without a diagram, gracefully fail
   if (!hasLastDiagram && looksLikeExplain && !/\b(create|build|make|generate|draw)\b/i.test(lastUser)) {
     return {
       reply: "💡 I'd be happy to explain a diagram! Please either:\n\n1. Upload a diagram image, or\n2. Ask me to create a diagram first (e.g., 'Create a diagram with an app and database')\n\nThen I can explain it to you!",
@@ -394,7 +375,7 @@ async function chat(messages, context = {}) {
   const questions = clampQuestions(parsed?.questions, 2);
 
   if (needsClarification && questions.length > 0) {
-    // Build a reply with the questions
+    // construct follow-up questions
     const questionText = questions.map((q, i) => `${q}`).join("\n\n");
     const hasMultipleQuestions = questions.length > 1 || /\b[123]\.\s/.test(questionText);
 
@@ -427,7 +408,7 @@ async function chat(messages, context = {}) {
   const validation = validateDiagram(diagram);
   const sanityErrors = sanityCheckDiagram(diagram);
 
-  // Smart deduplication: prefer sanity check messages (they have better guidance)
+  // dedupe validation errors favoring the custom sanity ones
   const edgePattern = /\(got ([^)]+)\)/;
   const sanityEdges = new Set(sanityErrors.map(e => {
     const match = e.match(edgePattern);
@@ -455,11 +436,7 @@ async function chat(messages, context = {}) {
   };
 }
 
-/**
- * Image -> Diagram
- * - improved edge extraction in multi-realm images
- * - second pass if edges missing
- */
+// handle img uploads to diagrams, fall back to a 2nd pass if relations missing
 async function imageToDiagram(imageDataUrl, userPrompt = "", context = {}) {
   const { text, model } = await openaiProvider.generateDiagramFromImage(imageDataUrl, userPrompt);
 
@@ -481,13 +458,13 @@ async function imageToDiagram(imageDataUrl, userPrompt = "", context = {}) {
   let needsClarification = Boolean(parsed?.needs_clarification);
   let questions = clampQuestions(parsed?.questions, 2);
 
-  // DEBUG: Log what the AI extracted from the image
+  // log extraction results
   console.log("\n=== IMAGE EXTRACTION DEBUG ===");
   console.log("Nodes detected:", JSON.stringify(diagram.nodes, null, 2));
   console.log("Edges detected:", JSON.stringify(diagram.edges, null, 2));
   console.log("==============================\n");
 
-  // Second-pass if edges are missing (edge-focused)
+  // if there are nodes but no edges, force another pass focusing on generating edges
   if (!needsClarification && hasEnoughNodes(diagram) && hasNoInteractionEdges(diagram)) {
     const secondPassNote =
       (userPrompt ? userPrompt + "\n\n" : "") +
@@ -543,7 +520,7 @@ async function imageToDiagram(imageDataUrl, userPrompt = "", context = {}) {
   const validation = validateDiagram(diagram);
   const sanityErrors = sanityCheckDiagram(diagram);
 
-  // DEBUG: Log validation results
+  // log validation info
   console.log("\n=== VALIDATION DEBUG ===");
   console.log("Validator errors:", JSON.stringify(validation.errors, null, 2));
   console.log("Sanity errors:", JSON.stringify(sanityErrors, null, 2));
@@ -557,7 +534,7 @@ async function imageToDiagram(imageDataUrl, userPrompt = "", context = {}) {
     return match ? match[1] : null;
   }).filter(Boolean));
 
-  // Filter validator errors to exclude those where sanity check has a better message
+  // remove baseline validator errors if we already got a good sanity check out of it
   const filteredValidatorErrors = (validation.errors || []).filter(e => {
     const match = e.match(edgePattern);
     if (match && sanityEdges.has(match[1])) {
@@ -605,7 +582,7 @@ async function repair(userPrompt, diagram, errors) {
   const validation = validateDiagram(repaired);
   const sanityErrors = sanityCheckDiagram(repaired);
 
-  // Smart deduplication: prefer sanity check messages (they have better guidance)
+  // dedupe errors favoring custom sanity messages
   const edgePattern = /\(got ([^)]+)\)/;
   const sanityEdges = new Set(sanityErrors.map(e => {
     const match = e.match(edgePattern);

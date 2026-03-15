@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { AiChatResponse } from "./chatApi";
 
-// ── WAM knowledge ─────────────────────────────────────────────────────────
+// map wam node categories
 const WAM = {
     app: ["application", "aiapplication"],
     service: ["service", "aiservice"],
@@ -12,7 +12,7 @@ const WAM = {
 const is = (n: string, cats: string[]) => cats.some(c => n.toLowerCase() === c);
 const isAppOrSvc = (n: string) => is(n, [...WAM.app, ...WAM.service]);
 
-/** One-line description of what IS allowed for this edge type */
+// helper to return a human readable rule for a given edge type
 function getRule(edgeType: string): string {
     const e = edgeType.toLowerCase();
     if (e === "invocation")
@@ -26,13 +26,13 @@ function getRule(edgeType: string): string {
     return "";
 }
 
-/** Specific action to fix this particular violation */
+// return a quick fix suggestion for the current error
 function getFix(from: string, to: string, edgeType: string, raw: string): string {
     const edge = edgeType.toLowerCase();
     const f = from.toLowerCase();
     const t = to.toLowerCase();
 
-    // Dangling / unknown node edge
+    // edge case: disconnected node
     if (raw.toLowerCase().includes("unknown node") || raw.toLowerCase().includes("references unknown"))
         return "Delete this connection — one of its endpoints no longer exists on the canvas.";
 
@@ -54,7 +54,7 @@ function getFix(from: string, to: string, edgeType: string, raw: string): string
     if (edge === "legacy") {
         const fromOk = is(f, [...WAM.app, ...WAM.service]);
         const toOk = is(t, WAM.data);
-        // Reversed: source is a data node and target is an app/service
+        // backwards legacy edge check
         if (!fromOk && is(f, WAM.data) && isAppOrSvc(t))
             return `The arrow is backwards — reverse it: connect ${to} → ${from} instead.`;
         if (!fromOk)
@@ -75,9 +75,9 @@ function getFix(from: string, to: string, edgeType: string, raw: string): string
 
     return "Update the connection type or element types to match the allowed rule above.";
 }
-// ─────────────────────────────────────────────────────────────────────────────
 
-// ── Violation formatter ─────────────────────────────────────────────────────
+
+// violation error message formatter
 type ParsedViolation = {
     title: string;
     what: string;
@@ -89,7 +89,7 @@ type ParsedViolation = {
 };
 
 function formatViolation(raw: string): ParsedViolation {
-    // Handle dangling edge early
+    // catch dangling connections first
     if (raw.toLowerCase().includes("unknown node") || raw.toLowerCase().includes("references unknown")) {
         return {
             title: "Disconnected edge",
@@ -100,7 +100,7 @@ function formatViolation(raw: string): ParsedViolation {
         };
     }
 
-    // Extract (got SOURCE -> TARGET)
+    // parse regex mapping from validation lib
     const gotMatch = raw.match(/\(got\s+([\w]+)\s*->\s*([\w]+)\)/i);
     const edgeMatch = raw.match(/^([\w]+)\s+(?:cannot|must)/i);
 
@@ -117,7 +117,7 @@ function formatViolation(raw: string): ParsedViolation {
         };
     }
 
-    // Generic fallback
+    // generic catch-all for unknown errors
     const cleaned = raw.replace(/->/g, "to").replace(/<-/g, "from").replace(/\s+/g, " ").trim();
     return {
         title: "Rule violation",
@@ -127,7 +127,7 @@ function formatViolation(raw: string): ParsedViolation {
         fix: getFix("", "", "", raw),
     };
 }
-// ─────────────────────────────────────────────────────────────────────────────
+
 
 type StructuredMessageProps = {
     payload: AiChatResponse;
@@ -153,11 +153,11 @@ export default function StructuredMessage({
     const canFix = hasViolations && onFixDiagram;
     const canApply = validation.valid && onApplyDiagram && diagram.nodes.length > 0;
 
-    // Parse diagram for display
+    // parse payload
     const realms = diagram.nodes.filter((n: any) => n.type === "Realm");
     const edges = diagram.edges || [];
 
-    // Group nodes by realm
+    // group them so we can show them nicely by realm
     const nodesByRealm = new Map<string, any[]>();
     edges
         .filter((e: any) => e.type === "Contains")
@@ -174,12 +174,12 @@ export default function StructuredMessage({
             }
         });
 
-    // Get relationship edges (non-Contains)
+    // filter out contains for the logic connections
     const relationshipEdges = edges.filter((e: any) => e.type !== "Contains");
 
     return (
         <div>
-            {/* Success Banner for Valid Diagrams */}
+            {/* success state */}
             {!hasViolations && validation.valid && (
                 <div className="warningBanner" style={{ background: "#d1fae5", borderColor: "#10b981" }}>
                     <div className="warningIcon" style={{ color: "#059669" }}>✅</div>
@@ -194,7 +194,7 @@ export default function StructuredMessage({
                 </div>
             )}
 
-            {/* Warning Banner for Invalid Diagrams */}
+            {/* warning state */}
             {hasViolations && (
                 <div className="warningBanner">
                     <div className="warningIcon">⚠️</div>
@@ -209,7 +209,7 @@ export default function StructuredMessage({
                 </div>
             )}
 
-            {/* Action Buttons */}
+            {/* primary actions */}
             <div className="actionButtons">
                 {canFix && (
                     <button
@@ -238,23 +238,23 @@ export default function StructuredMessage({
                 )}
             </div>
 
-            {/* Violations Section */}
+            {/* errors list */}
             {hasViolations && (
                 <div className="violationSection">
                     {validation.errors.map((error: string, i: number) => {
                         const v = formatViolation(error);
                         return (
                             <div key={i} className="violationCard">
-                                {/* Header row */}
+                                {/* card header */}
                                 <div className="violationCardHeader">
                                     <span className="violationBadge">⚠ Violation</span>
                                     <span className="violationNum">#{i + 1}</span>
                                 </div>
 
-                                {/* What went wrong */}
+                                {/* description */}
                                 <div className="violationWhat">{v.what}</div>
 
-                                {/* Violated elements */}
+                                {/* targets */}
                                 {v.from && v.to && (
                                     <div className="violationElements">
                                         <span className="violationElementLabel">Elements involved</span>
@@ -266,7 +266,7 @@ export default function StructuredMessage({
                                     </div>
                                 )}
 
-                                {/* How to fix */}
+                                {/* fix suggestion */}
                                 <div className="violationFix">
                                     {v.rule && (
                                         <div className="violationFixRule">✅ Allowed: {v.rule}</div>
@@ -280,7 +280,7 @@ export default function StructuredMessage({
                 </div>
             )}
 
-            {/* Security Boundaries Section */}
+            {/* realms dropdown */}
             {realms.length > 0 && (
                 <div className="collapsibleSection">
                     <div
@@ -316,7 +316,7 @@ export default function StructuredMessage({
                 </div>
             )}
 
-            {/* Relationships Section */}
+            {/* connections dropdown */}
             {relationshipEdges.length > 0 && (
                 <div className="collapsibleSection">
                     <div
