@@ -34,6 +34,8 @@ function AppContent() {
   const [validateNonce, setValidateNonce] = useState(0);
   // Cost estimate trigger
   const [costEstimateNonce, setCostEstimateNonce] = useState(0);
+  // Canvas node count – used to enable/disable validation button
+  const [canvasNodeCount, setCanvasNodeCount] = useState(0);
   const [upgradeModalConfig, setUpgradeModalConfig] = useState<{
     isOpen: boolean;
     title: string;
@@ -127,6 +129,7 @@ function AppContent() {
           onValidationClick={() => setValidateNonce((n) => n + 1)}
           onCostEstimateClick={handleCostEstimateClick}
           onIntegrationsClick={handleIntegrationsClick}
+          canvasHasNodes={canvasNodeCount > 0}
         />
       )}
 
@@ -150,6 +153,7 @@ function AppContent() {
                 validateNonce={validateNonce}
                 costEstimateNonce={costEstimateNonce}
                 onImport={(diagram) => setAiDiagram(diagram)}
+                onNodeCountChange={setCanvasNodeCount}
               />
             </ProtectedRoute>
           }

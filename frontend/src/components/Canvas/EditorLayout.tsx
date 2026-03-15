@@ -24,6 +24,7 @@ type EditorLayoutProps = {
   validateNonce: number; // increments ONLY when header button clicked
   costEstimateNonce: number; // increments when cost estimate button clicked
   onImport?: (diagram: AiDiagram) => void;
+  onNodeCountChange?: (count: number) => void;
 };
 
 type ReactFlowModel = { nodes: any[]; edges: any[] };
@@ -124,6 +125,7 @@ export default function EditorLayout({
   validateNonce,
   costEstimateNonce,
   onImport,
+  onNodeCountChange,
 }: EditorLayoutProps) {
   const [activeLinkTool, setActiveLinkTool] = useState<LinkTool>("legacy");
   const [selected, setSelected] = useState<SelectedItem>(null);
@@ -133,7 +135,10 @@ export default function EditorLayout({
   const modelRef = useRef(model);
   useEffect(() => {
     modelRef.current = model;
-  }, [model]);
+    // Notify parent about current node count
+    const wamNodeCount = model.nodes.filter((n) => n?.type === "wam").length;
+    onNodeCountChange?.(wamNodeCount);
+  }, [model, onNodeCountChange]);
 
   const [valOpen, setValOpen] = useState(false);
   const [valLoading, setValLoading] = useState(false);

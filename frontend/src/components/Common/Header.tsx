@@ -9,6 +9,7 @@ type HeaderProps = {
   onValidationClick: () => void;
   onCostEstimateClick: () => void;
   onIntegrationsClick: () => void;
+  canvasHasNodes?: boolean;
 };
 
 function getInitials(name: string): string {
@@ -24,6 +25,7 @@ const Header: React.FC<HeaderProps> = ({
   onValidationClick,
   onCostEstimateClick,
   onIntegrationsClick,
+  canvasHasNodes = false,
 }) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -73,7 +75,12 @@ const Header: React.FC<HeaderProps> = ({
         )}
 
         {isCanvas && (
-          <button className="header-btn" onClick={onValidationClick}>
+          <button
+            className={`header-btn${!canvasHasNodes ? " disabled" : ""}`}
+            onClick={canvasHasNodes ? onValidationClick : undefined}
+            disabled={!canvasHasNodes}
+            title={!canvasHasNodes ? "Add elements to the canvas first" : "Validate diagram"}
+          >
             Validation
           </button>
         )}

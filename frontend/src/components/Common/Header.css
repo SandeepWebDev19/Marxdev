@@ -93,6 +93,17 @@
   transform: translateY(0);
 }
 
+.header-btn.disabled,
+.header-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  pointer-events: none;
+  box-shadow: none !important;
+  transform: none !important;
+  border-color: rgba(139, 156, 255, 0.1);
+  color: #9ca3af;
+}
+
 .header-btn.primary {
   background: linear-gradient(135deg, #6b21a8 0%, #8b5cf6 100%);
   color: #ffffff;
