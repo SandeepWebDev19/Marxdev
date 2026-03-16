@@ -629,3 +629,24 @@
     transform: translateX(3px);
   }
 }
+
+.password-section {
+  display: flex;
+  flex-direction: column;
+}
+
+.password-row-2col {
+  display: flex;
+  gap: 16px;
+}
+
+.password-error {
+  min-height: 20px; /* prevents layout shift */
+  margin-top: 6px;
+}
+.error-text {
+  color: red;
+  font-size: 0.875rem;
+  min-height: 1.5em; /* reserve enough space for any error */
+  margin-top: 0.25rem;
+}
