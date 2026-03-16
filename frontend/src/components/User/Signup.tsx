@@ -71,7 +71,7 @@ const Signup: React.FC = () => {
   return (
     <div className="signup-page">
       <div className="signup-container">
-        {/* LEFT – IMAGE */}
+        {/* LEFT Side Image code */}
         <div className="signup-right">
           <div className="signup-illustration-card">
             <img
