@@ -160,7 +160,7 @@ const Header: React.FC<HeaderProps> = ({
                   navigate("/ContactUs");
                 }}
               >
-                ContactUS
+                ContactUs
               </button>
               <button className="profile-dropdown-item" onClick={handleLogout}>
                 Log out
