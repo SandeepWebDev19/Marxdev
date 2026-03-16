@@ -82,7 +82,7 @@ const Signup: React.FC = () => {
           </div>
         </div>
 
-        {/* RIGHT – FORM */}
+        {/* Right side form*/}
         <div className="signup-left">
           <div className="signup-left-content">
             <h2 className="signup-brand">ArchiFlow</h2>
