@@ -24,6 +24,7 @@ import PricingPage from "./components/Subscription/PricingPage";
 import UpgradeModal from "./components/Subscription/UpgradeModal";
 import Settings from "./components/Settings/Settings";
 import FAQ from "./components/FAQ/FAQ";
+import ContactUs from "./components/ContactUs/ContactUs";
 
 function AppContent() {
   const [chatOpen, setChatOpen] = useState(false);
@@ -168,6 +169,14 @@ function AppContent() {
           element={
             <ProtectedRoute>
               <Settings />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/ContactUs"
+          element={
+            <ProtectedRoute>
+              <ContactUs />
             </ProtectedRoute>
           }
         />
