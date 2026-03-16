@@ -1,4 +1,6 @@
 import { useState } from "react";
+import axios from "axios";
+import toast from "react-hot-toast";
 import "./ContactUs.css";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -48,6 +50,7 @@ const CheckIcon = () => (
   </svg>
 );
 
+const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
 // ─── ContactUs Page ───────────────────────────────────────────────────────────
 const ContactUs = () => {
   const [form, setForm] = useState<FormState>({
@@ -65,15 +68,50 @@ const ContactUs = () => {
     setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
   };
 
-  const handleSubmit = async (e: React.MouseEvent) => {
+//   const handleSubmit = async (e: React.MouseEvent) => {
+//     e.preventDefault();
+//     if (!form.email || !form.message) return;
+//     setSending(true);
+//     // Replace with your real email API call (Resend, SendGrid, EmailJS, etc.)
+//     await new Promise((r) => setTimeout(r, 1800));
+//     setSending(false);
+//     setSent(true);
+//   };
+ const handleSubmit = async (e: React.MouseEvent) => {
     e.preventDefault();
-    if (!form.email || !form.message) return;
-    setSending(true);
-    // Replace with your real email API call (Resend, SendGrid, EmailJS, etc.)
-    await new Promise((r) => setTimeout(r, 1800));
-    setSending(false);
-    setSent(true);
+
+    if (!form.email || !form.message) {
+      toast.error("Please fill in your email and message.");
+      return;
+    }
+
+    try {
+      setSending(true);
+
+      const res = await axios.post(`${API_BASE}/api/contact`, {
+        fullName: form.name,
+        workEmail: form.email,
+        companyName: form.company,
+        message: form.message,
+      });
+
+      if (res.data.success) {
+        setSent(true);
+        toast.success("Message sent successfully!");
+        setForm({ name: "", email: "", company: "", message: "" });
+      } else {
+        toast.error(res.data.error || "Failed to send message.");
+      }
+    } catch (err: any) {
+      console.error("Contact form error:", err);
+      toast.error(err.response?.data?.error || "Failed to send message.");
+    } finally {
+      setSending(false);
+    }
   };
+
+
+
 
   const socialLinks = [
     { icon: <LinkedInIcon />, label: "LinkedIn", href: "https://linkedin.com" },
