@@ -641,12 +641,13 @@
 }
 
 .password-error {
-  min-height: 20px; /* prevents layout shift */
+  min-height: 20px; 
   margin-top: 6px;
 }
+/*error text css changing the colour to red */
 .error-text {
   color: red;
   font-size: 0.875rem;
-  min-height: 1.5em; /* reserve enough space for any error */
+  min-height: 1.5em; 
   margin-top: 0.25rem;
 }
