@@ -85,7 +85,7 @@ const Signup: React.FC = () => {
         {/* RIGHT – FORM */}
         <div className="signup-left">
           <div className="signup-left-content">
-            <h2 className="signup-brand">ArchiFlow</h2>
+            <img  src="public/logonobg.png" alt="ArchiFlow Logo" className="logo" style={{ width: "clamp(140px, 20vw, 210px)", height: "auto" }}/>
             <p className="signup-subtitle">Let&apos;s get you registered!</p>
             <h1 className="signup-title">Sign up</h1>
 

@@ -54,9 +54,7 @@ const Login: React.FC = () => {
       <div className="auth-card">
         {/* LEFT: login content */}
         <div className="left">
-          <h2 className="brand">ArchiFlow</h2>
-
-          <p className="welcome">Welcome back !!!</p>
+        <img  src="public/logonobg.png" alt="ArchiFlow Logo" className="logo" style={{ width: "clamp(140px, 20vw, 210px)", height: "auto" }}/>
           <h1 className="title">Log In</h1>
 
           <form className="form" onSubmit={handleSubmit}>

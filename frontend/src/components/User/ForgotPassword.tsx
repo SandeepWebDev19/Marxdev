@@ -109,7 +109,7 @@ const ForgotPassword: React.FC = () => {
       <div className="auth-card">
         {/* LEFT: content */}
         <div className="left">
-          <h2 className="brand">ArchiFlow</h2>
+          <img  src="public/logonobg.png" alt="ArchiFlow Logo" className="logo" style={{ width: "clamp(140px, 20vw, 210px)", height: "auto" }}/>
 
           <p className="welcome">Trouble logging in?</p>
           <h1 className="title">Forgot Password</h1>
