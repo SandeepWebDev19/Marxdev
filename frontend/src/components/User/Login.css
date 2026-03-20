@@ -204,7 +204,6 @@
 }
 
 .authPage .password-toggle:hover {
-  transform: translateY(-1px);
   color: rgba(0, 0, 0, 0.75);
 }
 
