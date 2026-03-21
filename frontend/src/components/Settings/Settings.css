@@ -111,6 +111,33 @@
   margin-bottom: -6px;
 }
 
+/* ── Password Visibility Toggle ── */
+.settings-card .password-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.settings-card .password-input-wrapper input {
+  padding-right: 44px;
+  width: 100%;
+}
+
+.settings-card .password-toggle {
+  position: absolute;
+  right: 12px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 18px;
+  color: rgba(0, 0, 0, 0.5);
+  transition: transform 0.15s ease, color 0.15s ease;
+}
+
+.settings-card .password-toggle:hover {
+  color: rgba(0, 0, 0, 0.75);
+}
+
 /* ── Inputs ── */
 .input {
   padding: 11px 14px;

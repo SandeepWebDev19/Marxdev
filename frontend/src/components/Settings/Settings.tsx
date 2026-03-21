@@ -32,6 +32,9 @@ export default function Settings() {
   const [oldPassword, setOldPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showOldPassword, setShowOldPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [currentPlan, setCurrentPlan] = useState<PlanInfo | null>(null);
   const { user, token, refreshUser } = useAuth();
 
@@ -348,29 +351,56 @@ export default function Settings() {
           </div>
 
           <div className="card-body">
-            <input
-              type="password"
-              value={oldPassword}
-              onChange={(e) => setOldPassword(e.target.value)}
-              placeholder="Old Password"
-              className="input"
-            />
+            <div className="password-input-wrapper">
+              <input
+                type={showOldPassword ? "text" : "password"}
+                value={oldPassword}
+                onChange={(e) => setOldPassword(e.target.value)}
+                placeholder="Old Password"
+                className="input"
+              />
+              <button
+                type="button"
+                className="password-toggle"
+                onClick={() => setShowOldPassword((prev) => !prev)}
+              >
+                {showOldPassword ? "🙈" : "👁"}
+              </button>
+            </div>
 
-            <input
-              type="password"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="New Password"
-              className="input"
-            />
+            <div className="password-input-wrapper">
+              <input
+                type={showNewPassword ? "text" : "password"}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="New Password"
+                className="input"
+              />
+              <button
+                type="button"
+                className="password-toggle"
+                onClick={() => setShowNewPassword((prev) => !prev)}
+              >
+                {showNewPassword ? "🙈" : "👁"}
+              </button>
+            </div>
 
-            <input
-              type="password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="Confirm New Password"
-              className="input"
-            />
+            <div className="password-input-wrapper">
+              <input
+                type={showConfirmPassword ? "text" : "password"}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Confirm New Password"
+                className="input"
+              />
+              <button
+                type="button"
+                className="password-toggle"
+                onClick={() => setShowConfirmPassword((prev) => !prev)}
+              >
+                {showConfirmPassword ? "🙈" : "👁"}
+              </button>
+            </div>
 
             <button onClick={handlePasswordChange} className="primary-btn">
               Change Password
