@@ -25,6 +25,7 @@ type EditorLayoutProps = {
   costEstimateNonce: number; // increments when cost estimate button clicked
   onImport?: (diagram: AiDiagram) => void;
   onNodeCountChange?: (count: number) => void;
+  onDirtyChange?: (dirty: boolean) => void;
 };
 
 type ReactFlowModel = { nodes: any[]; edges: any[] };
@@ -126,10 +127,18 @@ export default function EditorLayout({
   costEstimateNonce,
   onImport,
   onNodeCountChange,
+  onDirtyChange,
 }: EditorLayoutProps) {
   const [activeLinkTool, setActiveLinkTool] = useState<LinkTool>("legacy");
   const [selected, setSelected] = useState<SelectedItem>(null);
   const [model, setModel] = useState<ReactFlowModel>({ nodes: [], edges: [] });
+
+  // Track saved snapshot to detect unsaved changes
+  const savedModelRef = useRef<string>("");
+  const markClean = useCallback(() => {
+    savedModelRef.current = JSON.stringify(model);
+    onDirtyChange?.(false);
+  }, [model, onDirtyChange]);
 
   // keep latest model without triggering validation
   const modelRef = useRef(model);
@@ -138,7 +147,10 @@ export default function EditorLayout({
     // Notify parent about current node count
     const wamNodeCount = model.nodes.filter((n) => n?.type === "wam").length;
     onNodeCountChange?.(wamNodeCount);
-  }, [model, onNodeCountChange]);
+    // Notify parent about dirty state
+    const isDirty = JSON.stringify(model) !== savedModelRef.current;
+    onDirtyChange?.(isDirty);
+  }, [model, onNodeCountChange, onDirtyChange]);
 
   const [valOpen, setValOpen] = useState(false);
   const [valLoading, setValLoading] = useState(false);
@@ -327,6 +339,7 @@ export default function EditorLayout({
             externalDiagram={externalDiagram}
             onValidateBeforeSave={validateBeforeSave}
             onImport={onImport}
+            onSave={markClean}
           />
         )}
       </aside>

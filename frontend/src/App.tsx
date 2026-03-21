@@ -37,6 +37,8 @@ function AppContent() {
   const [costEstimateNonce, setCostEstimateNonce] = useState(0);
   // Canvas node count – used to enable/disable validation button
   const [canvasNodeCount, setCanvasNodeCount] = useState(0);
+  // Track whether canvas has unsaved changes
+  const [canvasDirty, setCanvasDirty] = useState(true);
   const [upgradeModalConfig, setUpgradeModalConfig] = useState<{
     isOpen: boolean;
     title: string;
@@ -76,13 +78,13 @@ function AppContent() {
 
   const guardedNavigate = useCallback(
     (path: string) => {
-      if (isCanvasRoute && canvasNodeCount > 0 && path !== "/maincanvas") {
+      if (isCanvasRoute && canvasNodeCount > 0 && canvasDirty && path !== "/maincanvas") {
         setPendingPath(path);
       } else {
         navigate(path);
       }
     },
-    [isCanvasRoute, canvasNodeCount, navigate],
+    [isCanvasRoute, canvasNodeCount, canvasDirty, navigate],
   );
 
   const { user } = useAuth();
@@ -182,6 +184,7 @@ function AppContent() {
                 costEstimateNonce={costEstimateNonce}
                 onImport={(diagram) => setAiDiagram(diagram)}
                 onNodeCountChange={setCanvasNodeCount}
+                onDirtyChange={setCanvasDirty}
               />
             </ProtectedRoute>
           }
