@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import "./ForgotPassword.css";
-import illustration from "../../assets/forgetpw_img.png";
+import forgotPwIllustration from "../../assets/forgot_password_illustration.png";
+import otpIllustration from "../../assets/otp_illustration.png";
 import { Link, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 
@@ -188,9 +189,10 @@ const ForgotPassword: React.FC = () => {
         <div className="right">
           <div className="hero-wrap">
             <img
-              src={illustration}
-              alt="Password reset illustration"
+              src={otpSent ? otpIllustration : forgotPwIllustration}
+              alt={otpSent ? "OTP verification illustration" : "Password reset illustration"}
               className="hero"
+              style={{ transition: "opacity 0.4s ease" }}
             />
           </div>
         </div>
