@@ -5,6 +5,7 @@ import illustration from "../../assets/signup_illustration.png";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import toast from "react-hot-toast";
+import LegalModal from "./LegalModal";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
@@ -18,6 +19,7 @@ const Signup: React.FC = () => {
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [legalModal, setLegalModal] = useState<"terms" | "privacy" | null>(null);
 
   const [loading, setLoading] = useState(false);
 
@@ -169,8 +171,8 @@ const Signup: React.FC = () => {
                 />
                 <span>
                   I agree to all the{" "}
-                  <span className="link-highlight">Terms</span> and{" "}
-                  <span className="link-highlight">Privacy Policies</span>
+                  <span className="link-highlight" onClick={() => setLegalModal("terms")} role="button" tabIndex={0}>Terms</span> and{" "}
+                  <span className="link-highlight" onClick={() => setLegalModal("privacy")} role="button" tabIndex={0}>Privacy Policies</span>
                 </span>
               </label>
             </div>
@@ -199,6 +201,12 @@ const Signup: React.FC = () => {
           />
         </div>
       </div>
+
+      <LegalModal
+        isOpen={legalModal !== null}
+        onClose={() => setLegalModal(null)}
+        type={legalModal ?? "terms"}
+      />
     </div>
   );
 };

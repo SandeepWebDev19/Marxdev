@@ -203,6 +203,9 @@
 .signupPage .link-highlight {
   color: #ff5b5b;
   font-weight: 700;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 /* actions */
