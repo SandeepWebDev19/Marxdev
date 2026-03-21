@@ -176,7 +176,7 @@ Make sure you have the following installed:
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/your-username/ArchiFlow-New.git
+git clone https://gitlab.hrz.tu-chemnitz.de/vsr/edu/planspiel/ws2526/marxdev.git
 cd ArchiFlow-New
 ```
 
