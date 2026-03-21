@@ -177,7 +177,6 @@ Make sure you have the following installed:
 
 ```bash
 git clone https://gitlab.hrz.tu-chemnitz.de/vsr/edu/planspiel/ws2526/marxdev.git
-cd ArchiFlow-New
 ```
 
 ---
