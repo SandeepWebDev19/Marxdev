@@ -13,11 +13,8 @@ const ForgotPassword: React.FC = () => {
   const [otp, setOtp] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-
   const [otpSent, setOtpSent] = useState(false);
-
   const [loading, setLoading] = useState(false);
-
   const navigate = useNavigate();
 
   // make sure fields start empty whenever this page loads
@@ -30,20 +27,16 @@ const ForgotPassword: React.FC = () => {
   // STEP 1 – request OTP
   const handleRequestOtp = async (e: React.FormEvent) => {
     e.preventDefault();
-
     if (!email) {
       toast.error("Please enter your email address.");
       return;
     }
-
     try {
       setLoading(true);
-
       const res = await axios.post(
         `${API_BASE}/api/auth/request-password-reset`,
-        { email }
+        { email },
       );
-
       if (res.data.success) {
         setOtpSent(true);
         setOtp("");
@@ -63,34 +56,25 @@ const ForgotPassword: React.FC = () => {
   // STEP 2 – reset password using OTP
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
-
     if (!otp) {
       toast.error("Please enter the OTP you received.");
       return;
     }
-
     if (newPassword.length < 5) {
       toast.error("Password must be at least 5 characters.");
       return;
     }
-
     if (newPassword !== confirmPassword) {
       toast.error("Passwords do not match.");
       return;
     }
-
     try {
       setLoading(true);
-
-      const res = await axios.put(
-        `${API_BASE}/api/auth/reset-password`,
-        {
-          email,
-          otp,
-          newPassword,
-        }
-      );
-
+      const res = await axios.put(`${API_BASE}/api/auth/reset-password`, {
+        email,
+        otp,
+        newPassword,
+      });
       if (res.data.success) {
         toast.success("Password updated successfully");
         setTimeout(() => navigate("/login"), 2000);
@@ -106,31 +90,37 @@ const ForgotPassword: React.FC = () => {
 
   return (
     <div className="authPage">
+      {/* Blurred background image */}
+      <div className="auth-bg">
+        <img src={illustration} alt="" className="auth-bg-img" />
+      </div>
       <div className="auth-card">
         {/* LEFT: content */}
         <div className="left">
-          <h2 className="brand">ArchiFlow</h2>
+          <img
+            src="public/logonobg.png"
+            alt="ArchiFlow Logo"
+            className="logo"
+            style={{ width: "clamp(140px, 20vw, 210px)", height: "auto" }}
+          />
 
-          <p className="welcome">Trouble logging in?</p>
           <h1 className="title">Forgot Password</h1>
 
           <form
             className="form"
             onSubmit={otpSent ? handleResetPassword : handleRequestOtp}
-            autoComplete="off"   // stop browser from going wild
+            autoComplete="off"
           >
-            {/* Email always shown; Can keep it prefilled */}
             <label>Email</label>
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              autoComplete="email"    // correct hint
-              disabled={otpSent}      // lock email after OTP sent
+              autoComplete="email"
+              disabled={otpSent}
             />
 
-            {/* Show this section AFTER OTP is sent */}
             {otpSent && (
               <>
                 <label>OTP code</label>
@@ -140,7 +130,7 @@ const ForgotPassword: React.FC = () => {
                   onChange={(e) => setOtp(e.target.value)}
                   required
                   inputMode="numeric"
-                  autoComplete="one-time-code"   // tell browser it's an OTP
+                  autoComplete="one-time-code"
                 />
 
                 <label>New Password</label>
@@ -149,7 +139,7 @@ const ForgotPassword: React.FC = () => {
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   required
-                  autoComplete="new-password"     // don't reuse old passwords
+                  autoComplete="new-password"
                 />
 
                 <label>Confirm New Password</label>
@@ -186,13 +176,11 @@ const ForgotPassword: React.FC = () => {
 
         {/* RIGHT: illustration */}
         <div className="right">
-          <div className="hero-wrap">
-            <img
-              src={illustration}
-              alt="Password reset illustration"
-              className="hero"
-            />
-          </div>
+          <img
+            src={illustration}
+            alt="Password reset illustration"
+            className="hero"
+          />
         </div>
       </div>
     </div>
