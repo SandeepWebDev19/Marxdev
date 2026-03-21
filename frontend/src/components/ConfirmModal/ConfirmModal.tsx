@@ -7,6 +7,7 @@ type ConfirmModalProps = {
   onConfirm: () => void;
   title: string;
   message: string;
+  confirmLabel?: string;
 };
 
 export default function ConfirmModal({
@@ -15,6 +16,7 @@ export default function ConfirmModal({
   onConfirm,
   title,
   message,
+  confirmLabel = "Delete",
 }: ConfirmModalProps) {
   if (!isOpen) return null;
 
@@ -29,7 +31,7 @@ export default function ConfirmModal({
             Cancel
           </button>
           <button className="btn-danger" onClick={onConfirm}>
-            Delete
+            {confirmLabel}
           </button>
         </div>
       </div>

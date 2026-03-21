@@ -6,7 +6,7 @@ import {
   useLocation,
   useNavigate,
 } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import "./App.css";
 import { Toaster } from "react-hot-toast";
 import EditorLayout from "./components/Canvas/EditorLayout";
@@ -24,6 +24,7 @@ import PricingPage from "./components/Subscription/PricingPage";
 import UpgradeModal from "./components/Subscription/UpgradeModal";
 import Settings from "./components/Settings/Settings";
 import FAQ from "./components/FAQ/FAQ";
+import ConfirmModal from "./components/ConfirmModal/ConfirmModal";
 
 function AppContent() {
   const [chatOpen, setChatOpen] = useState(false);
@@ -59,6 +60,9 @@ function AppContent() {
     }
   }, [isCanvasRoute]);
 
+  // Pending navigation for unsaved changes guard
+  const [pendingPath, setPendingPath] = useState<string | null>(null);
+
   // Hide header on auth pages
   const authPages = [
     "/login",
@@ -69,6 +73,17 @@ function AppContent() {
   ];
   const showHeader = !authPages.includes(location.pathname);
   const navigate = useNavigate();
+
+  const guardedNavigate = useCallback(
+    (path: string) => {
+      if (isCanvasRoute && canvasNodeCount > 0 && path !== "/maincanvas") {
+        setPendingPath(path);
+      } else {
+        navigate(path);
+      }
+    },
+    [isCanvasRoute, canvasNodeCount, navigate],
+  );
 
   const { user } = useAuth();
 
@@ -96,7 +111,7 @@ function AppContent() {
         feature: "Integrations",
       });
     } else {
-      navigate("/integrations");
+      guardedNavigate("/integrations");
     }
   };
 
@@ -130,8 +145,21 @@ function AppContent() {
           onCostEstimateClick={handleCostEstimateClick}
           onIntegrationsClick={handleIntegrationsClick}
           canvasHasNodes={canvasNodeCount > 0}
+          onNavigate={guardedNavigate}
         />
       )}
+      <ConfirmModal
+        isOpen={pendingPath !== null}
+        title="Unsaved Changes"
+        message="You have unsaved changes on the canvas. Are you sure you want to leave? Your diagram will be lost."
+        confirmLabel="Leave"
+        onClose={() => setPendingPath(null)}
+        onConfirm={() => {
+          const path = pendingPath!;
+          setPendingPath(null);
+          navigate(path);
+        }}
+      />
 
       <Routes>
         {/* Protected routes - require login */}

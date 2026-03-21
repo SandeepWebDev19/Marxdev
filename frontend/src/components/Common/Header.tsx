@@ -10,6 +10,7 @@ type HeaderProps = {
   onCostEstimateClick: () => void;
   onIntegrationsClick: () => void;
   canvasHasNodes?: boolean;
+  onNavigate: (path: string) => void;
 };
 
 function getInitials(name: string): string {
@@ -26,9 +27,11 @@ const Header: React.FC<HeaderProps> = ({
   onCostEstimateClick,
   onIntegrationsClick,
   canvasHasNodes = false,
+  onNavigate,
 }) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const guardedNavigate = onNavigate;
   const location = useLocation();
   const isCanvas =
     location.pathname === "/" || location.pathname === "/maincanvas";
@@ -60,7 +63,7 @@ const Header: React.FC<HeaderProps> = ({
     <header className="header">
       <div
         className="header-left"
-        onClick={() => navigate("/maincanvas")}
+        onClick={() => guardedNavigate("/maincanvas")}
         style={{ cursor: "pointer" }}
       >
         <img src={archiflowIcon} alt="ArchiFlow" className="header-logo" />
@@ -85,7 +88,7 @@ const Header: React.FC<HeaderProps> = ({
           </button>
         )}
 
-        <button className="header-btn" onClick={() => navigate("/faq")}>
+        <button className="header-btn" onClick={() => guardedNavigate("/faq")}>
           FAQ
         </button>
 
@@ -128,7 +131,7 @@ const Header: React.FC<HeaderProps> = ({
                 className="profile-dropdown-item"
                 onClick={() => {
                   setDropdownOpen(false);
-                  navigate("/pricing");
+                  guardedNavigate("/pricing");
                 }}
               >
                 Pricing & Plans
@@ -146,7 +149,7 @@ const Header: React.FC<HeaderProps> = ({
                 className="profile-dropdown-item"
                 onClick={() => {
                   setDropdownOpen(false);
-                  navigate("/my-diagrams");
+                  guardedNavigate("/my-diagrams");
                 }}
               >
                 My Diagrams
@@ -155,7 +158,7 @@ const Header: React.FC<HeaderProps> = ({
                 className="profile-dropdown-item"
                 onClick={() => {
                   setDropdownOpen(false);
-                  navigate("/settings");
+                  guardedNavigate("/settings");
                 }}
               >
                 Settings
