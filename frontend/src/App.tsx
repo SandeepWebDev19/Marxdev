@@ -11,6 +11,7 @@ import "./App.css";
 import { Toaster } from "react-hot-toast";
 import EditorLayout from "./components/Canvas/EditorLayout";
 import Header from "./components/Common/Header";
+import Footer from "./components/Common/Footer";
 import Signup from "./components/User/Signup";
 import ForgotPassword from "./components/User/ForgotPassword";
 import Login from "./components/User/Login";
@@ -229,6 +230,8 @@ function AppContent() {
         <Route path="/signup" element={<Signup />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
       </Routes>
+
+      <Footer />
 
       <ChatWidget
         open={chatOpen}
