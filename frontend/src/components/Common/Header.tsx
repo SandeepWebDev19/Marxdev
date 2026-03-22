@@ -88,10 +88,6 @@ const Header: React.FC<HeaderProps> = ({
           </button>
         )}
 
-        <button className="header-btn" onClick={() => guardedNavigate("/faq")}>
-          FAQ
-        </button>
-
         <button className="header-btn primary" onClick={onChatClick}>
           Chat with us
         </button>
@@ -162,6 +158,15 @@ const Header: React.FC<HeaderProps> = ({
                 }}
               >
                 Settings
+              </button>
+              <button
+                className="profile-dropdown-item"
+                onClick={() => {
+                  setDropdownOpen(false);
+                  guardedNavigate("/faq");
+                }}
+              >
+                FAQ
               </button>
               <button className="profile-dropdown-item" onClick={handleLogout}>
                 Log out
