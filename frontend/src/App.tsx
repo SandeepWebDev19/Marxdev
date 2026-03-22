@@ -25,6 +25,7 @@ import PricingPage from "./components/Subscription/PricingPage";
 import UpgradeModal from "./components/Subscription/UpgradeModal";
 import Settings from "./components/Settings/Settings";
 import FAQ from "./components/FAQ/FAQ";
+import DocsPage from "./components/Docs/DocsPage";
 import ConfirmModal from "./components/ConfirmModal/ConfirmModal";
 
 function AppContent() {
@@ -172,6 +173,14 @@ function AppContent() {
           element={
             <ProtectedRoute>
               <FAQ />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/docs"
+          element={
+            <ProtectedRoute>
+              <DocsPage />
             </ProtectedRoute>
           }
         />

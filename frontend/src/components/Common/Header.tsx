@@ -168,6 +168,15 @@ const Header: React.FC<HeaderProps> = ({
               >
                 FAQ
               </button>
+              <button
+                className="profile-dropdown-item"
+                onClick={() => {
+                  setDropdownOpen(false);
+                  guardedNavigate("/docs");
+                }}
+              >
+                Documentation
+              </button>
               <button className="profile-dropdown-item" onClick={handleLogout}>
                 Log out
               </button>
