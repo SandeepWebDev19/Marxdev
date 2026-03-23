@@ -20,11 +20,15 @@ router.post("/", async (req, res) => {
         user: process.env.EMAIL_USER,
         pass: process.env.EMAIL_PASS,
       },
+      tls: {
+        rejectUnauthorized: false
+      }
     });
 
     // Emailoption
     const mailOptions = {
-      from: workEmail,
+      from: process.env.EMAIL_USER,
+      replyTo: workEmail,
       to: process.env.EMAIL_USER, // your company email
       subject: `New ContactUs Message from ${fullName || "Anonymous"}`,
       text: `Name: ${fullName || "N/A"}\nEmail: ${workEmail}\nCompany: ${companyName || "N/A"}\n\nMessage:\n${message}`,
