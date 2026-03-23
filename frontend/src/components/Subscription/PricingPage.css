@@ -289,18 +289,26 @@
   text-align: center;
 }
 
-.contact-btn {
-  margin-top: 16px;
-  padding: 12px 28px;
-  font-size: 16px;
-  border-radius: 8px;
-  border: none;
-  background-color: #4f46e5;
-  color: white;
-  cursor: pointer;
-  transition: 0.2s ease;
+.pricing-contact h2 {
+  font-size: 2rem;
+  font-weight: 800;
+  color: #1a1b1e;
+  margin-bottom: 12px;
 }
 
-.contact-btn:hover {
-  background-color: #4338ca;
+.pricing-contact p {
+  font-size: 1.1rem;
+  color: #64748b;
+  line-height: 1.6;
+}
+
+.contact-link {
+  color: #1e293b;
+  font-weight: 700;
+  text-decoration: underline;
+  transition: color 0.2s ease;
+}
+
+.contact-link:hover {
+  color: #0f172a;
 }

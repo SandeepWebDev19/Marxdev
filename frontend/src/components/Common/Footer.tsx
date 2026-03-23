@@ -52,6 +52,7 @@ const Footer: React.FC = () => {
           <h4 className="footer-col-title">Team</h4>
           <span className="footer-text">MarxDev</span>
           <span className="footer-text">TU Chemnitz</span>
+          <a href="/contact" className="footer-link">Contact Us</a>
         </div>
       </div>
 

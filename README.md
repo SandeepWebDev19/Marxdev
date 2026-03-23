@@ -246,6 +246,18 @@ This fetches the latest prices from cloud providers and updates backend/common/p
 
 ---
 
+### 5. Refreshing Cloud Pricing Data
+
+The cost estimation engine ships with pre-populated pricing from AWS, Azure, and GCP, and a background cron job keeps it up to date automatically. To manually trigger a refresh of the pricing data, run:
+
+```bash
+curl -X POST http://localhost:5000/api/cost/update-prices
+```
+
+This fetches the latest prices from cloud providers and updates `backend/common/pricingReference.json`. No authentication is required.
+
+---
+
 ## Environment Variables
 
 Create a `.env` file in the `backend/` directory with the following variables:

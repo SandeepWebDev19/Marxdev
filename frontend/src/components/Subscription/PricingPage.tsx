@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import toast from "react-hot-toast";
 import "./PricingPage.css";
@@ -110,7 +109,6 @@ export default function PricingPage() {
   const [plans, setPlans] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [upgradingFor, setUpgradingFor] = useState<string | null>(null);
-  const navigate = useNavigate();
   useEffect(() => {
     fetchPlans();
   }, []);
@@ -205,12 +203,8 @@ export default function PricingPage() {
         <h2>Need a Custom Plan?</h2>
         <p>
           If your team needs advanced features, dedicated support, or enterprise
-          integrations, get in touch with us.
+          integrations, <a href="/ContactUs" className="contact-link">get in touch</a> with us.
         </p>
-
-        <button className="contact-btn" onClick={() => navigate("/ContactUs")}>
-          Contact Us
-        </button>
       </div>
     </div>
   );

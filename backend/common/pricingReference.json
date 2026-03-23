@@ -2,7 +2,7 @@
   "version": "1.0.0",
   "currency": "EUR",
   "billingPeriod": "monthly",
-  "lastUpdated": "2026-02-26",
+  "lastUpdated": "2026-03-22",
   "components": {
     "service": {
       "description": "Web service or API endpoint",
@@ -20,7 +20,7 @@
             },
             "azure": {
               "service": "Functions Consumption",
-              "monthlyCost": 0.0,
+              "monthlyCost": 0,
               "unit": "per 1M executions + compute",
               "lastUpdated": "2026-02-26"
             },
@@ -51,7 +51,7 @@
             },
             "gcp": {
               "service": "Cloud Run",
-              "monthlyCost": 36.80,
+              "monthlyCost": 36.8,
               "unit": "per vCPU/month",
               "lastUpdated": "2026-02-26"
             }
@@ -76,7 +76,7 @@
             },
             "gcp": {
               "service": "Compute Engine n1-standard-4",
-              "monthlyCost": 127.60,
+              "monthlyCost": 127.6,
               "unit": "on-demand/month",
               "lastUpdated": "2026-02-26"
             }
@@ -97,13 +97,13 @@
       "description": "Web frontend or portal application",
       "tiers": {
         "small": {
-          "cost": 2.30,
+          "cost": 2.3,
           "label": "Static Hosting",
           "description": "Static site hosting (e.g. S3 + CloudFront, GitHub Pages)",
           "providers": {
             "aws": {
               "service": "S3 + CloudFront",
-              "monthlyCost": 2.30,
+              "monthlyCost": 2.3,
               "unit": "per GB storage + requests",
               "lastUpdated": "2026-02-26"
             },
@@ -140,7 +140,7 @@
             },
             "gcp": {
               "service": "Firebase Hosting",
-              "monthlyCost": 23.00,
+              "monthlyCost": 23,
               "unit": "Blaze plan",
               "lastUpdated": "2026-02-26"
             }
@@ -153,7 +153,7 @@
           "providers": {
             "aws": {
               "service": "EC2 + CloudFront + ALB",
-              "monthlyCost": 133.40,
+              "monthlyCost": 133.4,
               "unit": "on-demand/month",
               "lastUpdated": "2026-02-26"
             },
@@ -165,7 +165,7 @@
             },
             "gcp": {
               "service": "Compute Engine + Cloud CDN",
-              "monthlyCost": 142.60,
+              "monthlyCost": 142.6,
               "unit": "on-demand/month",
               "lastUpdated": "2026-02-26"
             }
@@ -185,7 +185,7 @@
           "providers": {
             "aws": {
               "service": "RDS db.t3.micro",
-              "monthlyCost": 11.50,
+              "monthlyCost": 11.5,
               "unit": "on-demand/month",
               "lastUpdated": "2026-02-26"
             },
@@ -197,14 +197,14 @@
             },
             "gcp": {
               "service": "Cloud SQL db-f1-micro",
-              "monthlyCost": 9.20,
+              "monthlyCost": 9.2,
               "unit": "on-demand/month",
               "lastUpdated": "2026-02-26"
             }
           }
         },
         "production": {
-          "cost": 78.50,
+          "cost": 78.5,
           "label": "Production Managed DB",
           "description": "Production managed database (e.g. RDS db.t3.medium, Azure SQL Basic)",
           "providers": {
@@ -222,7 +222,7 @@
             },
             "gcp": {
               "service": "Cloud SQL db-standard-1",
-              "monthlyCost": 87.40,
+              "monthlyCost": 87.4,
               "unit": "on-demand/month",
               "lastUpdated": "2026-02-26"
             }
@@ -235,19 +235,19 @@
           "providers": {
             "aws": {
               "service": "RDS Multi-AZ db.r5.xlarge",
-              "monthlyCost": 441.60,
+              "monthlyCost": 441.6,
               "unit": "on-demand/month",
               "lastUpdated": "2026-02-26"
             },
             "azure": {
               "service": "Azure SQL Business Critical",
-              "monthlyCost": 450.80,
+              "monthlyCost": 450.8,
               "unit": "per month",
               "lastUpdated": "2026-02-26"
             },
             "gcp": {
               "service": "Cloud SQL HA db-standard-4",
-              "monthlyCost": 478.40,
+              "monthlyCost": 478.4,
               "unit": "on-demand/month",
               "lastUpdated": "2026-02-26"
             }
@@ -299,19 +299,19 @@
           "providers": {
             "aws": {
               "service": "Cognito",
-              "monthlyCost": 25.30,
+              "monthlyCost": 25.3,
               "unit": "per 10k MAU after free tier",
               "lastUpdated": "2026-02-26"
             },
             "azure": {
               "service": "Azure AD B2C",
-              "monthlyCost": 32.20,
+              "monthlyCost": 32.2,
               "unit": "per 10k MAU premium",
               "lastUpdated": "2026-02-26"
             },
             "gcp": {
               "service": "Identity Platform",
-              "monthlyCost": 27.60,
+              "monthlyCost": 27.6,
               "unit": "per 10k MAU",
               "lastUpdated": "2026-02-26"
             }
@@ -324,19 +324,19 @@
           "providers": {
             "aws": {
               "service": "Cognito + custom Lambda",
-              "monthlyCost": 179.40,
+              "monthlyCost": 179.4,
               "unit": "enterprise scale",
               "lastUpdated": "2026-02-26"
             },
             "azure": {
               "service": "Azure AD B2C Premium",
-              "monthlyCost": 184.00,
+              "monthlyCost": 184,
               "unit": "enterprise scale",
               "lastUpdated": "2026-02-26"
             },
             "gcp": {
               "service": "Identity Platform Enterprise",
-              "monthlyCost": 193.20,
+              "monthlyCost": 193.2,
               "unit": "enterprise scale",
               "lastUpdated": "2026-02-26"
             }
@@ -375,7 +375,7 @@
           }
         },
         "production": {
-          "cost": 27.60,
+          "cost": 27.6,
           "label": "Worker Container",
           "description": "Small always-on worker container (e.g. ECS Task, Azure Container Instance)",
           "providers": {
@@ -393,7 +393,7 @@
             },
             "gcp": {
               "service": "Cloud Run Job",
-              "monthlyCost": 27.60,
+              "monthlyCost": 27.6,
               "unit": "per vCPU/month",
               "lastUpdated": "2026-02-26"
             }
@@ -418,7 +418,7 @@
             },
             "gcp": {
               "service": "Compute Engine n1-standard-2",
-              "monthlyCost": 63.80,
+              "monthlyCost": 63.8,
               "unit": "on-demand/month",
               "lastUpdated": "2026-02-26"
             }
@@ -431,9 +431,21 @@
     "aiApplication": {
       "description": "AI-powered application interface. Cost is user-defined.",
       "tiers": {
-        "small": { "cost": 0, "label": "User-Defined", "description": "Set your own monthly cost for this AI application" },
-        "production": { "cost": 0, "label": "User-Defined", "description": "Set your own monthly cost for this AI application" },
-        "enterprise": { "cost": 0, "label": "User-Defined", "description": "Set your own monthly cost for this AI application" }
+        "small": {
+          "cost": 0,
+          "label": "User-Defined",
+          "description": "Set your own monthly cost for this AI application"
+        },
+        "production": {
+          "cost": 0,
+          "label": "User-Defined",
+          "description": "Set your own monthly cost for this AI application"
+        },
+        "enterprise": {
+          "cost": 0,
+          "label": "User-Defined",
+          "description": "Set your own monthly cost for this AI application"
+        }
       },
       "defaultTier": "production",
       "modifiers": {},
@@ -442,9 +454,21 @@
     "aiService": {
       "description": "AI-driven backend service (e.g., inference API, recommendation engine). Cost is user-defined.",
       "tiers": {
-        "small": { "cost": 0, "label": "User-Defined", "description": "Set your own monthly cost for this AI service" },
-        "production": { "cost": 0, "label": "User-Defined", "description": "Set your own monthly cost for this AI service" },
-        "enterprise": { "cost": 0, "label": "User-Defined", "description": "Set your own monthly cost for this AI service" }
+        "small": {
+          "cost": 0,
+          "label": "User-Defined",
+          "description": "Set your own monthly cost for this AI service"
+        },
+        "production": {
+          "cost": 0,
+          "label": "User-Defined",
+          "description": "Set your own monthly cost for this AI service"
+        },
+        "enterprise": {
+          "cost": 0,
+          "label": "User-Defined",
+          "description": "Set your own monthly cost for this AI service"
+        }
       },
       "defaultTier": "production",
       "modifiers": {},
@@ -453,9 +477,21 @@
     "aiProcess": {
       "description": "Batch or scheduled AI processing (e.g., model training, data pipeline). Cost is user-defined.",
       "tiers": {
-        "small": { "cost": 0, "label": "User-Defined", "description": "Set your own monthly cost for this AI process" },
-        "production": { "cost": 0, "label": "User-Defined", "description": "Set your own monthly cost for this AI process" },
-        "enterprise": { "cost": 0, "label": "User-Defined", "description": "Set your own monthly cost for this AI process" }
+        "small": {
+          "cost": 0,
+          "label": "User-Defined",
+          "description": "Set your own monthly cost for this AI process"
+        },
+        "production": {
+          "cost": 0,
+          "label": "User-Defined",
+          "description": "Set your own monthly cost for this AI process"
+        },
+        "enterprise": {
+          "cost": 0,
+          "label": "User-Defined",
+          "description": "Set your own monthly cost for this AI process"
+        }
       },
       "defaultTier": "production",
       "modifiers": {},
@@ -464,9 +500,21 @@
     "dataset": {
       "description": "Data storage for AI/ML models (e.g., training data, feature store). Cost is user-defined.",
       "tiers": {
-        "small": { "cost": 0, "label": "User-Defined", "description": "Set your own monthly cost for this dataset" },
-        "production": { "cost": 0, "label": "User-Defined", "description": "Set your own monthly cost for this dataset" },
-        "enterprise": { "cost": 0, "label": "User-Defined", "description": "Set your own monthly cost for this dataset" }
+        "small": {
+          "cost": 0,
+          "label": "User-Defined",
+          "description": "Set your own monthly cost for this dataset"
+        },
+        "production": {
+          "cost": 0,
+          "label": "User-Defined",
+          "description": "Set your own monthly cost for this dataset"
+        },
+        "enterprise": {
+          "cost": 0,
+          "label": "User-Defined",
+          "description": "Set your own monthly cost for this dataset"
+        }
       },
       "defaultTier": "production",
       "modifiers": {},
@@ -481,12 +529,12 @@
           "description": "Logical separation only, no additional infrastructure"
         },
         "production": {
-          "cost": 9.20,
+          "cost": 9.2,
           "label": "VPC / Network Config",
           "description": "VPC/network configuration, DNS management"
         },
         "enterprise": {
-          "cost": 46.00,
+          "cost": 46,
           "label": "Dedicated VPC",
           "description": "Dedicated VPC with network peering, private endpoints"
         }
@@ -508,32 +556,32 @@
     },
     "trust": {
       "description": "Federation agreement between realms",
-      "baseCost": 4.60,
+      "baseCost": 4.6,
       "note": "Certificate management, federation metadata hosting",
-      "crossProviderCost": 13.80
+      "crossProviderCost": 13.8
     },
     "legacyConnection": {
       "description": "Integration with legacy system",
-      "baseCost": 9.20,
+      "baseCost": 9.2,
       "note": "Adapter/middleware overhead for legacy integration"
     }
   },
   "modifiers": {
     "encryption": {
       "description": "TLS certificate management for encrypted connections",
-      "cost": 4.60,
+      "cost": 4.6,
       "applicationType": "once",
       "note": "One-time cost per diagram if any connection has wam:encrypted=true"
     },
     "publicFacing": {
       "description": "Load balancer + basic WAF/DDoS protection for public-facing components",
-      "cost": 23.00,
+      "cost": 23,
       "applicationType": "once",
       "note": "One-time cost per diagram if any component has wam:publicFacing=true"
     },
     "crossRealm": {
       "description": "API gateway or service mesh for cross-boundary traffic",
-      "cost": 18.40,
+      "cost": 18.4,
       "applicationType": "perPair",
       "note": "Cost per cross-realm pair for invocations crossing security realm boundaries"
     }
@@ -557,7 +605,7 @@
     "dataProvider": {
       "storagePerGB": 0.11,
       "backupPerGB": 0.09,
-      "multiAZMultiplier": 2.0,
+      "multiAZMultiplier": 2,
       "note": "AWS gp3 SSD avg storage; backup pricing; Multi-AZ doubles base"
     },
     "identityProvider": {
@@ -573,24 +621,24 @@
       "note": "Average across AWS/Azure/GCP; 730 hours = ~1 month"
     },
     "securityRealm": {
-      "vpcCost": 46.00,
-      "peeringCostPerConnection": 23.00,
+      "vpcCost": 46,
+      "peeringCostPerConnection": 23,
       "note": "Dedicated VPC + NAT gateway; VPC peering per connection"
     },
     "connections": {
       "invocation": {
         "dataTransferPerGB": 0.08,
         "apiGatewayPerMillion": 3.22,
-        "apiGatewayBaseCost": 23.00,
+        "apiGatewayBaseCost": 23,
         "note": "AWS data transfer avg; API Gateway REST API pricing"
       },
       "trust": {
-        "managedCertCost": 4.60,
+        "managedCertCost": 4.6,
         "federationBaseCost": 1.84,
         "note": "ACM-style managed certificate; federation metadata hosting"
       },
       "legacyConnection": {
-        "adapterBaseCost": 9.20,
+        "adapterBaseCost": 9.2,
         "transferPricePerGB": 0.08,
         "note": "Middleware/adapter overhead; standard data transfer pricing"
       }
