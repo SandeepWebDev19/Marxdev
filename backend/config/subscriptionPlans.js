@@ -39,7 +39,7 @@ const SUBSCRIPTION_PLANS = {
   enterprise: {
     name: "enterprise",
     displayName: "Enterprise Plan",
-    aiPromptsPerDay: Infinity, // Unlimited
+    aiPromptsPerDay: Infinity,
     allowedExports: ["png", "json", "csv", "xml", "turtle", "json-ld"],
     features: {
       manualDrawing: true,

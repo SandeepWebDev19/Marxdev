@@ -27,6 +27,7 @@ import Settings from "./components/Settings/Settings";
 import FAQ from "./components/FAQ/FAQ";
 import DocsPage from "./components/Docs/DocsPage";
 import ConfirmModal from "./components/ConfirmModal/ConfirmModal";
+import ContactUs from "./components/ContactUs/ContactUs";
 
 function AppContent() {
   const [chatOpen, setChatOpen] = useState(false);
@@ -80,7 +81,12 @@ function AppContent() {
 
   const guardedNavigate = useCallback(
     (path: string) => {
-      if (isCanvasRoute && canvasNodeCount > 0 && canvasDirty && path !== "/maincanvas") {
+      if (
+        isCanvasRoute &&
+        canvasNodeCount > 0 &&
+        canvasDirty &&
+        path !== "/maincanvas"
+      ) {
         setPendingPath(path);
       } else {
         navigate(path);
@@ -213,6 +219,14 @@ function AppContent() {
           element={
             <ProtectedRoute>
               <Settings />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/ContactUs"
+          element={
+            <ProtectedRoute>
+              <ContactUs />
             </ProtectedRoute>
           }
         />

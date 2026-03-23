@@ -19,27 +19,66 @@ const Signup: React.FC = () => {
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [legalModal, setLegalModal] = useState<"terms" | "privacy" | null>(null);
+  const [legalModal, setLegalModal] = useState<"terms" | "privacy" | null>(
+    null,
+  );
 
   const [loading, setLoading] = useState(false);
+  const [errors, setErrors] = useState<any>({});
 
   const navigate = useNavigate();
   const { login } = useAuth();
 
+  const validateForm = () => {
+    const newErrors: any = {};
+
+    if (!name.trim()) {
+      newErrors.name = "Full name is required";
+    }
+
+    if (!email.trim()) {
+      newErrors.email = "Email is required";
+    }
+
+    if (!location.trim()) {
+      newErrors.location = "Location is required";
+    }
+
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{12,16}$/;
+
+    if (!passwordRegex.test(password)) {
+      newErrors.password =
+        "Password must be 12–16 characters with uppercase, lowercase, number and symbol";
+    }
+
+    const weakWords = ["password", "123456", "qwerty", "admin"];
+
+    if (weakWords.some((word) => password.toLowerCase().includes(word))) {
+      newErrors.password = "Password contains common dictionary word";
+    }
+
+    if (password !== confirmPassword) {
+      newErrors.confirmPassword = "Passwords do not match";
+    }
+
+    if (!agree) {
+      newErrors.agree = "You must accept the terms and privacy policies";
+    }
+
+    return newErrors;
+  };
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!agree) {
-      toast.error("Please accept the terms and privacy policies.");
+
+    const validationErrors = validateForm();
+
+    if (Object.keys(validationErrors).length > 0) {
+      setErrors(validationErrors);
       return;
     }
-    if (password !== confirmPassword) {
-      toast.error("Passwords do not match.");
-      return;
-    }
-    if (password.length < 5) {
-      toast.error("Password must be at least 5 characters.");
-      return;
-    }
+
+    setErrors({});
 
     try {
       setLoading(true);
@@ -52,7 +91,6 @@ const Signup: React.FC = () => {
       });
 
       if (res.data.success) {
-        // Use auth context to login and fetch user data
         await login(res.data.authtoken);
         toast.success("Account created successfully! Redirecting...");
         setTimeout(() => navigate("/", { replace: true }), 500);
@@ -80,7 +118,12 @@ const Signup: React.FC = () => {
       <div className="signup-card">
         {/* LEFT: form content */}
         <div className="left">
-          <img src="public/logonobg.png" alt="ArchiFlow Logo" className="logo" style={{ width: "clamp(140px, 20vw, 210px)", height: "auto" }}/>
+          <img
+            src="public/logonobg.png"
+            alt="ArchiFlow Logo"
+            className="logo"
+            style={{ width: "clamp(140px, 20vw, 210px)", height: "auto" }}
+          />
           <h1 className="title">Sign up</h1>
 
           <form className="form" onSubmit={handleSubmit} autoComplete="off">
@@ -171,8 +214,23 @@ const Signup: React.FC = () => {
                 />
                 <span>
                   I agree to all the{" "}
-                  <span className="link-highlight" onClick={() => setLegalModal("terms")} role="button" tabIndex={0}>Terms</span> and{" "}
-                  <span className="link-highlight" onClick={() => setLegalModal("privacy")} role="button" tabIndex={0}>Privacy Policies</span>
+                  <span
+                    className="link-highlight"
+                    onClick={() => setLegalModal("terms")}
+                    role="button"
+                    tabIndex={0}
+                  >
+                    Terms
+                  </span>{" "}
+                  and{" "}
+                  <span
+                    className="link-highlight"
+                    onClick={() => setLegalModal("privacy")}
+                    role="button"
+                    tabIndex={0}
+                  >
+                    Privacy Policies
+                  </span>
                 </span>
               </label>
             </div>

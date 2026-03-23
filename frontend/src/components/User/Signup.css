@@ -94,7 +94,7 @@
   font-size: clamp(28px, 3.5vh, 36px);
   font-weight: 900;
   letter-spacing: -0.7px;
-  color: #2D2A4E;
+  color: #2d2a4e;
   margin: 0 0 clamp(14px, 1.8vh, 22px) 0;
 
   opacity: 0;
@@ -121,7 +121,7 @@
 .signupPage label {
   font-size: 13px;
   font-weight: 600;
-  color: #2D2A4E;
+  color: #2d2a4e;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -137,7 +137,10 @@
   box-sizing: border-box;
   background: rgba(255, 255, 255, 0.92);
 
-  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.18s ease,
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.18s ease,
     background 0.2s ease;
 }
 
@@ -179,7 +182,9 @@
   cursor: pointer;
   font-size: 18px;
   color: rgba(0, 0, 0, 0.55);
-  transition: transform 0.15s ease, color 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    color 0.15s ease;
 }
 
 .signupPage .password-toggle:hover {
@@ -234,7 +239,10 @@
   box-shadow: 0 12px 28px rgba(98, 71, 255, 0.32);
   cursor: pointer;
 
-  transition: transform 0.15s ease, opacity 0.15s ease, box-shadow 0.18s ease;
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s ease,
+    box-shadow 0.18s ease;
 }
 
 .signupPage .signup-btn:hover {
@@ -259,10 +267,12 @@
   left: -40%;
   width: 40%;
   height: 180%;
-  background: linear-gradient(90deg,
-      transparent,
-      rgba(255, 255, 255, 0.7),
-      transparent);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.7),
+    transparent
+  );
   transform: rotate(12deg);
   animation: shine 2.8s ease-in-out infinite;
 }

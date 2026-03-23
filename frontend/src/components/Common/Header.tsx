@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import "./Header.css";
@@ -37,20 +37,37 @@ const Header: React.FC<HeaderProps> = ({
     location.pathname === "/" || location.pathname === "/maincanvas";
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const profileCircleRef = useRef<HTMLDivElement>(null);
+  const [dropdownPos, setDropdownPos] = useState<{ top: number; right: number }>({ top: 0, right: 0 });
+
+  const openDropdown = useCallback(() => {
+    if (profileCircleRef.current) {
+      const rect = profileCircleRef.current.getBoundingClientRect();
+      setDropdownPos({
+        top: rect.bottom + 8,
+        right: document.documentElement.clientWidth - rect.right,
+      });
+    }
+    setDropdownOpen(true);
+  }, []);
 
   // Close dropdown when clicking outside
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
       if (
         dropdownRef.current &&
-        !dropdownRef.current.contains(e.target as Node)
+        !dropdownRef.current.contains(e.target as Node) &&
+        profileCircleRef.current &&
+        !profileCircleRef.current.contains(e.target as Node)
       ) {
         setDropdownOpen(false);
       }
     }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+    if (dropdownOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+      return () => document.removeEventListener("mousedown", handleClickOutside);
+    }
+  }, [dropdownOpen]);
 
   const handleLogout = () => {
     logout();
@@ -82,7 +99,11 @@ const Header: React.FC<HeaderProps> = ({
             className={`header-btn${!canvasHasNodes ? " disabled" : ""}`}
             onClick={canvasHasNodes ? onValidationClick : undefined}
             disabled={!canvasHasNodes}
-            title={!canvasHasNodes ? "Add elements to the canvas first" : "Validate diagram"}
+            title={
+              !canvasHasNodes
+                ? "Add elements to the canvas first"
+                : "Validate diagram"
+            }
           >
             Validation
           </button>
@@ -93,17 +114,26 @@ const Header: React.FC<HeaderProps> = ({
         </button>
 
         {/* Profile dropdown */}
-        <div className="profile-wrapper" ref={dropdownRef}>
+        <div className="profile-wrapper">
           <div
             className="profile-circle"
-            onClick={() => setDropdownOpen((prev) => !prev)}
+            ref={profileCircleRef}
+            onClick={() => (dropdownOpen ? setDropdownOpen(false) : openDropdown())}
             title={user?.name || "User"}
           >
             <span className="profile-text">{initials}</span>
           </div>
 
           {dropdownOpen && (
-            <div className="profile-dropdown">
+            <div
+              className="profile-dropdown"
+              ref={dropdownRef}
+              style={{
+                position: "fixed",
+                top: dropdownPos.top,
+                right: dropdownPos.right,
+              }}
+            >
               <div className="profile-dropdown-header">
                 <div className="profile-dropdown-avatar">{initials}</div>
                 <div className="profile-dropdown-info">
