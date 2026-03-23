@@ -76,23 +76,6 @@ const ArrowRightIcon = () => (
   </svg>
 );
 
-const CheckIcon = () => (
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2.5"
-    width="16"
-    height="16"
-  >
-    <path
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      d="M4.5 12.75l6 6 9-13.5"
-    />
-  </svg>
-);
-
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
 // ─── ContactUs Page ───────────────────────────────────────────────────────────
 const ContactUs = () => {
@@ -116,6 +99,12 @@ const ContactUs = () => {
 
     if (!form.email || !form.message) {
       toast.error("Please fill in your email and message.");
+      return;
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(form.email)) {
+      toast.error("Please enter a valid email address.");
       return;
     }
 
@@ -158,19 +147,6 @@ const ContactUs = () => {
     },
   ];
 
-  const pillars = [
-    "AI-powered assistant for guided architecture and modeling",
-    "Validated diagrams that ensure structural correctness",
-    "Seamless third-party integrations with GitHub and Confluence",
-    "Multiple export options for documentation and collaboration",
-  ];
-
-  const stats = [
-    { val: "AI", label: "Architecture Assistant" },
-    { val: "100%", label: "Validated Diagrams" },
-    { val: "2+", label: "Third-Party Integrations" },
-    { val: "5+", label: "Export Formats Available" },
-  ];
 
   return (
     <div className="contact-page">
@@ -180,8 +156,7 @@ const ContactUs = () => {
       <div className="contact-page__content">
         {/* ── Header ── */}
         <header className="contact-header">
-          <span className="contact-header__badge">Expert Talk</span>
-          <h1 className="contact-header__title">
+<h1 className="contact-header__title">
             Let&apos;s Build Something <br />
             <span className="contact-header__title--gradient">
               Extraordinary Together
@@ -201,33 +176,12 @@ const ContactUs = () => {
             <div className="contact-card">
               <h2 className="about-card__title">About Us</h2>
               <p className="about-card__text">
-                We are building a modern WAM-based platform designed to simplify
-                how teams plan, visualize, and build complex applications. Our
-                goal is to transform scattered ideas and technical requirements
-                into clear, structured diagrams and documentation that
-                development teams can immediately act on.
+                MarxDev is a WAM-based modeling platform that helps teams
+                turn ideas into validated architecture diagrams. With an
+                AI-powered assistant, third-party integrations, and multiple
+                export formats, we make it easy to go from concept to
+                documentation.
               </p>
-              <p className="about-card__text">
-                From early architecture discussions to finalized system
-                diagrams, our platform helps teams collaborate efficiently while
-                maintaining technical accuracy. By combining intelligent
-                automation with intuitive modeling tools, we make it easier to
-                design scalable systems and keep everyone aligned.
-                <br />
-                Built for developers, architects, and product teams, the
-                platform bridges the gap between concept, documentation, and
-                implementation.
-              </p>
-              <ul className="about-card__pillars">
-                {pillars.map((p) => (
-                  <li key={p} className="about-card__pillar-item">
-                    <span className="about-card__check-circle">
-                      <CheckIcon />
-                    </span>
-                    {p}
-                  </li>
-                ))}
-              </ul>
             </div>
 
             {/* Socials card */}
@@ -357,15 +311,6 @@ const ContactUs = () => {
           </div>
         </div>
 
-        {/* ── Stats bar ── */}
-        <div className="contact-stats-bar">
-          {stats.map(({ val, label }) => (
-            <div key={label} className="contact-stats-bar__item">
-              <span className="contact-stats-bar__value">{val}</span>
-              <span className="contact-stats-bar__label">{label}</span>
-            </div>
-          ))}
-        </div>
       </div>
     </div>
   );
