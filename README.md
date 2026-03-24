@@ -25,30 +25,22 @@
   <a href="#api-reference">API Reference</a>
 </p>
 
----
-
 ## Overview
 
 **ArchiFlow** is an interactive system architecture editor that enables users to design, visualize, and document system architectures based on the **WAM (Webcomposition Architecture Model)**. The platform allows both technical and non-technical stakeholders to collaboratively explore system structures through visual modeling and descriptive architecture elements. Each WAM element can include human-readable descriptions, making complex architectures easier to understand and communicate.
 
----
-
 ## Features
 
-| Feature                     | Description                                                                          |
-| --------------------------- | ------------------------------------------------------------------------------------ |
-| **Visual Canvas Editor**    | Drag-and-drop WAM element palette with a React Flow–powered canvas                   |
-| **Smart Edge Manipulation** | Custom editable edges with waypoints, handle reassignment, and animated connections  |
-| **AI Integration**          | OpenAI-powered element descriptions, architecture explanations, and a chat assistant |
-| **Cost Estimation**         | Automatic hosting/infrastructure cost estimates based on diagram composition         |
-| **Authentication**          | JWT-based login, registration, password reset via OTP email                          |
-| **Diagram Persistence**     | Save, load, and manage multiple architecture diagrams stored in MongoDB              |
-| **Validation**              | Model validation with error and warning feedback                                     |
-| **Voice Prompt**            | Voice-input support for AI prompt interactions                                       |
-| **Integrations**            | Third-party integration management and subscription handling                         |
-| **Responsive UI**           | Fully responsive layout from mobile to ultra-wide screens                            |
-
----
+| Feature                     | Description                                                                                                             |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| **Visual Canvas Editor**    | Drag-and-drop WAM element palette with a React Flow–powered canvas                                                      |
+| **Smart Edge Manipulation** | Custom editable edges with waypoints and handle reassignment                                                            |
+| **AI Integration**          | OpenAI-powered element descriptions, architecture explanations, a chat assistant and Voice-input support for AI prompts |
+| **Cost Estimation**         | Automatic hosting/infrastructure cost estimates based on diagram composition                                            |
+| **Authentication**          | JWT-based login, registration, password reset via OTP email                                                             |
+| **Diagram Persistence**     | Save, load, and manage multiple architecture diagrams stored in MongoDB                                                 |
+| **Validation**              | Model validation with error and warning feedback                                                                        |
+| **Integrations**            | Third-party integration management and subscription handling                                                            |
 
 ## Technology Stack
 
@@ -92,8 +84,6 @@
 | [MongoDB Memory Server](https://github.com/nodkz/mongodb-memory-server) | In-memory MongoDB for tests          |
 | [Vitest](https://vitest.dev/)                                           | Frontend unit testing                |
 | [ESLint](https://eslint.org/)                                           | Code linting                         |
-
----
 
 ## Project Structure
 
@@ -143,6 +133,7 @@ ArchiFlow-New/
 │       │   ├── Settings/           # User settings
 │       │   ├── FAQ/                # Help & FAQ page
 │       │   ├── ConfirmModal/       # Reusable confirm dialog
+│       │   ├── ContactUs/          # Contact Us page
 │       │   ├── Common/             # Shared UI components
 │       │   └── User/               # Auth pages
 │       │       ├── Login.tsx
@@ -155,10 +146,9 @@ ArchiFlow-New/
 │
 ├── .gitignore
 ├── .mailmap
-└── README.md
+├── README.md
+└── Contribution.md
 ```
-
----
 
 ## Getting Started
 
@@ -171,15 +161,11 @@ Make sure you have the following installed:
 - A [MongoDB Atlas](https://www.mongodb.com/atlas) account (free tier works)
 - An [OpenAI API](https://platform.openai.com/) key
 
----
-
 ### 1. Clone the Repository
 
 ```bash
 git clone https://gitlab.hrz.tu-chemnitz.de/vsr/edu/planspiel/ws2526/marxdev.git
 ```
-
----
 
 ### 2. Backend Setup
 
@@ -202,8 +188,6 @@ npm run dev
 
 > The backend will start on `http://localhost:<PORT>` as defined in your `.env`.
 
----
-
 ### 3. Frontend Setup
 
 Open a **new terminal**, then:
@@ -215,8 +199,6 @@ npm run dev
 ```
 
 > The frontend will be available at **http://localhost:5173**
-
----
 
 ### 4. Running Tests
 
@@ -243,20 +225,6 @@ curl -X POST http://localhost:5000/api/cost/update-prices
 ```
 
 This fetches the latest prices from cloud providers and updates backend/common/pricingReference.json. No authentication is required.
-
----
-
-### 5. Refreshing Cloud Pricing Data
-
-The cost estimation engine ships with pre-populated pricing from AWS, Azure, and GCP, and a background cron job keeps it up to date automatically. To manually trigger a refresh of the pricing data, run:
-
-```bash
-curl -X POST http://localhost:5000/api/cost/update-prices
-```
-
-This fetches the latest prices from cloud providers and updates `backend/common/pricingReference.json`. No authentication is required.
-
----
 
 ## Environment Variables
 
@@ -288,8 +256,6 @@ CLIENT_URL=http://localhost:5173
 ## License
 
 This project is developed for academic purposes. All rights reserved © 2025–2026.
-
----
 
 ## Developed By
 
