@@ -19,6 +19,10 @@ const faqData: FAQItem[] = [
     answer: "special:export-import",
   },
   {
+    question: "Can I upload an existing diagram or image and continue working on it?",
+    answer: "special:image-import",
+  },
+  {
     question: "How does validation work?",
     answer: "special:validation",
   },
@@ -240,6 +244,41 @@ export default function FAQ() {
                           <li>Medium → Typical production</li>
                           <li>High → Enterprise-grade</li>
                         </ul>
+                      </div>
+                    ) : item.answer === "special:image-import" ? (
+                      <div className="faq-special">
+                        <p>
+                          Yes. ArchiFlow allows you to upload an image of an architecture diagram,
+                          and the AI will analyze and reconstruct it into an editable canvas.
+                        </p>
+
+                        <h4>How it works</h4>
+                        <ol>
+                          <li>Upload your diagram image through the chatbot</li>
+                          <li>
+                            The AI analyzes the structure, components, and relationships
+                          </li>
+                          <li>
+                            The system validates the architecture using backend rules
+                          </li>
+                          <li>
+                            A fully editable version of the diagram is generated on the canvas
+                          </li>
+                        </ol>
+
+                        <h4>What you can do after import</h4>
+                        <ul>
+                          <li>Modify components and connections</li>
+                          <li>Run validation checks</li>
+                          <li>Estimate costs</li>
+                          <li>Continue building from where you left off</li>
+                        </ul>
+
+                        <p>
+                          This is especially useful if you have an existing or partially completed
+                          architecture and want to continue working on it without rebuilding it
+                          manually.
+                        </p>
                       </div>
                     ) : (
                       item.answer
