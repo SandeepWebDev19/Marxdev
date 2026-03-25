@@ -11,9 +11,9 @@ router.post("/", async (req, res) => {
   }
 
   try {
-    // Setup your email transporter
+    // Setup the email transporter
     const transporter = nodemailer.createTransport({
-      service: "gmail", // or another email service
+      service: "gmail", //  email service
       auth: {
         user: process.env.EMAIL_USER,
         pass: process.env.EMAIL_PASS,
@@ -23,7 +23,7 @@ router.post("/", async (req, res) => {
     // Emailoption
     const mailOptions = {
       from: workEmail,
-      to: process.env.EMAIL_USER, // your company email
+      to: process.env.EMAIL_USER, // Marxdev company email
       subject: `New Message from ${fullName || "Anonymous"}`,
       text: `Name: ${fullName || "N/A"}\nEmail: ${workEmail}\nCompany: ${companyName || "N/A"}\n\nMessage:\n${message}`,
     };
