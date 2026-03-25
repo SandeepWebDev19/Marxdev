@@ -68,15 +68,7 @@ const ContactUs = () => {
     setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
   };
 
-//   const handleSubmit = async (e: React.MouseEvent) => {
-//     e.preventDefault();
-//     if (!form.email || !form.message) return;
-//     setSending(true);
-//     // Replace with your real email API call (Resend, SendGrid, EmailJS, etc.)
-//     await new Promise((r) => setTimeout(r, 1800));
-//     setSending(false);
-//     setSent(true);
-//   };
+
  const handleSubmit = async (e: React.MouseEvent) => {
     e.preventDefault();
 
