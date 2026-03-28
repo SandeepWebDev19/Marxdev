@@ -9,57 +9,81 @@ ArchiFlow is an interactive system architecture editor based on the **Webcomposi
 ### WAM Modelling Canvas
 
 - Implemented the interactive WAM modelling canvas using **React Flow**
-- Added support for:(drag-and-drop element placement,free positioning,zooming and panning,grid snapping,interactive selection)
+- Added support for: drag-and-drop element placement, free positioning, zooming and panning, grid snapping, interactive selection
+- Implemented undo/redo history using a snapshot-based state stack
 
 ### WAM Elements and Relationship Modelling
 
-- Implemented a structured palette of WAM elements
-- Added support for:(Application, Service ,Data Provider,Process Unit,Identity Provider,Security Realm,AI Service,AI Application,Dataset,AI Process)
-- Implemented relationship types including:(Legacy Relationship,Invocation Relationship,Trust Relationship)
+- Implemented a structured palette of WAM elements organised into two categories:
+  - **Core WAM**: Application, Service, Data Provider, Process Unit, Identity Provider, Security Realm
+  - **WAM-AI Extensions**: AI Service, AI Application, Dataset, AI Process
+- Designed distinct SVG-based visual representations for each element type
+- Implemented **Relationship types**: Invocation, Trust, Legacy
+- Implemented hierarchical containment logic via ReactFlow parent–child nesting within Security Realms
+- Added automatic containment detection when elements are dropped inside a Security Realm
+- Implemented backend constraint validation to enforce valid connections between compatible element types
 
 ### Metadata and Product Descriptive Language
 
 - Introduced human-readable labels and descriptions for WAM elements and relationships
+- Developed a contextual Element tab in the property panel that dynamically renders fields based on element/relationship type
+- Implemented type-specific default property schemas (endpoints, storage types, runtime, AI metadata)
+- Added AI-specific metadata fields: model name, functionality type, bias considerations, data sensitivity
+- Implemented relationship-level properties: protocol, auth, encryption for Invocation; trust type for Trust; adapter for Legacy
+- Added configurable edge handle attachment point selection (8 positions per node)
+- Ensured real-time reactive data binding between the property panel and the canvas
 - Added machine-readable metadata through structured key–value properties
 - Implemented default metadata templates based on element and relationship type
-- Developed a dynamic properties management interface for editing labels, descriptions, and metadata
+- Enabled dual-layer descriptive language (human-readable + machine-readable) propagated through all export formats
 
 ### Model Export & Import Features
 
-- Implemented **JSON and ISON-LD export** for diagram persistence and interoperability
-- Implemented **Turtle (RDF) export** to support semantic modelling and knowledge-graph-based analysis
-- Preserved labels, descriptions, typed resources, relationships, and metadata in export formats
-- Implemented JSON-based diagram import functionality
+- Implemented **JSON export** capturing elements, relationships, descriptive attributes, and spatial positioning
+- Implemented **JSON-LD export** with `@context`/`@graph` structure using WAM, RDFS, and Dublin Core namespaces
+- Implemented **Turtle (RDF) export** with reified edges and namespace-prefixed predicates for semantic interoperability
+- Preserved labels, descriptions, typed resources, relationships, and metadata across all export formats
+- Implemented JSON-based diagram import with schema validation and canvas re-hydration
+
+### Rendering AI-Generated Diagrams on the Canvas
+
+- Implemented the mapAiDiagramToCanvas() function to transform AI-generated diagram data into ReactFlow-compatible nodes and edges
+- Added fuzzy type normalisation to handle AI output variations and typos
+- Implemented automatic containment resolution with heuristic assignment to Security Realms
+- Built a topological-sort–based hierarchical layout algorithm for automatic node positioning
+- Added algorithmic edge handle selection to minimise visual overlap
 
 ### Diagram Management
 
-- Implemented backend and frontend support for:(loading diagrams,updating diagrams,deleting diagrams)
+- Implemented backend RESTful endpoints for loading, updating, and deleting diagrams
+- Added frontend interface for displaying saved diagrams, loading for editing, and triggering updates/deletions
 - Added authorization checks to ensure only the diagram owner can modify or remove saved diagrams
-- Rendering AI generated outputs to the canvas
+- Implemented diagram import functionality with client-side JSON parsing and schema validation
 
 ### External Platform Integrations
 
-- Implemented architecture publication and sharing integrations using a client-server design
-
-##### Git-Based Version Control
+#### Git-Based Version Control
 
 - Added support for exporting diagrams and pushing them to Git-based repositories
 - Implemented frontend modal for repository and commit details
-- Built backend logic to create/update files through API calls
+- Built backend logic to create/update files and register commits through the Git platform API
 
-##### Confluence Integration
+#### Confluence Integration
 
-- Implemented publishing diagrams into **Confluence**
-- Added UI for publication settings such as space and page details
-- Built backend integration with the Confluence REST API
+- Implemented publishing diagrams into **Confluence** pages for collaborative review
+- Added UI for publication parameters such as space and page details
+- Built backend integration with the Confluence REST API to create/update pages
 
 ### Subscription Tiers
 
-- Designed and implemented a tier-based subscription system
-- Defined access levels and feature entitlements per subscription tier
-- Enforced subscription rules on the backend
-- Dynamically adapted frontend visibility based on active user tier
-- Added upgrade support for changing subscription plans
+- Designed and implemented a three-tier subscription system (Developer, Professional, Enterprise)
+- Defined centralised plan configuration with feature flags, export allowlists, and AI prompt limits
+- Stored subscription state as an embedded sub-document in the MongoDB User schema
+- Implemented RESTful endpoints for plan retrieval, current plan lookup, and plan upgrades
+- Built checkAiUsage middleware for daily AI rate limiting with automatic counter reset
+- Enforced frontend feature gating via conditional rendering (export locks, cost modelling, voice, integrations)
+- Implemented UpgradeModal component for contextual upsell prompts on restricted features
+- Built PricingPage with dynamic plan comparison cards and one-click upgrade flow
+- Added real-time AI usage counter display within the chat interface
 
 ## 2. Amami Uduwana - 852858
 
@@ -90,6 +114,7 @@ ArchiFlow is an interactive system architecture editor based on the **Webcomposi
 - Implemented a dedicated provider module to control OpenAI API interactions
 - Designed strict system prompts to constrain model behavior
 - Defined:(valid WAM node types,valid relationship types,strict JSON-only output,clarification rules,repair rules for minimal changes)
+- Passed usage metadata to the client to support real-time quota feedback
 
 ### Rule-Based WAM Validation
 
@@ -98,6 +123,7 @@ ArchiFlow is an interactive system architecture editor based on the **Webcomposi
 - Implemented validation for diagrams created manually on the modelling canvas
 - Added a validation button and frontend transformation layer
 - Displayed categorized validation messages with visual indicators and correction guidance
+- Sanitized validation error messages to remove internal technical details before displaying them to users
 
 ### Image-Based Diagram Processing via LLM Vision
 
@@ -108,6 +134,7 @@ ArchiFlow is an interactive system architecture editor based on the **Webcomposi
 - Used a multi-pass extraction approach to improve relationship detection
 - Applied deterministic WAM validation and sanity checks to extracted diagrams
 - Re-validated repaired diagrams before allowing rendering
+- Implemented automatic direction correction for reversed Legacy edges detected during image extraction
 
 ## 3. Sandeep Dhange - 864644
 
@@ -151,7 +178,7 @@ The diagram persistence workflow is executed through structured API communicatio
 
 ## 4. Samrat Kamthe - 867124
 
-### Authentication System Architecture
+### Backend Authentication System Architecture
 
 - Designed and implemented the backend authentication system using:(MongoDB,Mongoose,JSON Web Tokens (JWT),bcryptjs)
 - Focused on secure identity management and safe access control
@@ -194,6 +221,12 @@ The diagram persistence workflow is executed through structured API communicatio
 ### Contact Us
 
 - Implemented the **Contact Us** page for user communication
+
+### Signup Page (FrontEnd) Enhancements
+
+- Improved user experience with alerts and validation.
+- Added password guidelines and best practices.
+
 
 ## 5. Saudamini Tergaonkar - 811619
 
