@@ -217,7 +217,6 @@ export default function Settings() {
             </div>
             <h3>Profile</h3>
           </div>
-
           <div className="card-body">
             <label>Email</label>
             <input value={email} disabled className="input disabled" />
