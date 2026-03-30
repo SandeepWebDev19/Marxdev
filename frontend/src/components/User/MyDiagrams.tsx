@@ -47,6 +47,11 @@ export default function MyDiagrams({ onLoadDiagram }: MyDiagramsProps) {
     id: string;
     name: string;
   } | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const filteredDiagrams = diagrams.filter((d) =>
+    d.name.toLowerCase().includes(searchQuery.toLowerCase())
+  );
 
   useEffect(() => {
     const token = localStorage.getItem("auth-token");
@@ -137,6 +142,19 @@ export default function MyDiagrams({ onLoadDiagram }: MyDiagramsProps) {
             <h1 className="mdPageTitle">My Diagrams</h1>
             <p className="mdPageSubtitle">Your latest saved diagrams</p>
           </div>
+          <div className="mdSearchBox">
+            <svg className="mdSearchIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input
+              className="mdSearchInput"
+              type="text"
+              placeholder="Search diagrams..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
         </div>
 
         {/* Content */}
@@ -197,7 +215,7 @@ export default function MyDiagrams({ onLoadDiagram }: MyDiagramsProps) {
                 </div>
               </div>
 
-              {diagrams.map((d) => {
+              {filteredDiagrams.map((d) => {
                 const nodeCount = d.diagramData?.nodes?.length ?? 0;
                 const edgeCount = d.diagramData?.edges?.length ?? 0;
                 const isLoadingThis = loadingId === d._id;

@@ -40,14 +40,12 @@ router.post(
       //req.body is the one which we actully send to the server so we will take specific values from it like name,email,password and stick it to our schema
       const salt = await bcrypt.genSalt(10);
       const secPass = await bcrypt.hash(req.body.password, salt);
-      // console.log(user)
       user = await User.create({
         name: req.body.name,
         password: secPass,
         email: req.body.email,
         location: req.body.location,
       });
-      // console.log('user creaTED >>>>>>>', user)
 
       //for authentication with the help of the id of the user
       const data = {
@@ -55,18 +53,14 @@ router.post(
           id: user.id,
         },
       };
-      // console.log(process.env.JWT_SECRET_STR)
       const authtoken = jwt.sign(data, JWT_SECRET);
-      //  console.log(authtoken);
       success = true;
       res.json({ success, authtoken });
-
-      // res.send(user)
     } catch (error) {
       console.error(error.message);
       res.status(500).send("some error occured ");
     }
-  }
+  },
 );
 //ROUTE 2: for LOgin
 router.post(
@@ -84,7 +78,6 @@ router.post(
     const { email, password } = req.body;
     try {
       let user = await User.findOne({ email });
-      // console.log(user)
       if (!user) {
         success = false;
         return res.status(400).json({
@@ -105,27 +98,22 @@ router.post(
           id: user.id,
         },
       };
-      // console.log(data)
       const authtoken = jwt.sign(data, JWT_SECRET);
       success = true;
       res.json({ success, authtoken });
     } catch (error) {
-      // console.error(error.message);
       res.status(500).send("Internal server error ");
     }
-  }
+  },
 );
 
 // ROUTE 3: for getting the data of the user who logged in
 router.post("/getuser", fetchuser, async (req, res) => {
   try {
     userId = req.user.id;
-    // console.log('userId')
-    // console.log(userId)
     const user = await User.findById(userId).select("-password");
     res.send(user);
   } catch (error) {
-    // console.error(error.message);
     res.status(500).send("Internal server error ");
   }
 });
@@ -145,13 +133,13 @@ router.put("/updateuser", fetchuser, async (req, res) => {
     user = await User.findByIdAndUpdate(
       req.user.id,
       { $set: newUserData },
-      { new: true }
+      { new: true },
     );
     res.json({
-  success: true,
-  message: "User updated successfully",
-  user,
-});
+      success: true,
+      message: "User updated successfully",
+      user,
+    });
   } catch (error) {
     console.error(error.message);
     res.status(500).send("Internal Server Error");
@@ -161,7 +149,7 @@ router.put("/updateuser", fetchuser, async (req, res) => {
 router.delete("/deleteuser", fetchuser, async (req, res) => {
   try {
     const userId = req.user.id;
-     await Diagram.deleteMany({ user: userId });
+    await Diagram.deleteMany({ user: userId });
     await User.findByIdAndDelete(req.user.id);
     res.json({ success: true, message: "User deleted successfully" });
   } catch (error) {
@@ -177,7 +165,6 @@ router.post("/request-password-reset", async (req, res) => {
 
   try {
     const user = await User.findOne({ email });
-    // console.log(user)
     if (!user) {
       return res.status(404).json({ success, error: "User not found" });
     }
@@ -205,9 +192,12 @@ router.post("/request-password-reset", async (req, res) => {
 const transporter = nodemailer.createTransport({
   service: "gmail",
   auth: {
-    //This here is the marxdev email id 
+    //This here is the marxdev email id
     user: process.env.EMAIL_USER,
     pass: process.env.EMAIL_PASS,
+  },
+  tls: {
+    rejectUnauthorized: false,
   },
 });
 
@@ -257,7 +247,7 @@ router.put("/reset-password", async (req, res) => {
   }
 });
 
-///////////////////////////////// Change Password 
+// Change Password
 
 router.put("/change-password", fetchuser, async (req, res) => {
   const { oldPassword, newPassword } = req.body;
@@ -296,7 +286,6 @@ router.put("/change-password", fetchuser, async (req, res) => {
       success,
       message: "Password updated successfully",
     });
-
   } catch (error) {
     console.error(error);
     return res.status(500).json({

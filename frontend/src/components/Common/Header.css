@@ -93,6 +93,17 @@
   transform: translateY(0);
 }
 
+.header-btn.disabled,
+.header-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  pointer-events: none;
+  box-shadow: none !important;
+  transform: none !important;
+  border-color: rgba(139, 156, 255, 0.1);
+  color: #9ca3af;
+}
+
 .header-btn.primary {
   background: linear-gradient(135deg, #6b21a8 0%, #8b5cf6 100%);
   color: #ffffff;
@@ -138,9 +149,6 @@
 }
 
 .profile-dropdown {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
   min-width: 260px;
   background: #ffffff;
   border-radius: 12px;
@@ -149,7 +157,7 @@
     0 4px 12px rgba(0, 0, 0, 0.08);
   border: 1px solid rgba(139, 156, 255, 0.15);
   overflow: hidden;
-  z-index: 200;
+  z-index: 9999;
   animation: dropdownFadeIn 0.2s ease;
 }
 

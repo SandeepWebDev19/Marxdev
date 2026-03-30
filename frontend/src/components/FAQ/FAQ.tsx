@@ -19,13 +19,16 @@ const faqData: FAQItem[] = [
     answer: "special:export-import",
   },
   {
+    question: "Can I upload an existing diagram or image and continue working on it?",
+    answer: "special:image-import",
+  },
+  {
     question: "How does validation work?",
     answer: "special:validation",
   },
   {
     question: "How do I estimate costs?",
-    answer:
-      "Use the Cost Estimate button. The system analyzes your diagram and generates an estimated cost report.",
+    answer: "special:cost-explanation",
   },
   {
     question: "How do I change my Username or Location?",
@@ -162,6 +165,120 @@ export default function FAQ() {
                             <strong>Identity provider:</strong> No use edges
                           </li>
                         </ul>
+                      </div>
+                    ) : item.answer === "special:cost-explanation" ? (
+                      <div className="faq-special">
+                        <p>
+                          ArchiFlow estimates costs by comparing pricing across AWS, Azure, and
+                          GCP, then averaging them into a single value.
+                        </p>
+
+                        <h4>Example (Database – Medium Tier)</h4>
+                        <ul>
+                          <li>AWS RDS: €53.36/month</li>
+                          <li>Azure PostgreSQL: €94.74/month</li>
+                          <li>GCP Cloud SQL: €87.40/month</li>
+                        </ul>
+
+                        <p>
+                          <strong>Average calculation:</strong><br />
+                          (€53.36 + €94.74 + €87.40) / 3 = <strong>€78.50/month</strong>
+                        </p>
+
+                        <p>
+                          This value becomes the <strong>"Medium"</strong> tier cost for that
+                          component.
+                        </p>
+
+                        <h4>What do tiers mean?</h4>
+
+                        <p>
+                          <strong>Important:</strong> Tiers represent infrastructure size, not
+                          cheaper or more expensive versions of the same thing.
+                        </p>
+
+                        <table className="faq-table">
+                          <thead>
+                            <tr>
+                              <th>Tier</th>
+                              <th>What it means</th>
+                              <th>Database example</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr>
+                              <td className="tier low">Low</td>
+                              <td>Minimal, free-tier, serverless</td>
+                              <td><code>db.t3.micro</code> (tiny managed DB)</td>
+                            </tr>
+                            <tr>
+                              <td className="tier medium">Medium</td>
+                              <td>Production-grade, moderate scale</td>
+                              <td>Standard production DB</td>
+                            </tr>
+                            <tr>
+                              <td className="tier high">High</td>
+                              <td>Enterprise, multi-AZ, dedicated</td>
+                              <td>Large HA database cluster</td>
+                            </tr>
+                          </tbody>
+                        </table>
+
+                        <h4>How the system calculates costs</h4>
+                        <ol>
+                          <li>Fetch pricing from AWS, Azure, GCP (USD)</li>
+                          <li>Convert to EUR</li>
+                          <li>Average the 3 providers</li>
+                          <li>Fallback if API fails</li>
+                          <li>Map diagram → tiers</li>
+                          <li>Sum totals</li>
+                        </ol>
+
+                        <h4>What the final numbers mean</h4>
+                        <p>
+                          <strong>Low: €150, Medium: €300, High: €900</strong>
+                        </p>
+
+                        <ul>
+                          <li>Low → Minimal setup</li>
+                          <li>Medium → Typical production</li>
+                          <li>High → Enterprise-grade</li>
+                        </ul>
+                      </div>
+                    ) : item.answer === "special:image-import" ? (
+                      <div className="faq-special">
+                        <p>
+                          Yes. ArchiFlow allows you to upload an image of an architecture diagram,
+                          and the AI will analyze and reconstruct it into an editable canvas.
+                        </p>
+
+                        <h4>How it works</h4>
+                        <ol>
+                          <li>Upload your diagram image through the chatbot</li>
+                          <li>
+                            The AI analyzes the structure, components, and relationships
+                          </li>
+                          <li>
+                            The system validates the architecture using backend rules
+                          </li>
+                          <li>
+                            A fully editable version of the diagram is generated on the canvas
+                          </li>
+                        </ol>
+
+                        <h4>What you can do after import</h4>
+                        <ul>
+                          <li>Modify components and connections</li>
+                          <li>Run validation checks</li>
+                          <li>Estimate costs</li>
+                          <li>Continue building from where you left off</li>
+                        </ul>
+
+                        <p>
+                          This is especially useful if you have an existing or partially completed
+                          architecture and want to continue working on it without rebuilding it
+                          manually.
+                        </p>
                       </div>
                     ) : (
                       item.answer

@@ -98,7 +98,7 @@ export default function ChatWidget({
     remaining: number | "unlimited";
   } | null>(null);
 
-  // Pending image that is previewed before sending
+  // stored image awaiting send
   const [pendingImage, setPendingImage] = useState<{
     dataUrl: string;
     filename?: string;
@@ -107,12 +107,12 @@ export default function ChatWidget({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
-  // Auto-focus when opened
+  // autofocus input when opened
   useEffect(() => {
     if (open) textareaRef.current?.focus();
   }, [open]);
 
-  // Auto-scroll to bottom
+  // scroll to bottom on new messages
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, loading, repairing]);
@@ -135,7 +135,7 @@ export default function ChatWidget({
     if (open) fetchUsage();
   }, [open, token]);
 
-  // Auto-resize textarea like ChatGPT
+  // auto-resize input
   useEffect(() => {
     const el = textareaRef.current;
     if (!el) return;
@@ -227,7 +227,7 @@ export default function ChatWidget({
     setLoading(true);
     setInput("");
 
-    // show user bubble with image + optional note
+    // construct user message with img data
     const userMsg: UiMessage = {
       role: "user",
       content: note,
@@ -272,13 +272,13 @@ export default function ChatWidget({
 
     const text = input.trim();
 
-    // ✅ If an image is pending, Send triggers image flow (note optional)
+    // if an image is queued, run image flow
     if (pendingImage) {
       await sendImageMessage(text);
       return;
     }
 
-    // ✅ Normal text flow
+    // standard text flow
     if (!text) return;
     await sendTextMessage(text);
   }
@@ -288,7 +288,7 @@ export default function ChatWidget({
     try {
       const dataUrl = await fileToDataUrl(file);
       setPendingImage({ dataUrl, filename: file.name });
-      // keep input as caption/note (do not clear)
+      // allow user to type a caption after uploading
       textareaRef.current?.focus();
     } catch {
       setMessages((prev) => [
@@ -462,8 +462,7 @@ export default function ChatWidget({
                     </div>
                   )}
 
-                  {/* Show structured view for assistant messages with diagram data.        */}
-                  {/* Bypass StructuredMessage for: 'explain' mode, clarification requests */}
+                  {/* render structured view for valid diagrams, but fallback for explain/clarify flows */}
                   {isAssistantWithPayload &&
                   (m.payload as AiChatResponse)?.meta?.mode !== "explain" &&
                   !(m.payload as AiChatResponse)?.meta?.needsClarification ? (
@@ -485,7 +484,7 @@ export default function ChatWidget({
                     />
                   ) : (
                     <>
-                      {/* Reply text — already contains the questions inline */}
+                      {/* text chat reply */}
                       {m.content && (
                         <div
                           className="chatText"
@@ -596,9 +595,9 @@ export default function ChatWidget({
           <div ref={endRef} />
         </div>
 
-        {/* Input bar */}
+        {/* footer actions */}
         <div className="chatInputBar">
-          {/* Pending image preview */}
+          {/* active image preview */}
           {pendingImage && (
             <div className="pendingImageBar">
               <img
@@ -627,9 +626,9 @@ export default function ChatWidget({
             </div>
           )}
 
-          {/* Unified pill */}
+          {/* typing area */}
           <div className="chatInputPill">
-            {/* Attach */}
+            {/* image attach */}
             <label
               className="pillIconBtn"
               title="Attach diagram image"
@@ -659,7 +658,7 @@ export default function ChatWidget({
               />
             </label>
 
-            {/* Textarea */}
+            {/* user text */}
             <textarea
               ref={textareaRef}
               value={input}
@@ -675,9 +674,9 @@ export default function ChatWidget({
               rows={1}
             />
 
-            {/* Right actions */}
+            {/* right buttons */}
             <div className="pillActions">
-              {/* Mic */}
+              {/* voice toggle */}
               {user?.subscription?.plan === "enterprise" ? (
                 <MicButton
                   onResult={(spoken) => {
@@ -718,7 +717,7 @@ export default function ChatWidget({
                 </button>
               )}
 
-              {/* Send */}
+              {/* submit */}
               <button
                 onClick={() => void onSend()}
                 disabled={loading || repairing}

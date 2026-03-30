@@ -6,6 +6,7 @@ const costEstimateRoutes = require("./routes/costEstimate");
 const diagramRoutes = require("./routes/diagrams");
 const authRoutes = require("./routes/auth");
 const { initPriceScheduler } = require("./jobs/priceScheduler");
+const contactRoutes = require("./routes/contact");
 
 require("dotenv").config();
 require("./common/database")();
@@ -35,5 +36,6 @@ app.use("/api/cost", costEstimateRoutes);
 app.use("/api", diagramRoutes);
 app.use("/api/integrations", require("./routes/integrations"));
 app.use("/api/subscription", require("./routes/subscription"));
+app.use("/api/contact", contactRoutes);
 
 module.exports = app;

@@ -6,11 +6,12 @@ import {
   useLocation,
   useNavigate,
 } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import "./App.css";
 import { Toaster } from "react-hot-toast";
 import EditorLayout from "./components/Canvas/EditorLayout";
 import Header from "./components/Common/Header";
+import Footer from "./components/Common/Footer";
 import Signup from "./components/User/Signup";
 import ForgotPassword from "./components/User/ForgotPassword";
 import Login from "./components/User/Login";
@@ -24,6 +25,9 @@ import PricingPage from "./components/Subscription/PricingPage";
 import UpgradeModal from "./components/Subscription/UpgradeModal";
 import Settings from "./components/Settings/Settings";
 import FAQ from "./components/FAQ/FAQ";
+import DocsPage from "./components/Docs/DocsPage";
+import ConfirmModal from "./components/ConfirmModal/ConfirmModal";
+import ContactUs from "./components/ContactUs/ContactUs";
 
 function AppContent() {
   const [chatOpen, setChatOpen] = useState(false);
@@ -34,6 +38,10 @@ function AppContent() {
   const [validateNonce, setValidateNonce] = useState(0);
   // Cost estimate trigger
   const [costEstimateNonce, setCostEstimateNonce] = useState(0);
+  // Canvas node count – used to enable/disable validation button
+  const [canvasNodeCount, setCanvasNodeCount] = useState(0);
+  // Track whether canvas has unsaved changes
+  const [canvasDirty, setCanvasDirty] = useState(true);
   const [upgradeModalConfig, setUpgradeModalConfig] = useState<{
     isOpen: boolean;
     title: string;
@@ -57,6 +65,9 @@ function AppContent() {
     }
   }, [isCanvasRoute]);
 
+  // Pending navigation for unsaved changes guard
+  const [pendingPath, setPendingPath] = useState<string | null>(null);
+
   // Hide header on auth pages
   const authPages = [
     "/login",
@@ -67,6 +78,22 @@ function AppContent() {
   ];
   const showHeader = !authPages.includes(location.pathname);
   const navigate = useNavigate();
+
+  const guardedNavigate = useCallback(
+    (path: string) => {
+      if (
+        isCanvasRoute &&
+        canvasNodeCount > 0 &&
+        canvasDirty &&
+        path !== "/maincanvas"
+      ) {
+        setPendingPath(path);
+      } else {
+        navigate(path);
+      }
+    },
+    [isCanvasRoute, canvasNodeCount, canvasDirty, navigate],
+  );
 
   const { user } = useAuth();
 
@@ -94,7 +121,7 @@ function AppContent() {
         feature: "Integrations",
       });
     } else {
-      navigate("/integrations");
+      guardedNavigate("/integrations");
     }
   };
 
@@ -127,8 +154,22 @@ function AppContent() {
           onValidationClick={() => setValidateNonce((n) => n + 1)}
           onCostEstimateClick={handleCostEstimateClick}
           onIntegrationsClick={handleIntegrationsClick}
+          canvasHasNodes={canvasNodeCount > 0}
+          onNavigate={guardedNavigate}
         />
       )}
+      <ConfirmModal
+        isOpen={pendingPath !== null}
+        title="Unsaved Changes"
+        message="You have unsaved changes on the canvas. Are you sure you want to leave? Your diagram will be lost."
+        confirmLabel="Leave"
+        onClose={() => setPendingPath(null)}
+        onConfirm={() => {
+          const path = pendingPath!;
+          setPendingPath(null);
+          navigate(path);
+        }}
+      />
 
       <Routes>
         {/* Protected routes - require login */}
@@ -142,6 +183,14 @@ function AppContent() {
           }
         />
         <Route
+          path="/docs"
+          element={
+            <ProtectedRoute>
+              <DocsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="/maincanvas"
           element={
             <ProtectedRoute>
@@ -150,6 +199,8 @@ function AppContent() {
                 validateNonce={validateNonce}
                 costEstimateNonce={costEstimateNonce}
                 onImport={(diagram) => setAiDiagram(diagram)}
+                onNodeCountChange={setCanvasNodeCount}
+                onDirtyChange={setCanvasDirty}
               />
             </ProtectedRoute>
           }
@@ -168,6 +219,14 @@ function AppContent() {
           element={
             <ProtectedRoute>
               <Settings />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/ContactUs"
+          element={
+            <ProtectedRoute>
+              <ContactUs />
             </ProtectedRoute>
           }
         />
@@ -194,6 +253,8 @@ function AppContent() {
         <Route path="/signup" element={<Signup />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
       </Routes>
+
+      <Footer />
 
       <ChatWidget
         open={chatOpen}

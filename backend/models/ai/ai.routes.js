@@ -8,7 +8,7 @@ const checkAiUsage = require("../../middleware/checkAiUsage");
 const User = require("../User");
 const { getAIPromptsLimit } = require("../../config/subscriptionPlans");
 
-// GET /api/ai/usage - Get current prompt usage
+// get curr prompt usage
 router.get("/usage", fetchuser, async (req, res) => {
   try {
     const user = await User.findById(req.user.id).select(
@@ -61,7 +61,7 @@ router.post("/chat", fetchuser, checkAiUsage, async (req, res) => {
   }
 });
 
-// image -> diagram
+// convert image to base diagram
 router.post("/image", fetchuser, checkAiUsage, async (req, res) => {
   try {
     const imageDataUrl = req.body?.imageDataUrl;

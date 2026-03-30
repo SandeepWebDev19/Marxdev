@@ -410,9 +410,7 @@ async function generateDiagram(messages) {
   return { text, model };
 }
 
-/**
- * Vision: imageDataUrl must be data:image/png;base64,...
- */
+// process vision request (requires base64 image data url)
 async function generateDiagramFromImage(imageDataUrl, userPrompt = "") {
   if (!imageDataUrl || typeof imageDataUrl !== "string") {
     throw new Error("openai.provider.generateDiagramFromImage: imageDataUrl is required");

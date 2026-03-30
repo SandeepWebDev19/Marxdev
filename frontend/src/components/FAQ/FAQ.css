@@ -54,3 +54,58 @@
   font-size: 14px;
   line-height: 1.6;
 }
+
+.faq-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 16px;
+  font-size: 14px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+
+.faq-table thead {
+  background-color: #f4f6f8;
+}
+
+.faq-table th {
+  text-align: left;
+  padding: 12px;
+  font-weight: 600;
+  color: #333;
+  border-bottom: 2px solid #e0e0e0;
+}
+
+
+.faq-table td {
+  padding: 12px;
+  border-bottom: 1px solid #eee;
+}
+
+
+.faq-table tbody tr:nth-child(even) {
+  background-color: #fafafa;
+}
+
+
+.faq-table tbody tr:hover {
+  background-color: #f1f5f9;
+}
+
+
+.tier {
+  font-weight: 600;
+  border-radius: 6px;
+  padding: 4px 8px;
+  display: inline-block;
+}
+
+
+
+code {
+  background: #f5f5f5;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+}

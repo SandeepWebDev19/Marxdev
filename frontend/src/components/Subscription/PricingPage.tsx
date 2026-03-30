@@ -109,7 +109,6 @@ export default function PricingPage() {
   const [plans, setPlans] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [upgradingFor, setUpgradingFor] = useState<string | null>(null);
-
   useEffect(() => {
     fetchPlans();
   }, []);
@@ -200,23 +199,12 @@ export default function PricingPage() {
           );
         })}
       </div>
-
-      <div className="pricing-faq">
-        <h2>Frequently Asked Questions</h2>
-        <div className="faq-item">
-          <h3>Can I cancel anytime?</h3>
-          <p>
-            Yes, you can downgrade back to the Free plan at any moment from this
-            page.
-          </p>
-        </div>
-        <div className="faq-item">
-          <h3>What happens if I exceed my AI limit?</h3>
-          <p>
-            On the Free and Standard plans, AI prompts are capped per day. You
-            can continue manual drawing or upgrade for more capacity.
-          </p>
-        </div>
+      <div className="pricing-contact">
+        <h2>Need a Custom Plan?</h2>
+        <p>
+          If your team needs advanced features, dedicated support, or enterprise
+          integrations, <a href="/ContactUs" className="contact-link">get in touch</a> with us.
+        </p>
       </div>
     </div>
   );

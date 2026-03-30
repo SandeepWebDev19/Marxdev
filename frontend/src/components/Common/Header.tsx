@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import "./Header.css";
@@ -9,6 +9,8 @@ type HeaderProps = {
   onValidationClick: () => void;
   onCostEstimateClick: () => void;
   onIntegrationsClick: () => void;
+  canvasHasNodes?: boolean;
+  onNavigate: (path: string) => void;
 };
 
 function getInitials(name: string): string {
@@ -24,28 +26,48 @@ const Header: React.FC<HeaderProps> = ({
   onValidationClick,
   onCostEstimateClick,
   onIntegrationsClick,
+  canvasHasNodes = false,
+  onNavigate,
 }) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const guardedNavigate = onNavigate;
   const location = useLocation();
   const isCanvas =
     location.pathname === "/" || location.pathname === "/maincanvas";
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const profileCircleRef = useRef<HTMLDivElement>(null);
+  const [dropdownPos, setDropdownPos] = useState<{ top: number; right: number }>({ top: 0, right: 0 });
+
+  const openDropdown = useCallback(() => {
+    if (profileCircleRef.current) {
+      const rect = profileCircleRef.current.getBoundingClientRect();
+      setDropdownPos({
+        top: rect.bottom + 8,
+        right: document.documentElement.clientWidth - rect.right,
+      });
+    }
+    setDropdownOpen(true);
+  }, []);
 
   // Close dropdown when clicking outside
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
       if (
         dropdownRef.current &&
-        !dropdownRef.current.contains(e.target as Node)
+        !dropdownRef.current.contains(e.target as Node) &&
+        profileCircleRef.current &&
+        !profileCircleRef.current.contains(e.target as Node)
       ) {
         setDropdownOpen(false);
       }
     }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+    if (dropdownOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+      return () => document.removeEventListener("mousedown", handleClickOutside);
+    }
+  }, [dropdownOpen]);
 
   const handleLogout = () => {
     logout();
@@ -58,7 +80,7 @@ const Header: React.FC<HeaderProps> = ({
     <header className="header">
       <div
         className="header-left"
-        onClick={() => navigate("/maincanvas")}
+        onClick={() => guardedNavigate("/maincanvas")}
         style={{ cursor: "pointer" }}
       >
         <img src={archiflowIcon} alt="ArchiFlow" className="header-logo" />
@@ -73,31 +95,45 @@ const Header: React.FC<HeaderProps> = ({
         )}
 
         {isCanvas && (
-          <button className="header-btn" onClick={onValidationClick}>
+          <button
+            className={`header-btn${!canvasHasNodes ? " disabled" : ""}`}
+            onClick={canvasHasNodes ? onValidationClick : undefined}
+            disabled={!canvasHasNodes}
+            title={
+              !canvasHasNodes
+                ? "Add elements to the canvas first"
+                : "Validate diagram"
+            }
+          >
             Validation
           </button>
         )}
-
-        <button className="header-btn" onClick={() => navigate("/faq")}>
-          FAQ
-        </button>
 
         <button className="header-btn primary" onClick={onChatClick}>
           Chat with us
         </button>
 
         {/* Profile dropdown */}
-        <div className="profile-wrapper" ref={dropdownRef}>
+        <div className="profile-wrapper">
           <div
             className="profile-circle"
-            onClick={() => setDropdownOpen((prev) => !prev)}
+            ref={profileCircleRef}
+            onClick={() => (dropdownOpen ? setDropdownOpen(false) : openDropdown())}
             title={user?.name || "User"}
           >
             <span className="profile-text">{initials}</span>
           </div>
 
           {dropdownOpen && (
-            <div className="profile-dropdown">
+            <div
+              className="profile-dropdown"
+              ref={dropdownRef}
+              style={{
+                position: "fixed",
+                top: dropdownPos.top,
+                right: dropdownPos.right,
+              }}
+            >
               <div className="profile-dropdown-header">
                 <div className="profile-dropdown-avatar">{initials}</div>
                 <div className="profile-dropdown-info">
@@ -121,7 +157,7 @@ const Header: React.FC<HeaderProps> = ({
                 className="profile-dropdown-item"
                 onClick={() => {
                   setDropdownOpen(false);
-                  navigate("/pricing");
+                  guardedNavigate("/pricing");
                 }}
               >
                 Pricing & Plans
@@ -139,7 +175,7 @@ const Header: React.FC<HeaderProps> = ({
                 className="profile-dropdown-item"
                 onClick={() => {
                   setDropdownOpen(false);
-                  navigate("/my-diagrams");
+                  guardedNavigate("/my-diagrams");
                 }}
               >
                 My Diagrams
@@ -148,10 +184,28 @@ const Header: React.FC<HeaderProps> = ({
                 className="profile-dropdown-item"
                 onClick={() => {
                   setDropdownOpen(false);
-                  navigate("/settings");
+                  guardedNavigate("/settings");
                 }}
               >
                 Settings
+              </button>
+              <button
+                className="profile-dropdown-item"
+                onClick={() => {
+                  setDropdownOpen(false);
+                  guardedNavigate("/faq");
+                }}
+              >
+                FAQ
+              </button>
+              <button
+                className="profile-dropdown-item"
+                onClick={() => {
+                  setDropdownOpen(false);
+                  guardedNavigate("/docs");
+                }}
+              >
+                Documentation
               </button>
               <button className="profile-dropdown-item" onClick={handleLogout}>
                 Log out

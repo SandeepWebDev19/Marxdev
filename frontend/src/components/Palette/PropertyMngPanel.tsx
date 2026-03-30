@@ -34,6 +34,7 @@ interface PropertyMngPanelProps {
   externalDiagram?: any;
   onValidateBeforeSave?: () => Promise<{ valid: boolean; errors: string[] }>;
   onImport?: (diagram: any) => void;
+  onSave?: () => void;
 }
 
 type NotifyFn = (message: string, type?: "success" | "error") => void;
@@ -332,11 +333,13 @@ function DiagramTab({
   model,
   externalDiagram,
   onValidateBeforeSave,
+  onSave,
 }: {
   notify: NotifyFn;
   model: ModelSnapshot;
   externalDiagram?: any;
   onValidateBeforeSave?: () => Promise<{ valid: boolean; errors: string[] }>;
+  onSave?: () => void;
 }) {
   const [diagramName, setDiagramName] = useState("");
   const [diagramDescription, setDiagramDescription] = useState("");
@@ -490,6 +493,7 @@ function DiagramTab({
         `✅ "${diagramName.trim()}" ${isUpdate ? "updated" : "saved"} with ${diagramData.nodes.length} elements!`,
         "success",
       );
+      onSave?.();
     } catch (error) {
       console.error("Save error:", error);
       const errorMessage =
@@ -870,6 +874,7 @@ export default function PropertyMngPanel({
   externalDiagram,
   onValidateBeforeSave,
   onImport,
+  onSave,
 }: PropertyMngPanelProps) {
   const [activeTab, setActiveTab] = useState<"element" | "diagram" | "export">(
     "element",
@@ -917,6 +922,7 @@ export default function PropertyMngPanel({
             model={model}
             externalDiagram={externalDiagram}
             onValidateBeforeSave={onValidateBeforeSave}
+            onSave={onSave}
           />
         )}
         {activeTab === "export" && (

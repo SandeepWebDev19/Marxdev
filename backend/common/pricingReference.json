@@ -2,7 +2,7 @@
   "version": "1.0.0",
   "currency": "EUR",
   "billingPeriod": "monthly",
-  "lastUpdated": "2026-03-12",
+  "lastUpdated": "2026-02-26",
   "components": {
     "service": {
       "description": "Web service or API endpoint",

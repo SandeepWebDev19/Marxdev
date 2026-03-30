@@ -913,6 +913,19 @@ function CanvasInner({
     }
   }, [nodes, edges, onModelChange]);
 
+  const hasContent = nodes.length > 0 || edges.length > 0;
+
+  // Warn on browser refresh / tab close when canvas has content
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (hasContent) {
+        e.preventDefault();
+      }
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [hasContent]);
+
   const nodeTypesInner = useMemo(() => ({ wam: WamNode }), []);
   const edgeTypesInner = useMemo(() => ({ editable: EditableEdge }), []);
 
@@ -1484,6 +1497,7 @@ function CanvasInner({
         onClose={() => setConfluenceModalOpen(false)}
         diagramData={confluenceDiagramData}
       />
+
     </div>
   );
 }
