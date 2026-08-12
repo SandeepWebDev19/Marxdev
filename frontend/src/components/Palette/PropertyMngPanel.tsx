@@ -202,66 +202,66 @@ function ElementTab({ selected }: { selected: SelectedItem | null }) {
             {["aiService", "aiApplication", "aiProcess"].includes(
               selected.wamType ?? "",
             ) && (
-              <>
-                <div className="ppSection">
-                  <label className="ppLabel">Model & AI Functionality</label>
-                  <select
-                    value={functionality}
-                    onChange={(e) => {
-                      setFunctionality(e.target.value);
-                      selected.setProp?.("functionality", e.target.value);
-                    }}
-                    className="ppSelect"
-                    style={{ marginBottom: "8px" }}
-                  >
-                    <option value="Inference">Inference</option>
-                    <option value="Training">Training</option>
-                    <option value="Fine-tuning">Fine-tuning</option>
-                    <option value="RAG">RAG</option>
-                    <option value="Generation">Generation</option>
-                    <option value="Other">Other</option>
-                  </select>
-                  <input
-                    type="text"
-                    placeholder="Model Name (e.g. GPT-4)"
-                    value={modelName}
-                    onChange={(e) => {
-                      setModelName(e.target.value);
-                      selected.setProp?.("modelName", e.target.value);
-                    }}
-                    className="ppInput"
-                  />
-                </div>
-                <div className="ppSection">
-                  <label className="ppLabel">Dataset / Data Source Used</label>
-                  <input
-                    type="text"
-                    placeholder="Training or inference data source"
-                    value={dataset}
-                    onChange={(e) => {
-                      setDataset(e.target.value);
-                      selected.setProp?.("dataset", e.target.value);
-                    }}
-                    className="ppInput"
-                  />
-                </div>
-                <div className="ppSection">
-                  <label className="ppLabel">
-                    Bias & Impact Considerations
-                  </label>
-                  <textarea
-                    placeholder="Potential fairness issues, risks, etc."
-                    value={bias}
-                    onChange={(e) => {
-                      setBias(e.target.value);
-                      selected.setProp?.("biasConsiderations", e.target.value);
-                    }}
-                    className="ppInput"
-                    style={{ height: "80px" }}
-                  />
-                </div>
-              </>
-            )}
+                <>
+                  <div className="ppSection">
+                    <label className="ppLabel">Model & AI Functionality</label>
+                    <select
+                      value={functionality}
+                      onChange={(e) => {
+                        setFunctionality(e.target.value);
+                        selected.setProp?.("functionality", e.target.value);
+                      }}
+                      className="ppSelect"
+                      style={{ marginBottom: "8px" }}
+                    >
+                      <option value="Inference">Inference</option>
+                      <option value="Training">Training</option>
+                      <option value="Fine-tuning">Fine-tuning</option>
+                      <option value="RAG">RAG</option>
+                      <option value="Generation">Generation</option>
+                      <option value="Other">Other</option>
+                    </select>
+                    <input
+                      type="text"
+                      placeholder="Model Name (e.g. GPT-4)"
+                      value={modelName}
+                      onChange={(e) => {
+                        setModelName(e.target.value);
+                        selected.setProp?.("modelName", e.target.value);
+                      }}
+                      className="ppInput"
+                    />
+                  </div>
+                  <div className="ppSection">
+                    <label className="ppLabel">Dataset / Data Source Used</label>
+                    <input
+                      type="text"
+                      placeholder="Training or inference data source"
+                      value={dataset}
+                      onChange={(e) => {
+                        setDataset(e.target.value);
+                        selected.setProp?.("dataset", e.target.value);
+                      }}
+                      className="ppInput"
+                    />
+                  </div>
+                  <div className="ppSection">
+                    <label className="ppLabel">
+                      Bias & Impact Considerations
+                    </label>
+                    <textarea
+                      placeholder="Potential fairness issues, risks, etc."
+                      value={bias}
+                      onChange={(e) => {
+                        setBias(e.target.value);
+                        selected.setProp?.("biasConsiderations", e.target.value);
+                      }}
+                      className="ppInput"
+                      style={{ height: "80px" }}
+                    />
+                  </div>
+                </>
+              )}
           </>
         )}
 
@@ -663,15 +663,13 @@ function ExportTab({
         model.nodes
           .filter((n) => n?.type === "wam")
           .forEach((n) => {
-            csvContent += `"${n.id}","${n.data?.wamType || ""}","${n.data?.label || ""}","${
-              n.data?.description || ""
-            }"\n`;
+            csvContent += `"${n.id}","${n.data?.wamType || ""}","${n.data?.label || ""}","${n.data?.description || ""
+              }"\n`;
           });
         csvContent += "\nEdge ID,Type,From,To,Description\n";
         model.edges.forEach((e) => {
-          csvContent += `"${e.id}","${e.data?.linkType || ""}","${e.source}","${e.target}","${
-            e.data?.description || ""
-          }"\n`;
+          csvContent += `"${e.id}","${e.data?.linkType || ""}","${e.source}","${e.target}","${e.data?.description || ""
+            }"\n`;
         });
 
         dataStr = csvContent;
